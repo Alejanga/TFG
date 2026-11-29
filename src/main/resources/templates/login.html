@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5 mx-auto">
+                <div class="card">
+                    <div class="card-body">
+                        <h2 class="card-title text-center mb-4">Iniciar sesión</h2>
+                        <div class="alert alert-danger" role="alert" th:if="${param.error}">
+                            Identificador o contraseña incorrectos.
+                        </div>
+                        <div class="alert alert-info" role="alert" th:if="${param.logout}">
+                            Has cerrado la sesión.
+                        </div>
+                        <div class="alert alert-warning" role="alert" th:if="${param.expired}">
+                            La sesión ha caducado o se ha cerrado. Vuelve a identificarte.
+                        </div>
+                        <form th:action="@{/login}" method="post">
+                            <div class="form-group">
+                                <label for="username">Identificador</label>
+                                <input type="text" class="form-control" id="username" name="username"
+                                    autofocus required>
+                            </div>
+                            <div class="form-group">
+                                <label for="password">Contraseña</label>
+                                <input type="password" class="form-control" id="password" name="password"
+                                    required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+                        </form>
+                        <p class="text-muted small text-center mt-4 mb-0">
+                            Las cuentas las crea la administración. Si has olvidado la contraseña,
+                            contacta con el administrador.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
