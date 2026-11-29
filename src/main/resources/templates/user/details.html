@@ -7,6 +7,8 @@
         <h2 th:text="${user.fullName}">Nombre completo</h2>
         <div class="alert alert-success" role="alert" th:if="${message}"
             th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
         <dl class="row">
             <dt class="col-sm-3">Identificador</dt>
             <dd class="col-sm-9" th:text="${user.username}"></dd>
@@ -24,6 +26,18 @@
                 <span class="badge badge-secondary" th:unless="${user.active}">Desactivado</span>
             </dd>
         </dl>
+        <div class="mb-3">
+            <a class="btn btn-primary" th:href="@{/user/edit/{id}(id=${user.id})}">Editar
+                datos</a>
+            <a class="btn btn-danger" th:if="${user.active}"
+                th:href="@{/user/status/{id}(id=${user.id})}">Desactivar cuenta</a>
+            <a class="btn btn-success" th:unless="${user.active}"
+                th:href="@{/user/status/{id}(id=${user.id})}">Activar cuenta</a>
+            <a class="btn btn-warning" th:href="@{/user/role/{id}(id=${user.id})}">Cambiar
+                rol</a>
+            <a class="btn btn-secondary"
+                th:href="@{/user/password/{id}(id=${user.id})}">Nueva contraseña</a>
+        </div>
         <a class="btn btn-secondary" th:href="@{/user/list}">Volver al listado</a>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
