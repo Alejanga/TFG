@@ -8,6 +8,30 @@
         <h2>Bienvenido <span sec:authentication="name"></span></h2>
         <p>Esta aplicación ayuda al profesorado a gestionar sus asignaturas: cursos,
             grupos, alumnos, asistencia, notas, materiales, exámenes y calendario.</p>
+        <div class="row">
+            <div class="col-md-6 mb-3" sec:authorize="hasAuthority('ROLE_ADMIN')">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Administración</h5>
+                        <a class="btn btn-primary btn-sm" th:href="@{/user/list}">Gestionar
+                            usuarios</a>
+                        <a class="btn btn-secondary btn-sm" th:href="@{/user/add}">Crear
+                            profesor</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-3" sec:authorize="hasAuthority('ROLE_PROFESSOR')">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Mis asignaturas</h5>
+                        <p class="card-text">Todavía no tienes asignaturas asignadas.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p>
+            <a class="btn btn-outline-primary" th:href="@{/profile}">Mi perfil</a>
+        </p>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
