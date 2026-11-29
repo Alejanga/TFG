@@ -1,0 +1,25 @@
+<nav th:fragment="pagination" xmlns:th="http://www.thymeleaf.org"
+    th:if="${page.totalPages > 1}">
+    <ul class="pagination justify-content-center">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="@{''(page=0, searchText=${param.searchText})}">Primera</a>
+        </li>
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link"
+                th:href="@{''(page=${page.number - 1}, searchText=${param.searchText})}">Anterior</a>
+        </li>
+        <li class="page-item active">
+            <a class="page-link"
+                th:href="@{''(page=${page.number}, searchText=${param.searchText})}"
+                th:text="${page.number + 1}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link"
+                th:href="@{''(page=${page.number + 1}, searchText=${param.searchText})}">Siguiente</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link"
+                th:href="@{''(page=${page.totalPages - 1}, searchText=${param.searchText})}">Última</a>
+        </li>
+    </ul>
+</nav>

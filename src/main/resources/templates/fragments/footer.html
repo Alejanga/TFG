@@ -1,0 +1,6 @@
+<footer th:fragment="footer" xmlns:th="http://www.thymeleaf.org">
+    <div class="container">
+        Gestión de asignaturas &copy;
+        <span th:text="${#dates.year(#dates.createNow())}">2026</span>
+    </div>
+</footer>
