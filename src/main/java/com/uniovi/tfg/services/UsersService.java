@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.UsersRepository;
@@ -17,10 +18,13 @@ public class UsersService {
 
     private final UsersRepository usersRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SecurityService securityService;
 
-    public UsersService(UsersRepository usersRepository, PasswordEncoder passwordEncoder) {
+    public UsersService(UsersRepository usersRepository, PasswordEncoder passwordEncoder,
+            SecurityService securityService) {
         this.usersRepository = usersRepository;
         this.passwordEncoder = passwordEncoder;
+        this.securityService = securityService;
     }
 
     public String normalizeUsername(String username) {
@@ -102,6 +106,65 @@ public class UsersService {
 
     public long countActiveAdmins() {
         return usersRepository.countByRoleAndActive(RolesService.ADMIN, true);
+    }
+
+    @Transactional
+    public boolean updateUserData(Long id, User form) {
+        User stored = usersRepository.findById(id).orElse(null);
+        if (stored == null || form.getVersion() == null
+                || !form.getVersion().equals(stored.getVersion())) {
+            return false;
+        }
+        if (form.getName() != null) {
+            stored.setName(form.getName().trim());
+        }
+        if (form.getLastName() != null) {
+            stored.setLastName(form.getLastName().trim());
+        }
+        stored.setEmail(normalizeEmail(form.getEmail()));
+        usersRepository.save(stored);
+        return true;
+    }
+
+    @Transactional
+    public boolean setActive(User user, boolean active) {
+        // No se puede quedar sin administradores activos
+        if (!active && user.isActive() && RolesService.ADMIN.equals(user.getRole())
+                && countActiveAdmins() <= 1) {
+            return false;
+        }
+        user.setActive(active);
+        usersRepository.save(user);
+        if (!active) {
+            securityService.expireUserSessions(user.getUsername());
+        }
+        return true;
+    }
+
+    @Transactional
+    public boolean changeRole(User user, String role) {
+        if (!RolesService.PROFESSOR.equals(role) && !RolesService.ADMIN.equals(role)) {
+            return false;
+        }
+        if (user.isActive() && RolesService.ADMIN.equals(user.getRole())
+                && RolesService.PROFESSOR.equals(role) && countActiveAdmins() <= 1) {
+            return false;
+        }
+        if (role.equals(user.getRole())) {
+            return true;
+        }
+        user.setRole(role);
+        usersRepository.save(user);
+        securityService.expireUserSessions(user.getUsername());
+        return true;
+    }
+
+    @Transactional
+    public void setPassword(User user, String rawPassword) {
+        // La contraseña no se recorta
+        user.setPassword(passwordEncoder.encode(rawPassword));
+        usersRepository.save(user);
+        securityService.expireUserSessions(user.getUsername());
     }
 
 }
