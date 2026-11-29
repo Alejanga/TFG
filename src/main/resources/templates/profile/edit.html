@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Editar mis datos</h2>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <form th:action="@{/profile/edit}" th:object="${user}" method="post">
+            <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+            </div>
+            <div class="form-group">
+                <label for="username">Identificador</label>
+                <p class="form-control-plaintext" id="username"
+                    th:text="${user.username}"></p>
+                <small class="form-text text-muted">
+                    El identificador no se puede cambiar.
+                </small>
+            </div>
+            <div class="form-group">
+                <label for="name">Nombre</label>
+                <input type="text" class="form-control" id="name" th:field="*{name}">
+                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                    th:errors="*{name}"></span>
+            </div>
+            <div class="form-group">
+                <label for="lastName">Apellidos</label>
+                <input type="text" class="form-control" id="lastName" th:field="*{lastName}">
+                <span class="text-danger" th:if="${#fields.hasErrors('lastName')}"
+                    th:errors="*{lastName}"></span>
+            </div>
+            <div class="form-group">
+                <label for="email">Correo</label>
+                <input type="text" class="form-control" id="email" th:field="*{email}">
+                <span class="text-danger" th:if="${#fields.hasErrors('email')}"
+                    th:errors="*{email}"></span>
+            </div>
+            <input type="hidden" th:field="*{version}">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary" th:href="@{/profile}">Cancelar</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

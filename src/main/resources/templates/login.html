@@ -18,6 +18,9 @@
                         <div class="alert alert-warning" role="alert" th:if="${param.expired}">
                             La sesión ha caducado o se ha cerrado. Vuelve a identificarte.
                         </div>
+                        <div class="alert alert-success" role="alert" th:if="${param.passwordChanged}">
+                            Contraseña cambiada. Vuelve a identificarte con la nueva.
+                        </div>
                         <form th:action="@{/login}" method="post">
                             <div class="form-group">
                                 <label for="username">Identificador</label>

@@ -29,10 +29,10 @@
             </ul>
             <ul class="navbar-nav">
                 <li class="nav-item" sec:authorize="isAuthenticated()">
-                    <span class="navbar-text mr-3">
+                    <a class="nav-link mr-3" th:href="@{/profile}" title="Mi perfil">
                         <i class="fas fa-user"></i>
                         <span sec:authentication="name"></span>
-                    </span>
+                    </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()">
                     <form th:action="@{/logout}" method="post" class="form-inline">

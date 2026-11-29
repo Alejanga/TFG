@@ -159,6 +159,10 @@ public class UsersService {
         return true;
     }
 
+    public boolean checkPassword(User user, String rawPassword) {
+        return passwordEncoder.matches(rawPassword, user.getPassword());
+    }
+
     @Transactional
     public void setPassword(User user, String rawPassword) {
         // La contraseña no se recorta
