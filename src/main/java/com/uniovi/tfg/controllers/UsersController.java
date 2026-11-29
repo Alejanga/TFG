@@ -1,0 +1,93 @@
+package com.uniovi.tfg.controllers;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.services.RolesService;
+import com.uniovi.tfg.services.UsersService;
+import com.uniovi.tfg.validators.AddUserFormValidator;
+
+@Controller
+@RequestMapping("/user")
+public class UsersController {
+
+    private final UsersService usersService;
+    private final RolesService rolesService;
+    private final AddUserFormValidator addUserFormValidator;
+
+    public UsersController(UsersService usersService, RolesService rolesService,
+            AddUserFormValidator addUserFormValidator) {
+        this.usersService = usersService;
+        this.rolesService = rolesService;
+        this.addUserFormValidator = addUserFormValidator;
+    }
+
+    @GetMapping("/list")
+    public String list(@RequestParam(required = false) String searchText,
+            @RequestParam(required = false) String role,
+            @RequestParam(required = false) String status, Pageable pageable, Model model) {
+        Page<User> page = usersService.searchUsers(searchText, role, status, pageable);
+        model.addAttribute("usersList", page.getContent());
+        model.addAttribute("page", page);
+        model.addAttribute("roles", rolesService.getRoles());
+        model.addAttribute("rolesService", rolesService);
+        model.addAttribute("searchText", searchText);
+        model.addAttribute("role", role);
+        model.addAttribute("status", status);
+        return "user/list";
+    }
+
+    @GetMapping("/details/{id}")
+    public String details(@PathVariable Long id, Model model) {
+        User user = usersService.getUser(id);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("user", user);
+        model.addAttribute("rolesService", rolesService);
+        return "user/details";
+    }
+
+    @GetMapping("/add")
+    public String add(Model model) {
+        model.addAttribute("user", new User());
+        return "user/add";
+    }
+
+    @PostMapping("/add")
+    public String add(@ModelAttribute User user, BindingResult result, Model model,
+            RedirectAttributes redirectAttributes) {
+        addUserFormValidator.validate(user, result);
+        if (result.hasErrors()) {
+            user.setPassword(null);
+            user.setPasswordConfirm(null);
+            return "user/add";
+        }
+        try {
+            User saved = usersService.createProfessor(user);
+            redirectAttributes.addFlashAttribute("message", "Cuenta creada correctamente.");
+            return "redirect:/user/details/" + saved.getId();
+        } catch (DataIntegrityViolationException e) {
+            // Dos altas simultáneas con el mismo identificador o correo
+            result.rejectValue("username", "Error.user.username.duplicate");
+            user.setPassword(null);
+            user.setPasswordConfirm(null);
+            return "user/add";
+        }
+    }
+
+}

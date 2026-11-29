@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2 th:text="${user.fullName}">Nombre completo</h2>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <dl class="row">
+            <dt class="col-sm-3">Identificador</dt>
+            <dd class="col-sm-9" th:text="${user.username}"></dd>
+            <dt class="col-sm-3">Nombre</dt>
+            <dd class="col-sm-9" th:text="${user.name}"></dd>
+            <dt class="col-sm-3">Apellidos</dt>
+            <dd class="col-sm-9" th:text="${user.lastName}"></dd>
+            <dt class="col-sm-3">Correo</dt>
+            <dd class="col-sm-9" th:text="${user.email}"></dd>
+            <dt class="col-sm-3">Rol</dt>
+            <dd class="col-sm-9" th:text="${rolesService.getRoleName(user.role)}"></dd>
+            <dt class="col-sm-3">Estado</dt>
+            <dd class="col-sm-9">
+                <span class="badge badge-success" th:if="${user.active}">Activo</span>
+                <span class="badge badge-secondary" th:unless="${user.active}">Desactivado</span>
+            </dd>
+        </dl>
+        <a class="btn btn-secondary" th:href="@{/user/list}">Volver al listado</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

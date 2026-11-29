@@ -1,5 +1,10 @@
 package com.uniovi.tfg.repositories;
 
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
@@ -13,5 +18,8 @@ public interface UsersRepository extends CrudRepository<User, Long> {
     User findByEmail(String email);
 
     long countByRoleAndActive(String role, boolean active);
+
+    @Query("SELECT u FROM User u WHERE (LOWER(u.username) LIKE ?1 OR LOWER(u.name) LIKE ?1 OR LOWER(u.lastName) LIKE ?1) AND u.role IN ?2 AND u.active IN ?3 ORDER BY u.lastName, u.name")
+    Page<User> searchUsers(String text, List<String> roles, List<Boolean> states, Pageable pageable);
 
 }

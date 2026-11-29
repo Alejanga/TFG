@@ -1,7 +1,11 @@
 package com.uniovi.tfg.services;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -41,11 +45,43 @@ public class UsersService {
         return usersRepository.findByEmail(normalizeEmail(email));
     }
 
+    public boolean existsUsername(String username) {
+        return usersRepository.findByUsername(normalizeUsername(username)) != null;
+    }
+
+    public boolean existsEmail(String email) {
+        return usersRepository.findByEmail(normalizeEmail(email)) != null;
+    }
+
     public User getUser(Long id) {
         return usersRepository.findById(id).orElse(null);
     }
 
-    public void addUser(User user) {
+    public Page<User> searchUsers(String searchText, String role, String status, Pageable pageable) {
+        String text = "%";
+        if (searchText != null && !searchText.isBlank()) {
+            text = "%" + searchText.trim().toLowerCase(Locale.ROOT) + "%";
+        }
+        List<String> roles = new ArrayList<>();
+        if (role == null || role.isBlank()) {
+            roles.add(RolesService.PROFESSOR);
+            roles.add(RolesService.ADMIN);
+        } else {
+            roles.add(role);
+        }
+        List<Boolean> states = new ArrayList<>();
+        if ("active".equals(status)) {
+            states.add(true);
+        } else if ("inactive".equals(status)) {
+            states.add(false);
+        } else {
+            states.add(true);
+            states.add(false);
+        }
+        return usersRepository.searchUsers(text, roles, states, pageable);
+    }
+
+    public User addUser(User user) {
         user.setUsername(normalizeUsername(user.getUsername()));
         user.setEmail(normalizeEmail(user.getEmail()));
         if (user.getName() != null) {
@@ -55,7 +91,13 @@ public class UsersService {
             user.setLastName(user.getLastName().trim());
         }
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        usersRepository.save(user);
+        return usersRepository.save(user);
+    }
+
+    public User createProfessor(User user) {
+        user.setRole(RolesService.PROFESSOR);
+        user.setActive(true);
+        return addUser(user);
     }
 
     public long countActiveAdmins() {
