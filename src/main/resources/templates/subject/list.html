@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>Asignaturas</h2>
+            <a class="btn btn-primary" th:href="@{/subject/add}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">
+                <i class="fas fa-plus"></i> Crear asignatura
+            </a>
+        </div>
+        <form class="form-inline mb-4" method="get" th:action="@{/subject/list}">
+            <div class="form-group mr-2 mb-2">
+                <input type="text" class="form-control" id="searchText" name="searchText"
+                    placeholder="Buscar por código o denominación" th:value="${searchText}">
+            </div>
+            <button type="submit" class="btn btn-primary mb-2">Buscar</button>
+        </form>
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Denominación</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="s : ${subjectsList}">
+                    <td th:text="${s.code}"></td>
+                    <td th:text="${s.name}"></td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary"
+                            th:href="@{/subject/details/{id}(id=${s.id})}">Ver</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p
+            th:if="${subjectsList.isEmpty() and searchText != null and !searchText.isBlank()}">
+            No hay asignaturas que coincidan con la búsqueda.
+        </p>
+        <p
+            th:if="${subjectsList.isEmpty() and (searchText == null or searchText.isBlank())}"
+            sec:authorize="hasAuthority('ROLE_PROFESSOR')">
+            Todavía no tienes asignaturas asignadas. Cuando el administrador te asigne a un
+            curso aparecerá aquí.
+        </p>
+        <p
+            th:if="${subjectsList.isEmpty() and (searchText == null or searchText.isBlank())}"
+            sec:authorize="hasAuthority('ROLE_ADMIN')">
+            Todavía no hay asignaturas.
+        </p>
+        <nav th:replace="~{fragments/pagination :: pagination}"></nav>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

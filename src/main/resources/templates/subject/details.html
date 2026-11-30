@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2 th:text="${subject.code + ' - ' + subject.name}">Código y denominación</h2>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <p th:if="${subject.description != null and !subject.description.isEmpty()}"
+            th:text="${subject.description}"></p>
+        <p class="text-muted"
+            th:if="${subject.description == null or subject.description.isEmpty()}">
+            Sin descripción
+        </p>
+        <div class="mb-3">
+            <a class="btn btn-primary" th:href="@{/subject/edit/{id}(id=${subject.id})}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Editar asignatura</a>
+        </div>
+        <a class="btn btn-secondary" th:href="@{/subject/list}">Volver al listado</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

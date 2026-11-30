@@ -13,6 +13,8 @@
                 <div class="card">
                     <div class="card-body">
                         <h5 class="card-title">Administración</h5>
+                        <a class="btn btn-primary btn-sm" th:href="@{/subject/list}">Gestionar
+                            asignaturas</a>
                         <a class="btn btn-primary btn-sm" th:href="@{/user/list}">Gestionar
                             usuarios</a>
                         <a class="btn btn-secondary btn-sm" th:href="@{/user/add}">Crear
@@ -24,7 +26,8 @@
                 <div class="card">
                     <div class="card-body">
                         <h5 class="card-title">Mis asignaturas</h5>
-                        <p class="card-text">Todavía no tienes asignaturas asignadas.</p>
+                        <a class="btn btn-primary btn-sm" th:href="@{/subject/list}">Ver mis
+                            asignaturas</a>
                     </div>
                 </div>
             </div>

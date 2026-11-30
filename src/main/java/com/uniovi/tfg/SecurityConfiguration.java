@@ -53,6 +53,10 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/css/**", "/images/**", "/script/**", "/login").permitAll()
                         .requestMatchers("/user/**").hasAuthority(RolesService.ADMIN)
+                        .requestMatchers("/subject/add", "/subject/edit/**", "/course/add",
+                                "/course/add/**", "/course/edit/**", "/group/**",
+                                "/assignment/**")
+                        .hasAuthority(RolesService.ADMIN)
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")

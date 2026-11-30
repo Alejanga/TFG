@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Editar asignatura</h2>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <form th:action="@{/subject/edit/{id}(id=${subject.id})}" th:object="${subject}"
+            method="post">
+            <div class="form-group">
+                <label for="code">Código</label>
+                <input type="text" class="form-control" id="code" th:field="*{code}">
+                <span class="text-danger" th:if="${#fields.hasErrors('code')}"
+                    th:errors="*{code}"></span>
+            </div>
+            <div class="form-group">
+                <label for="name">Denominación</label>
+                <input type="text" class="form-control" id="name" th:field="*{name}">
+                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                    th:errors="*{name}"></span>
+            </div>
+            <div class="form-group">
+                <label for="description">Descripción</label>
+                <textarea class="form-control" id="description" rows="4"
+                    th:field="*{description}"></textarea>
+                <span class="text-danger" th:if="${#fields.hasErrors('description')}"
+                    th:errors="*{description}"></span>
+            </div>
+            <input type="hidden" th:field="*{version}">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary"
+                th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

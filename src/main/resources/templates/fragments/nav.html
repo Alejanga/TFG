@@ -16,6 +16,22 @@
                     <a class="nav-link" th:href="@{/home}">Inicio</a>
                 </li>
                 <li class="nav-item dropdown" sec:authorize="hasAuthority('ROLE_ADMIN')">
+                    <a class="nav-link dropdown-toggle" href="#" id="subjectsDropdown"
+                        role="button" data-toggle="dropdown" aria-haspopup="true"
+                        aria-expanded="false">
+                        <i class="fas fa-book-open"></i> Asignaturas
+                    </a>
+                    <div class="dropdown-menu" aria-labelledby="subjectsDropdown">
+                        <a class="dropdown-item" th:href="@{/subject/list}">Ver asignaturas</a>
+                        <a class="dropdown-item" th:href="@{/subject/add}">Crear asignatura</a>
+                    </div>
+                </li>
+                <li class="nav-item" sec:authorize="hasAuthority('ROLE_PROFESSOR')">
+                    <a class="nav-link" th:href="@{/subject/list}">
+                        <i class="fas fa-book-open"></i> Mis asignaturas
+                    </a>
+                </li>
+                <li class="nav-item dropdown" sec:authorize="hasAuthority('ROLE_ADMIN')">
                     <a class="nav-link dropdown-toggle" href="#" id="usersDropdown"
                         role="button" data-toggle="dropdown" aria-haspopup="true"
                         aria-expanded="false">
