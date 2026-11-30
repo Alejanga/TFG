@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2 th:text="${enrollment.student.lastName + ', ' + enrollment.student.name}">
+            Nombre completo</h2>
+        <p th:text="${enrollment.academicYear.subject.code + ' - ' + enrollment.academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + enrollment.academicYear.name}">Curso</span>
+        </p>
+        <dl class="row">
+            <dt class="col-sm-3">UO</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.uo}"></dd>
+            <dt class="col-sm-3">DNI</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.dni}"></dd>
+            <dt class="col-sm-3">Nombre</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.name}"></dd>
+            <dt class="col-sm-3">Apellidos</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.lastName}"></dd>
+            <dt class="col-sm-3">Correo</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.email}"></dd>
+            <dt class="col-sm-3">Grupos</dt>
+            <dd class="col-sm-9"
+                th:text="${enrollment.groups.isEmpty() ? '-' : enrollment.groupCodes}"></dd>
+            <dt class="col-sm-3">Convocatorias</dt>
+            <dd class="col-sm-9"
+                th:text="${enrollment.callsUsed != null ? enrollment.callsUsed : '-'}"></dd>
+            <dt class="col-sm-3">Matrículas</dt>
+            <dd class="col-sm-9"
+                th:text="${enrollment.enrollmentCount != null ? enrollment.enrollmentCount : '-'}"></dd>
+            <dt class="col-sm-3">Evaluación diferenciada</dt>
+            <dd class="col-sm-9"
+                th:text="${enrollment.differentiatedEvaluation ? 'Sí' : 'No'}"></dd>
+            <dt class="col-sm-3">Erasmus</dt>
+            <dd class="col-sm-9" th:text="${enrollment.erasmus ? 'Sí' : 'No'}"></dd>
+        </dl>
+        <div class="mb-3">
+            <h3>Asistencia</h3>
+            <p>Todavía no hay sesiones de asistencia de este alumno.</p>
+        </div>
+        <div class="mb-3">
+            <h3>Calificaciones</h3>
+            <p>Todavía no hay calificaciones de este alumno.</p>
+        </div>
+        <a class="btn btn-secondary"
+            th:href="@{/student/list(searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page})}">Volver al listado</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

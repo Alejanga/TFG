@@ -3,24 +3,24 @@
     <ul class="pagination justify-content-center">
         <li class="page-item" th:classappend="${page.first} ? 'disabled'">
             <a class="page-link"
-                th:href="@{''(page=0, searchText=${param.searchText}, role=${param.role}, status=${param.status})}">Primera</a>
+                th:href="@{''(page=0, searchText=${param.searchText}, role=${param.role}, status=${param.status}, groupId=${param.groupId}, sort=${param.sort})}">Primera</a>
         </li>
         <li class="page-item" th:classappend="${page.first} ? 'disabled'">
             <a class="page-link"
-                th:href="@{''(page=${page.number - 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status})}">Anterior</a>
+                th:href="@{''(page=${page.number - 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status}, groupId=${param.groupId}, sort=${param.sort})}">Anterior</a>
         </li>
         <li class="page-item active">
             <a class="page-link"
-                th:href="@{''(page=${page.number}, searchText=${param.searchText}, role=${param.role}, status=${param.status})}"
+                th:href="@{''(page=${page.number}, searchText=${param.searchText}, role=${param.role}, status=${param.status}, groupId=${param.groupId}, sort=${param.sort})}"
                 th:text="${page.number + 1}">1</a>
         </li>
         <li class="page-item" th:classappend="${page.last} ? 'disabled'">
             <a class="page-link"
-                th:href="@{''(page=${page.number + 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status})}">Siguiente</a>
+                th:href="@{''(page=${page.number + 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status}, groupId=${param.groupId}, sort=${param.sort})}">Siguiente</a>
         </li>
         <li class="page-item" th:classappend="${page.last} ? 'disabled'">
             <a class="page-link"
-                th:href="@{''(page=${page.totalPages - 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status})}">Última</a>
+                th:href="@{''(page=${page.totalPages - 1}, searchText=${param.searchText}, role=${param.role}, status=${param.status}, groupId=${param.groupId}, sort=${param.sort})}">Última</a>
         </li>
     </ul>
 </nav>

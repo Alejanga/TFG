@@ -36,6 +36,9 @@
                 th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
         </div>
         <div class="mb-3">
+            <a class="btn btn-primary" th:href="@{/student/list}">Alumnado</a>
+        </div>
+        <div class="mb-3">
             <h3>Grupos</h3>
             <table class="table table-sm" th:if="${!groupsList.isEmpty()}">
                 <thead>
