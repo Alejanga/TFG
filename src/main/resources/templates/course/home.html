@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2 th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</h2>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+            <span class="badge badge-secondary" th:if="${academicYear.finished}">Anterior</span>
+            <span class="badge badge-info" th:if="${academicYear.upcoming}">Próximo</span>
+            <span class="badge badge-success"
+                th:if="${!academicYear.finished and !academicYear.upcoming}">En curso</span>
+        </p>
+        <div class="alert alert-info" role="alert" th:if="${academicYear.finished}">
+            Estás consultando un curso anterior. Sus datos se conservan tal y como quedaron.
+        </div>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <p>
+            <span>Comienzo: </span>
+            <span th:text="${#temporals.format(academicYear.startDate, 'dd/MM/yyyy')}"></span>
+        </p>
+        <p>
+            <span>Finalización: </span>
+            <span th:text="${#temporals.format(academicYear.endDate, 'dd/MM/yyyy')}"></span>
+        </p>
+        <div class="mb-3" th:if="${coursesList.size() > 1}">
+            <h3>Cambiar de curso</h3>
+            <a th:each="c : ${coursesList}" class="btn btn-sm"
+                th:classappend="${c.id == academicYear.id} ? 'btn-primary' : 'btn-outline-primary'"
+                th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
+        </div>
+        <div class="mb-3">
+            <a class="btn btn-outline-primary"
+                th:href="@{/course/edit/{id}(id=${academicYear.id})}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Editar curso</a>
+            <a class="btn btn-secondary"
+                th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Volver a la asignatura</a>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

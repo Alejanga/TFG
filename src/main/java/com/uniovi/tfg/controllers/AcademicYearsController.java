@@ -1,5 +1,7 @@
 package com.uniovi.tfg.controllers;
 
+import java.security.Principal;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -14,23 +16,60 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Subject;
+import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.AcademicYearsService;
+import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.validators.AcademicYearFormValidator;
+
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class AcademicYearsController {
 
     private final AcademicYearsService academicYearsService;
     private final SubjectsService subjectsService;
+    private final CourseAccessService courseAccessService;
     private final AcademicYearFormValidator academicYearFormValidator;
 
     public AcademicYearsController(AcademicYearsService academicYearsService,
             SubjectsService subjectsService,
+            CourseAccessService courseAccessService,
             AcademicYearFormValidator academicYearFormValidator) {
         this.academicYearsService = academicYearsService;
         this.subjectsService = subjectsService;
+        this.courseAccessService = courseAccessService;
         this.academicYearFormValidator = academicYearFormValidator;
+    }
+
+    @GetMapping("/course/select/{id}")
+    public String select(@PathVariable Long id, HttpSession session, Principal principal) {
+        AcademicYear academicYear = academicYearsService.getAcademicYear(id);
+        if (academicYear == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        User user = courseAccessService.getCurrentUser(principal);
+        if (!courseAccessService.canAccessCourse(user, academicYear)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        courseAccessService.setActiveCourse(session, academicYear);
+        return "redirect:/course/home";
+    }
+
+    @GetMapping("/course/home")
+    public String home(HttpSession session, Principal principal, Model model,
+            RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        model.addAttribute("academicYear", academicYear);
+        model.addAttribute("coursesList",
+                academicYearsService.getAcademicYears(academicYear.getSubject(), user));
+        return "course/home";
     }
 
     @GetMapping("/course/add/{subjectId}")

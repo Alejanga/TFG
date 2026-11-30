@@ -7,18 +7,26 @@ import org.springframework.stereotype.Service;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.TeacherAssignmentsRepository;
+
+import jakarta.servlet.http.HttpSession;
 
 @Service
 public class CourseAccessService {
 
+    private static final String ACTIVE_COURSE = "activeCourseId";
+
     private final UsersService usersService;
     private final TeacherAssignmentsRepository teacherAssignmentsRepository;
+    private final AcademicYearsRepository academicYearsRepository;
 
     public CourseAccessService(UsersService usersService,
-            TeacherAssignmentsRepository teacherAssignmentsRepository) {
+            TeacherAssignmentsRepository teacherAssignmentsRepository,
+            AcademicYearsRepository academicYearsRepository) {
         this.usersService = usersService;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
+        this.academicYearsRepository = academicYearsRepository;
     }
 
     public User getCurrentUser(Principal principal) {
@@ -52,6 +60,27 @@ public class CourseAccessService {
         }
         return !teacherAssignmentsRepository
                 .findAcademicYearsOfProfessorAndSubject(user, subject).isEmpty();
+    }
+
+    public void setActiveCourse(HttpSession session, AcademicYear academicYear) {
+        session.setAttribute(ACTIVE_COURSE, academicYear.getId());
+    }
+
+    public AcademicYear getActiveCourse(HttpSession session, User user) {
+        if (session == null) {
+            return null;
+        }
+        Long id = (Long) session.getAttribute(ACTIVE_COURSE);
+        if (id == null) {
+            return null;
+        }
+        AcademicYear academicYear = academicYearsRepository.findById(id).orElse(null);
+        // El acceso se comprueba en cada petición, no solo al elegir el curso
+        if (academicYear == null || !canAccessCourse(user, academicYear)) {
+            session.removeAttribute(ACTIVE_COURSE);
+            return null;
+        }
+        return academicYear;
     }
 
 }

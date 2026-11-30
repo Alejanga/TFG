@@ -12,6 +12,10 @@
                 <i class="fas fa-plus"></i> Crear asignatura
             </a>
         </div>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
         <form class="form-inline mb-4" method="get" th:action="@{/subject/list}">
             <div class="form-group mr-2 mb-2">
                 <input type="text" class="form-control" id="searchText" name="searchText"
@@ -33,9 +37,8 @@
                     <td th:text="${s.code}"></td>
                     <td th:text="${s.name}"></td>
                     <td>
-                        <span th:each="c : ${coursesBySubject.get(s.id)}">
-                            <span class="badge badge-light" th:text="${c.name}"></span>
-                        </span>
+                        <a class="badge badge-light" th:each="c : ${coursesBySubject.get(s.id)}"
+                            th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
                         <span class="text-muted"
                             th:if="${coursesBySubject.get(s.id) == null or coursesBySubject.get(s.id).isEmpty()}">-</span>
                     </td>

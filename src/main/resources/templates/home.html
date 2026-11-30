@@ -31,6 +31,19 @@
                     </div>
                 </div>
             </div>
+            <div class="col-md-6 mb-3" th:if="${activeCourse != null}">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Curso activo</h5>
+                        <p class="mb-1"
+                            th:text="${activeCourse.subject.code + ' - ' + activeCourse.subject.name}">
+                            Código y denominación</p>
+                        <p th:text="${activeCourse.name}">Curso</p>
+                        <a class="btn btn-primary btn-sm" th:href="@{/course/home}">Ir al
+                            curso</a>
+                    </div>
+                </div>
+            </div>
         </div>
         <p>
             <a class="btn btn-outline-primary" th:href="@{/profile}">Mi perfil</a>

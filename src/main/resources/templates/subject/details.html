@@ -28,6 +28,7 @@
                     <th scope="col">Comienzo</th>
                     <th scope="col">Finalización</th>
                     <th scope="col">Estado</th>
+                    <th scope="col"></th>
                     <th scope="col" sec:authorize="hasAuthority('ROLE_ADMIN')"></th>
                 </tr>
             </thead>
@@ -41,6 +42,13 @@
                         <span class="badge badge-info" th:if="${a.upcoming}">Próximo</span>
                         <span class="badge badge-success"
                             th:if="${!a.finished and !a.upcoming}">En curso</span>
+                    </td>
+                    <td>
+                        <a class="btn btn-sm btn-primary"
+                            th:if="${activeCourse == null or activeCourse.id != a.id}"
+                            th:href="@{/course/select/{id}(id=${a.id})}">Abrir</a>
+                        <span class="badge badge-primary"
+                            th:if="${activeCourse != null and activeCourse.id == a.id}">Curso activo</span>
                     </td>
                     <td sec:authorize="hasAuthority('ROLE_ADMIN')">
                         <a class="btn btn-sm btn-outline-primary"
