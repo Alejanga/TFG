@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Importar alumnado de SIES</h2>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <p>Sube el listado de alumnos matriculados que se descarga de SIES. Antes de guardar
+            nada verás una revisión con las altas, los cambios de grupo y las incidencias. Los
+            alumnos que ya no aparezcan en el archivo no se dan de baja.</p>
+        <p th:if="${lastImport != null}"
+            th:text="${'Última importación: ' + #temporals.format(lastImport.importDate, 'dd/MM/yyyy HH:mm') + ' por ' + lastImport.importedBy.fullName + ' (' + lastImport.fileName + ')'}">
+            Última importación</p>
+        <form th:action="@{/student/import}" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="file">Archivo de SIES</label>
+                <input type="file" class="form-control-file" id="file" name="file"
+                    accept=".xls,.xlsx">
+            </div>
+            <button type="submit" class="btn btn-primary">Revisar el archivo</button>
+            <a class="btn btn-secondary" th:href="@{/student/list}">Cancelar</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

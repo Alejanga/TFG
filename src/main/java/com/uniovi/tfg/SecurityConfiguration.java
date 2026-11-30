@@ -55,7 +55,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/user/**").hasAuthority(RolesService.ADMIN)
                         .requestMatchers("/subject/add", "/subject/edit/**", "/course/add",
                                 "/course/add/**", "/course/edit/**", "/group/**",
-                                "/assignment/**")
+                                "/assignment/**", "/student/import/groups")
                         .hasAuthority(RolesService.ADMIN)
                         .anyRequest().authenticated())
                 .formLogin(form -> form

@@ -11,6 +11,9 @@
                 <input type="text" class="form-control" id="code" th:field="*{code}">
                 <span class="text-danger" th:if="${#fields.hasErrors('code')}"
                     th:errors="*{code}"></span>
+                <small class="form-text text-muted">Usa los códigos del Campus Virtual
+                    (T-01, PA-01, PL-01, TG-01...) para que coincidan con la importación de
+                    SIES.</small>
             </div>
             <div class="form-group">
                 <label for="name">Denominación</label>
