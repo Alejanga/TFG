@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
+import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.User;
 
 @Repository
@@ -21,5 +22,8 @@ public interface UsersRepository extends CrudRepository<User, Long> {
 
     @Query("SELECT u FROM User u WHERE (LOWER(u.username) LIKE ?1 OR LOWER(u.name) LIKE ?1 OR LOWER(u.lastName) LIKE ?1) AND u.role IN ?2 AND u.active IN ?3 ORDER BY u.lastName, u.name")
     Page<User> searchUsers(String text, List<String> roles, List<Boolean> states, Pageable pageable);
+
+    @Query("SELECT u FROM User u WHERE u.role = ?1 AND u.active = true AND u NOT IN (SELECT a.professor FROM TeacherAssignment a WHERE a.academicYear = ?2) ORDER BY u.lastName, u.name")
+    List<User> findAvailableProfessors(String role, AcademicYear academicYear);
 
 }
