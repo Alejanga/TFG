@@ -16,6 +16,40 @@
             th:if="${subject.description == null or subject.description.isEmpty()}">
             Sin descripción
         </p>
+        <h3>Cursos académicos</h3>
+        <div class="mb-3">
+            <a class="btn btn-primary" th:href="@{/course/add/{id}(id=${subject.id})}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Nuevo curso</a>
+        </div>
+        <table class="table table-hover" th:if="${!academicYearsList.isEmpty()}">
+            <thead>
+                <tr>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Comienzo</th>
+                    <th scope="col">Finalización</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" sec:authorize="hasAuthority('ROLE_ADMIN')"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="a : ${academicYearsList}">
+                    <td th:text="${a.name}"></td>
+                    <td th:text="${#temporals.format(a.startDate, 'dd/MM/yyyy')}"></td>
+                    <td th:text="${#temporals.format(a.endDate, 'dd/MM/yyyy')}"></td>
+                    <td>
+                        <span class="badge badge-secondary" th:if="${a.finished}">Anterior</span>
+                        <span class="badge badge-info" th:if="${a.upcoming}">Próximo</span>
+                        <span class="badge badge-success"
+                            th:if="${!a.finished and !a.upcoming}">En curso</span>
+                    </td>
+                    <td sec:authorize="hasAuthority('ROLE_ADMIN')">
+                        <a class="btn btn-sm btn-outline-primary"
+                            th:href="@{/course/edit/{id}(id=${a.id})}">Editar</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p th:if="${academicYearsList.isEmpty()}">Esta asignatura todavía no tiene cursos.</p>
         <div class="mb-3">
             <a class="btn btn-primary" th:href="@{/subject/edit/{id}(id=${subject.id})}"
                 sec:authorize="hasAuthority('ROLE_ADMIN')">Editar asignatura</a>

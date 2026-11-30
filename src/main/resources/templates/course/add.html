@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Nuevo curso</h2>
+        <p th:text="${subject.code + ' - ' + subject.name}">Código y denominación</p>
+        <form th:action="@{/course/add/{subjectId}(subjectId=${subject.id})}"
+            th:object="${academicYear}" method="post">
+            <div class="form-group">
+                <label for="startYear">Año de inicio</label>
+                <input type="number" class="form-control" id="startYear"
+                    th:field="*{startYear}">
+                <span class="text-danger" th:if="${#fields.hasErrors('startYear')}"
+                    th:errors="*{startYear}"></span>
+            </div>
+            <div class="form-group">
+                <label for="endYear">Año de fin</label>
+                <input type="number" class="form-control" id="endYear"
+                    th:field="*{endYear}">
+                <span class="text-danger" th:if="${#fields.hasErrors('endYear')}"
+                    th:errors="*{endYear}"></span>
+            </div>
+            <div class="form-group">
+                <label for="startDate">Fecha de comienzo</label>
+                <input type="date" class="form-control" id="startDate"
+                    th:field="*{startDate}">
+                <span class="text-danger" th:if="${#fields.hasErrors('startDate')}"
+                    th:errors="*{startDate}"></span>
+            </div>
+            <div class="form-group">
+                <label for="endDate">Fecha de finalización</label>
+                <input type="date" class="form-control" id="endDate"
+                    th:field="*{endDate}">
+                <span class="text-danger" th:if="${#fields.hasErrors('endDate')}"
+                    th:errors="*{endDate}"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary"
+                th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

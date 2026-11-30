@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.services.AcademicYearsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.validators.SubjectFormValidator;
@@ -27,13 +28,16 @@ public class SubjectsController {
 
     private final SubjectsService subjectsService;
     private final CourseAccessService courseAccessService;
+    private final AcademicYearsService academicYearsService;
     private final SubjectFormValidator subjectFormValidator;
 
     public SubjectsController(SubjectsService subjectsService,
             CourseAccessService courseAccessService,
+            AcademicYearsService academicYearsService,
             SubjectFormValidator subjectFormValidator) {
         this.subjectsService = subjectsService;
         this.courseAccessService = courseAccessService;
+        this.academicYearsService = academicYearsService;
         this.subjectFormValidator = subjectFormValidator;
     }
 
@@ -45,6 +49,8 @@ public class SubjectsController {
         model.addAttribute("subjectsList", page.getContent());
         model.addAttribute("page", page);
         model.addAttribute("searchText", searchText);
+        model.addAttribute("coursesBySubject",
+                academicYearsService.getAcademicYearsBySubject(page.getContent(), user));
         return "subject/list";
     }
 
@@ -59,6 +65,8 @@ public class SubjectsController {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         model.addAttribute("subject", subject);
+        model.addAttribute("academicYearsList",
+                academicYearsService.getAcademicYears(subject, user));
         return "subject/details";
     }
 
