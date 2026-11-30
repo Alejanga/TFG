@@ -36,6 +36,15 @@
                 th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
         </div>
         <div class="mb-3">
+            <h3>Profesorado</h3>
+            <ul th:if="${!assignmentsList.isEmpty()}">
+                <li th:each="a : ${assignmentsList}" th:text="${a.professor.fullName}"></li>
+            </ul>
+            <p th:if="${assignmentsList.isEmpty()}">Este curso todavía no tiene profesores asignados.</p>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/assignment/list}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar profesorado</a>
+        </div>
+        <div class="mb-3">
             <a class="btn btn-outline-primary"
                 th:href="@{/course/edit/{id}(id=${academicYear.id})}"
                 sec:authorize="hasAuthority('ROLE_ADMIN')">Editar curso</a>
