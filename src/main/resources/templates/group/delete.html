@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Eliminar grupo</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Código</dt>
+            <dd class="col-sm-9" th:text="${group.code}"></dd>
+            <dt class="col-sm-3">Denominación</dt>
+            <dd class="col-sm-9" th:text="${group.name}"></dd>
+            <dt class="col-sm-3">Tipo</dt>
+            <dd class="col-sm-9" th:text="${group.type.name}"></dd>
+        </dl>
+        <div class="alert alert-warning" role="alert">
+            Se va a eliminar el grupo. Esta operación no se puede deshacer.
+        </div>
+        <form th:action="@{/group/delete/{id}(id=${group.id})}" method="post">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+            <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

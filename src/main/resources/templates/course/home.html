@@ -36,6 +36,28 @@
                 th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
         </div>
         <div class="mb-3">
+            <h3>Grupos</h3>
+            <table class="table table-sm" th:if="${!groupsList.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Denominación</th>
+                        <th scope="col">Tipo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="g : ${groupsList}">
+                        <td th:text="${g.code}"></td>
+                        <td th:text="${g.name}"></td>
+                        <td th:text="${g.type.name}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p th:if="${groupsList.isEmpty()}">Este curso todavía no tiene grupos.</p>
+            <a class="btn btn-sm btn-outline-primary" th:href="@{/group/list}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar grupos</a>
+        </div>
+        <div class="mb-3">
             <h3>Profesorado</h3>
             <ul th:if="${!assignmentsList.isEmpty()}">
                 <li th:each="a : ${assignmentsList}" th:text="${a.professor.fullName}"></li>

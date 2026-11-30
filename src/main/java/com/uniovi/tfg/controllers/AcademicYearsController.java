@@ -18,6 +18,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.AcademicYearsService;
+import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.services.TeacherAssignmentsService;
@@ -32,17 +33,20 @@ public class AcademicYearsController {
     private final SubjectsService subjectsService;
     private final CourseAccessService courseAccessService;
     private final TeacherAssignmentsService teacherAssignmentsService;
+    private final ClassGroupsService classGroupsService;
     private final AcademicYearFormValidator academicYearFormValidator;
 
     public AcademicYearsController(AcademicYearsService academicYearsService,
             SubjectsService subjectsService,
             CourseAccessService courseAccessService,
             TeacherAssignmentsService teacherAssignmentsService,
+            ClassGroupsService classGroupsService,
             AcademicYearFormValidator academicYearFormValidator) {
         this.academicYearsService = academicYearsService;
         this.subjectsService = subjectsService;
         this.courseAccessService = courseAccessService;
         this.teacherAssignmentsService = teacherAssignmentsService;
+        this.classGroupsService = classGroupsService;
         this.academicYearFormValidator = academicYearFormValidator;
     }
 
@@ -75,6 +79,8 @@ public class AcademicYearsController {
                 academicYearsService.getAcademicYears(academicYear.getSubject(), user));
         model.addAttribute("assignmentsList",
                 teacherAssignmentsService.getAssignmentsOfAcademicYear(academicYear));
+        model.addAttribute("groupsList",
+                classGroupsService.getGroupsOfAcademicYear(academicYear));
         return "course/home";
     }
 
