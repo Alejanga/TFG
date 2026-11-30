@@ -8,16 +8,24 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.services.AcademicYearsService;
 import com.uniovi.tfg.services.RolesService;
+import com.uniovi.tfg.services.SubjectsService;
+import com.uniovi.tfg.services.TeacherAssignmentsService;
 import com.uniovi.tfg.services.UsersService;
 
 @SpringBootTest
@@ -29,6 +37,15 @@ class SecurityTests {
 
     @Autowired
     private UsersService usersService;
+
+    @Autowired
+    private SubjectsService subjectsService;
+
+    @Autowired
+    private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private TeacherAssignmentsService teacherAssignmentsService;
 
     // Se comprueban las reglas de acceso de las cuentas de usuario
 
@@ -81,6 +98,71 @@ class SecurityTests {
         mockMvc.perform(get("/profile").with(user("marta.garcia")
                 .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void professorCannotOpenSubjectAndGroupAdministration() throws Exception {
+        mockMvc.perform(get("/subject/add").with(user("mgarcia")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/group/list").with(user("mgarcia")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Transactional
+    void professorWithoutAssignmentCannotSelectCourse() throws Exception {
+        createProfessor("profesor.sin.curso");
+        AcademicYear course = createCourse();
+
+        mockMvc.perform(get("/course/select/" + course.getId()).with(user("profesor.sin.curso")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Transactional
+    void professorLosesActiveCourseWhenAssignmentIsRemoved() throws Exception {
+        User professor = createProfessor("profesor.con.curso");
+        AcademicYear course = createCourse();
+        teacherAssignmentsService.assignProfessor(professor, course);
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get("/course/select/" + course.getId()).session(session)
+                .with(user("profesor.con.curso")
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(redirectedUrl("/course/home"));
+        mockMvc.perform(get("/course/home").session(session).with(user("profesor.con.curso")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isOk());
+
+        // Se retira la asignación con la sesión del profesor todavía abierta
+        teacherAssignmentsService.removeAssignment(teacherAssignmentsService
+                .getAssignmentsOfAcademicYear(course).get(0));
+
+        mockMvc.perform(get("/course/home").session(session).with(user("profesor.con.curso")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(redirectedUrl("/subject/list"));
+    }
+
+    @Test
+    void courseHomeWithoutActiveCourseRedirectsToSubjectList() throws Exception {
+        mockMvc.perform(get("/course/home").with(user("admin")
+                .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(redirectedUrl("/subject/list"));
+    }
+
+    private User createProfessor(String username) {
+        User professor = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
+        professor.setPassword("ClaveProfesorPrueba2026");
+        return usersService.createProfessor(professor);
+    }
+
+    private AcademicYear createCourse() {
+        Subject subject = subjectsService.addSubject(new Subject("PRUEBA-05", "Seguridad", null));
+        return academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
+                LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
     }
 
 }
