@@ -31,4 +31,7 @@ public interface EnrollmentsRepository extends CrudRepository<Enrollment, Long> 
     @Query("SELECT COUNT(e) FROM Enrollment e JOIN e.groups g WHERE g = ?1")
     long countByGroup(ClassGroup group);
 
+    @Query("SELECT e FROM Enrollment e JOIN e.groups g WHERE g = ?1")
+    List<Enrollment> findByGroup(ClassGroup group);
+
 }
