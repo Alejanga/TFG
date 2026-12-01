@@ -153,6 +153,28 @@ class SecurityTests {
                 .andExpect(redirectedUrl("/subject/list"));
     }
 
+    @Test
+    void professorCannotPostToImportGroupsEvenWithCsrf() throws Exception {
+        mockMvc.perform(post("/student/import/groups").with(csrf())
+                .with(user("mgarcia").authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void studentListWithoutActiveCourseRedirectsToSubjectList() throws Exception {
+        mockMvc.perform(get("/student/list").with(user("admin")
+                .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(redirectedUrl("/subject/list"));
+    }
+
+    @Test
+    void attendancePostWithInvalidCsrfIsForbidden() throws Exception {
+        // Sin sesión y sin token se manda al login como sesión caducada; con un token falso, 403
+        mockMvc.perform(post("/attendance/take/1").with(csrf().useInvalidToken())
+                .with(user("admin").authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(status().isForbidden());
+    }
+
     private User createProfessor(String username) {
         User professor = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
         professor.setPassword("ClaveProfesorPrueba2026");

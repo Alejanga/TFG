@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,8 +14,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.AttendanceSession;
+import com.uniovi.tfg.entities.ClassGroup;
+import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.GroupType;
+import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.services.AcademicYearsService;
+import com.uniovi.tfg.services.AttendanceSessionsService;
+import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.SubjectsService;
 
 @SpringBootTest
@@ -29,6 +39,18 @@ class AcademicYearFormValidatorTests {
 
     @Autowired
     private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private ClassGroupsService classGroupsService;
+
+    @Autowired
+    private AttendanceSessionsService attendanceSessionsService;
+
+    @Autowired
+    private StudentsRepository studentsRepository;
+
+    @Autowired
+    private EnrollmentsRepository enrollmentsRepository;
 
     private Subject subject;
 
@@ -98,6 +120,62 @@ class AcademicYearFormValidatorTests {
         BeanPropertyBindingResult result = validate(saved);
 
         assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void changingYearsOfCourseWithEnrollmentsIsRejected() {
+        AcademicYear saved = academicYearsService.addAcademicYear(validCourse());
+        enrollStudent(saved, "UO270001", "DNI9001", "Lucía", "García Fernández");
+        AcademicYear form = copyOf(saved);
+        form.setStartYear(2027);
+        form.setEndYear(2028);
+        form.setStartDate(LocalDate.of(2027, 9, 6));
+        form.setEndDate(LocalDate.of(2028, 7, 7));
+        BeanPropertyBindingResult result = validate(form);
+
+        assertTrue(result.hasFieldErrors("startYear"));
+    }
+
+    @Test
+    void changingYearsOfCourseWithoutEnrollmentsIsAllowed() {
+        AcademicYear saved = academicYearsService.addAcademicYear(validCourse());
+        AcademicYear form = copyOf(saved);
+        form.setStartYear(2027);
+        form.setEndYear(2028);
+        form.setStartDate(LocalDate.of(2027, 9, 6));
+        form.setEndDate(LocalDate.of(2028, 7, 7));
+        BeanPropertyBindingResult result = validate(form);
+
+        assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void movingDatesLeavingASessionOutsideIsRejected() {
+        AcademicYear saved = academicYearsService.addAcademicYear(validCourse());
+        ClassGroup group = classGroupsService.addGroup(new ClassGroup(saved, "PL-01",
+                "Prácticas 1", GroupType.PRACTICE));
+        attendanceSessionsService.addSession(new AttendanceSession(saved, group,
+                LocalDate.of(2026, 10, 5), LocalTime.of(10, 0), null));
+        AcademicYear form = copyOf(saved);
+        form.setStartDate(LocalDate.of(2026, 11, 1));
+        BeanPropertyBindingResult result = validate(form);
+
+        assertTrue(result.hasFieldErrors("startDate"));
+    }
+
+    private AcademicYear copyOf(AcademicYear course) {
+        AcademicYear copy = new AcademicYear(course.getSubject(), course.getStartYear(),
+                course.getEndYear(), course.getStartDate(), course.getEndDate());
+        copy.setId(course.getId());
+        copy.setVersion(course.getVersion());
+        return copy;
+    }
+
+    private void enrollStudent(AcademicYear course, String uo, String dni, String name,
+            String lastName) {
+        Student student = studentsRepository.save(new Student(uo, dni, name, lastName,
+                uo + "@uniovi.es"));
+        enrollmentsRepository.save(new Enrollment(student, course));
     }
 
     private AcademicYear validCourse() {
