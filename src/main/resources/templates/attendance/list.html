@@ -52,6 +52,8 @@
                     <td th:text="${attendanceSessionsService.countByStatus(s, absentStatus)}"></td>
                     <td th:text="${attendanceSessionsService.countByStatus(s, pendingStatus)}"></td>
                     <td>
+                        <a class="btn btn-sm btn-primary"
+                            th:href="@{/attendance/take/{id}(id=${s.id})}">Pasar lista</a>
                         <a class="btn btn-sm btn-outline-primary"
                             th:href="@{/attendance/edit/{id}(id=${s.id})}">Editar</a>
                         <a class="btn btn-sm btn-outline-danger"

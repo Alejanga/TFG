@@ -1,6 +1,7 @@
 package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -16,10 +17,12 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.AttendanceRecord;
 import com.uniovi.tfg.entities.AttendanceSession;
 import com.uniovi.tfg.entities.AttendanceStatus;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.AttendanceForm;
 import com.uniovi.tfg.services.AttendanceSessionsService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
@@ -202,6 +205,57 @@ public class AttendanceSessionsController {
             redirectAttributes.addFlashAttribute("message", "Sesión eliminada.");
         }
         return "redirect:/attendance/list";
+    }
+
+    @GetMapping("/attendance/take/{id}")
+    public String take(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        AttendanceSession attendanceSession = getSessionOfCourse(id, academicYear);
+        List<AttendanceRecord> records = attendanceSessionsService.getRecords(attendanceSession);
+        AttendanceForm attendanceForm = new AttendanceForm();
+        attendanceForm.setVersion(attendanceSession.getVersion());
+        for (AttendanceRecord record : records) {
+            attendanceForm.getStatuses().put(record.getId(), record.getStatus());
+        }
+        model.addAttribute("attendanceSession", attendanceSession);
+        model.addAttribute("recordsList", records);
+        model.addAttribute("attendanceForm", attendanceForm);
+        model.addAttribute("statuses", AttendanceStatus.values());
+        return "attendance/take";
+    }
+
+    @PostMapping("/attendance/take/{id}")
+    public String take(@PathVariable Long id,
+            @ModelAttribute("attendanceForm") AttendanceForm attendanceForm, BindingResult result,
+            HttpSession session, Principal principal, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        AttendanceSession attendanceSession = getSessionOfCourse(id, academicYear);
+        // Un estado que no existe no se puede convertir y llega como error de enlace
+        if (result.hasErrors()) {
+            redirectAttributes.addFlashAttribute("error",
+                    "La lista enviada no corresponde a esta sesión.");
+            return "redirect:/attendance/take/" + id;
+        }
+        String error = attendanceSessionsService.saveAttendance(attendanceSession, attendanceForm);
+        if (error != null) {
+            redirectAttributes.addFlashAttribute("error", error);
+            return "redirect:/attendance/take/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Asistencia guardada.");
+        return "redirect:/attendance/take/" + id;
     }
 
     private ClassGroup getGroupOfCourse(Long groupId, AcademicYear academicYear) {

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Pasar lista</h2>
+        <p th:text="${attendanceSession.group.code + ' - ' + attendanceSession.group.name}">
+            Grupo</p>
+        <p>
+            <span th:text="${#temporals.format(attendanceSession.date, 'dd/MM/yyyy')}">Fecha</span>
+            <span class="ml-2"
+                th:text="${#temporals.format(attendanceSession.startTime, 'HH:mm')}">Hora</span>
+        </p>
+        <p th:if="${attendanceSession.description}"
+            th:text="${attendanceSession.description}"></p>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <p th:if="${recordsList.isEmpty()}">Esta sesión no tiene alumnos. La lista se toma de
+            los alumnos del grupo en el momento de crearla.</p>
+        <form th:action="@{/attendance/take/{id}(id=${attendanceSession.id})}"
+            th:object="${attendanceForm}" method="post">
+            <div class="mb-3" th:if="${!recordsList.isEmpty()}">
+                <button type="button" class="btn btn-sm btn-outline-primary"
+                    id="markAllPresent">Marcar todos presentes</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                    id="markAllPending">Marcar todos pendientes</button>
+            </div>
+            <table class="table table-hover" th:if="${!recordsList.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th scope="col">UO</th>
+                        <th scope="col">Apellidos y nombre</th>
+                        <th scope="col" th:each="s : ${statuses}" th:text="${s.name}"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${recordsList}">
+                        <td th:text="${r.enrollment.student.uo}"></td>
+                        <td
+                            th:text="${r.enrollment.student.lastName + ', ' + r.enrollment.student.name}">
+                        </td>
+                        <td th:each="s : ${statuses}">
+                            <input type="radio" th:id="${'status-' + r.id + '-' + s.name()}"
+                                th:name="|statuses[${r.id}]|" th:value="${s.name()}"
+                                th:checked="${r.status == s}">
+                            <label class="ml-1"
+                                th:for="${'status-' + r.id + '-' + s.name()}"
+                                th:text="${s.name}"></label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <input type="hidden" name="version" th:value="${attendanceForm.version}">
+            <button type="submit" class="btn btn-primary">Guardar asistencia</button>
+            <a class="btn btn-secondary" th:href="@{/attendance/list}">Volver a las sesiones</a>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script>
+        $(function () {
+            $('#markAllPresent').click(function () {
+                $('input[type="radio"][value="PRESENT"]').prop('checked', true);
+            });
+            $('#markAllPending').click(function () {
+                $('input[type="radio"][value="PENDING"]').prop('checked', true);
+            });
+        });
+    </script>
+</body>
+</html>
