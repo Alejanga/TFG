@@ -1,6 +1,7 @@
 package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,9 +15,12 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.AttendanceRecord;
+import com.uniovi.tfg.entities.AttendanceStatus;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.services.AttendanceRecordsService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.EnrollmentsService;
@@ -29,13 +33,16 @@ public class StudentsController {
     private final EnrollmentsService enrollmentsService;
     private final ClassGroupsService classGroupsService;
     private final CourseAccessService courseAccessService;
+    private final AttendanceRecordsService attendanceRecordsService;
 
     public StudentsController(EnrollmentsService enrollmentsService,
             ClassGroupsService classGroupsService,
-            CourseAccessService courseAccessService) {
+            CourseAccessService courseAccessService,
+            AttendanceRecordsService attendanceRecordsService) {
         this.enrollmentsService = enrollmentsService;
         this.classGroupsService = classGroupsService;
         this.courseAccessService = courseAccessService;
+        this.attendanceRecordsService = attendanceRecordsService;
     }
 
     @GetMapping("/student/list")
@@ -93,7 +100,16 @@ public class StudentsController {
                 || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        List<AttendanceRecord> attendanceList =
+                attendanceRecordsService.getRecordsOfEnrollment(enrollment);
         model.addAttribute("enrollment", enrollment);
+        model.addAttribute("attendanceList", attendanceList);
+        model.addAttribute("presentCount",
+                attendanceRecordsService.count(attendanceList, AttendanceStatus.PRESENT));
+        model.addAttribute("absentCount",
+                attendanceRecordsService.count(attendanceList, AttendanceStatus.ABSENT));
+        model.addAttribute("pendingCount",
+                attendanceRecordsService.count(attendanceList, AttendanceStatus.PENDING));
         model.addAttribute("searchText", searchText);
         model.addAttribute("groupId", groupId);
         model.addAttribute("sort", sort);

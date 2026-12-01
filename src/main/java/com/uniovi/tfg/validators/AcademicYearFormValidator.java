@@ -64,6 +64,23 @@ public class AcademicYearFormValidator implements Validator {
                 errors.rejectValue("endDate", "Error.course.date.range");
             }
         }
+
+        // Los datos ya guardados no se pueden quedar fuera del curso
+        if (academicYear.getId() != null) {
+            AcademicYear stored = academicYearsService.getAcademicYear(academicYear.getId());
+            if (stored != null) {
+                if (startYearValid && endYearValid
+                        && (!academicYear.getStartYear().equals(stored.getStartYear())
+                                || !academicYear.getEndYear().equals(stored.getEndYear()))
+                        && academicYearsService.hasEnrollments(stored)) {
+                    errors.rejectValue("startYear", "Error.course.years.locked");
+                }
+                if (startDateValid && endDateValid && !endDate.isBefore(startDate)
+                        && academicYearsService.countSessionsOutside(stored, startDate, endDate) > 0) {
+                    errors.rejectValue("startDate", "Error.course.date.sessions");
+                }
+            }
+        }
     }
 
     private boolean validateYear(Errors errors, String field, Integer year) {

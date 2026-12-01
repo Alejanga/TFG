@@ -13,13 +13,18 @@
             <dt class="col-sm-3">Tipo</dt>
             <dd class="col-sm-9" th:text="${group.type.name}"></dd>
         </dl>
-        <div class="alert alert-warning" role="alert">
+        <div class="alert alert-warning" role="alert"
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
             Se va a eliminar el grupo. Esta operación no se puede deshacer.
         </div>
-        <form th:action="@{/group/delete/{id}(id=${group.id})}" method="post">
+        <div class="alert alert-danger" role="alert"
+            th:if="${enrollmentsCount > 0 or sessionsCount > 0}"
+            th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitar esas relaciones.'}"></div>
+        <form th:action="@{/group/delete/{id}(id=${group.id})}" method="post"
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
             <button type="submit" class="btn btn-danger">Confirmar</button>
-            <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
         </form>
+        <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

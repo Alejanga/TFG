@@ -7,15 +7,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.ClassGroup;
+import com.uniovi.tfg.repositories.AttendanceSessionsRepository;
 import com.uniovi.tfg.repositories.ClassGroupsRepository;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
 
 @Service
 public class ClassGroupsService {
 
     private final ClassGroupsRepository classGroupsRepository;
+    private final EnrollmentsRepository enrollmentsRepository;
+    private final AttendanceSessionsRepository attendanceSessionsRepository;
 
-    public ClassGroupsService(ClassGroupsRepository classGroupsRepository) {
+    public ClassGroupsService(ClassGroupsRepository classGroupsRepository,
+            EnrollmentsRepository enrollmentsRepository,
+            AttendanceSessionsRepository attendanceSessionsRepository) {
         this.classGroupsRepository = classGroupsRepository;
+        this.enrollmentsRepository = enrollmentsRepository;
+        this.attendanceSessionsRepository = attendanceSessionsRepository;
     }
 
     public ClassGroup getGroup(Long id) {
@@ -56,8 +64,20 @@ public class ClassGroupsService {
     }
 
     @Transactional
-    public void deleteGroup(ClassGroup group) {
+    public boolean deleteGroup(ClassGroup group) {
+        if (countEnrollments(group) > 0 || countSessions(group) > 0) {
+            return false;
+        }
         classGroupsRepository.delete(group);
+        return true;
+    }
+
+    public long countEnrollments(ClassGroup group) {
+        return enrollmentsRepository.countByGroup(group);
+    }
+
+    public long countSessions(ClassGroup group) {
+        return attendanceSessionsRepository.countByGroup(group);
     }
 
 }

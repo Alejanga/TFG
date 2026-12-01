@@ -39,7 +39,47 @@
         </dl>
         <div class="mb-3">
             <h3>Asistencia</h3>
-            <p>Todavía no hay sesiones de asistencia de este alumno.</p>
+            <p th:if="${attendanceList.isEmpty()}">Todavía no hay sesiones de asistencia de este alumno.</p>
+            <div th:unless="${attendanceList.isEmpty()}">
+                <p>
+                    <span class="badge badge-success"
+                        th:text="${'Presentes: ' + presentCount}"></span>
+                    <span class="badge badge-danger"
+                        th:text="${'Ausentes: ' + absentCount}"></span>
+                    <span class="badge badge-secondary"
+                        th:text="${'Pendientes: ' + pendingCount}"></span>
+                </p>
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Hora</th>
+                            <th scope="col">Grupo</th>
+                            <th scope="col">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="r : ${attendanceList}">
+                            <td th:text="${#temporals.format(r.session.date, 'dd/MM/yyyy')}"></td>
+                            <td th:text="${#temporals.format(r.session.startTime, 'HH:mm')}"></td>
+                            <td th:text="${r.session.group.code}"></td>
+                            <td>
+                                <span class="badge badge-success"
+                                    th:if="${r.status.name() == 'PRESENT'}"
+                                    th:text="${r.status.name}"></span>
+                                <span class="badge badge-danger"
+                                    th:if="${r.status.name() == 'ABSENT'}"
+                                    th:text="${r.status.name}"></span>
+                                <span class="badge badge-secondary"
+                                    th:if="${r.status.name() == 'PENDING'}"
+                                    th:text="${r.status.name}"></span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <a class="btn btn-sm btn-outline-primary"
+                    th:href="@{/attendance/history(enrollmentId=${enrollment.id})}">Ver en el historial</a>
+            </div>
         </div>
         <div class="mb-3">
             <h3>Calificaciones</h3>

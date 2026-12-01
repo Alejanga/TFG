@@ -1,5 +1,6 @@
 package com.uniovi.tfg.services;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -14,6 +15,8 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
+import com.uniovi.tfg.repositories.AttendanceSessionsRepository;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.TeacherAssignmentsRepository;
 
 @Service
@@ -21,11 +24,17 @@ public class AcademicYearsService {
 
     private final AcademicYearsRepository academicYearsRepository;
     private final TeacherAssignmentsRepository teacherAssignmentsRepository;
+    private final EnrollmentsRepository enrollmentsRepository;
+    private final AttendanceSessionsRepository attendanceSessionsRepository;
 
     public AcademicYearsService(AcademicYearsRepository academicYearsRepository,
-            TeacherAssignmentsRepository teacherAssignmentsRepository) {
+            TeacherAssignmentsRepository teacherAssignmentsRepository,
+            EnrollmentsRepository enrollmentsRepository,
+            AttendanceSessionsRepository attendanceSessionsRepository) {
         this.academicYearsRepository = academicYearsRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
+        this.enrollmentsRepository = enrollmentsRepository;
+        this.attendanceSessionsRepository = attendanceSessionsRepository;
     }
 
     public AcademicYear getAcademicYear(Long id) {
@@ -77,6 +86,14 @@ public class AcademicYearsService {
 
     public AcademicYear addAcademicYear(AcademicYear academicYear) {
         return academicYearsRepository.save(academicYear);
+    }
+
+    public boolean hasEnrollments(AcademicYear academicYear) {
+        return enrollmentsRepository.countByAcademicYear(academicYear) > 0;
+    }
+
+    public long countSessionsOutside(AcademicYear academicYear, LocalDate from, LocalDate to) {
+        return attendanceSessionsRepository.countSessionsOutside(academicYear, from, to);
     }
 
     @Transactional

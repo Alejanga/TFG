@@ -167,6 +167,8 @@ public class ClassGroupsController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         model.addAttribute("group", group);
+        model.addAttribute("enrollmentsCount", classGroupsService.countEnrollments(group));
+        model.addAttribute("sessionsCount", classGroupsService.countSessions(group));
         return "group/delete";
     }
 
@@ -185,7 +187,11 @@ public class ClassGroupsController {
                 || !group.getAcademicYear().getId().equals(academicYear.getId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        classGroupsService.deleteGroup(group);
+        if (!classGroupsService.deleteGroup(group)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "No se puede eliminar el grupo porque tiene alumnos o sesiones de asistencia.");
+            return "redirect:/group/list";
+        }
         redirectAttributes.addFlashAttribute("message", "Grupo eliminado.");
         return "redirect:/group/list";
     }
