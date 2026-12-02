@@ -40,8 +40,20 @@
             </div>
             <div class="form-group">
                 <label for="password">Contraseña</label>
-                <input type="password" class="form-control" id="password"
-                    th:field="*{password}">
+                <div class="input-group">
+                    <input type="password" class="form-control" id="password"
+                        th:field="*{password}">
+                    <div class="input-group-append">
+                        <button type="button" class="btn btn-outline-secondary"
+                            id="generatePassword">
+                            <i class="fas fa-key"></i> Generar
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary"
+                            id="togglePassword">Mostrar</button>
+                        <button type="button" class="btn btn-outline-secondary"
+                            id="copyPassword">Copiar</button>
+                    </div>
+                </div>
                 <small class="form-text text-muted">Entre 15 y 128 caracteres.</small>
                 <span class="text-danger" th:if="${#fields.hasErrors('password')}"
                     th:errors="*{password}"></span>
@@ -52,11 +64,17 @@
                     th:field="*{passwordConfirm}">
                 <span class="text-danger" th:if="${#fields.hasErrors('passwordConfirm')}"
                     th:errors="*{passwordConfirm}"></span>
+                <div class="alert alert-info mt-2" id="generatedPasswordHelp"
+                    style="display: none">
+                    Contraseña generada. Cópiala y dásela al profesor antes de guardar:
+                    después no se puede volver a ver.
+                </div>
             </div>
             <button type="submit" class="btn btn-primary">Crear cuenta</button>
             <a class="btn btn-secondary" th:href="@{/user/list}">Cancelar</a>
         </form>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script th:src="@{/script/password.js}"></script>
 </body>
 </html>
