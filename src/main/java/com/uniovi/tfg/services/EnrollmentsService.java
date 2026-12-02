@@ -2,7 +2,6 @@ package com.uniovi.tfg.services;
 
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,6 +13,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class EnrollmentsService {
@@ -42,10 +42,7 @@ public class EnrollmentsService {
 
     public Page<Enrollment> searchEnrollments(AcademicYear academicYear, String searchText,
             ClassGroup group, String sort, Pageable pageable) {
-        String text = "%";
-        if (searchText != null && !searchText.isBlank()) {
-            text = "%" + searchText.trim().toLowerCase(Locale.ROOT) + "%";
-        }
+        String text = SearchText.likePattern(searchText);
         Sort order;
         if ("uo".equals(sort)) {
             order = Sort.by("student.uo");

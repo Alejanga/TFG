@@ -14,10 +14,10 @@ public interface SubjectsRepository extends CrudRepository<Subject, Long> {
 
     Subject findByCodeIgnoreCase(String code);
 
-    @Query("SELECT s FROM Subject s WHERE LOWER(s.code) LIKE ?1 OR LOWER(s.name) LIKE ?1 ORDER BY s.code")
+    @Query("SELECT s FROM Subject s WHERE CAST(FUNCTION('TRANSLATE', LOWER(s.code), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1 OR CAST(FUNCTION('TRANSLATE', LOWER(s.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1 ORDER BY s.code")
     Page<Subject> searchSubjects(String text, Pageable pageable);
 
-    @Query("SELECT s FROM Subject s WHERE (LOWER(s.code) LIKE ?1 OR LOWER(s.name) LIKE ?1) AND s.id IN (SELECT a.academicYear.subject.id FROM TeacherAssignment a WHERE a.professor = ?2) ORDER BY s.code")
+    @Query("SELECT s FROM Subject s WHERE (CAST(FUNCTION('TRANSLATE', LOWER(s.code), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1 OR CAST(FUNCTION('TRANSLATE', LOWER(s.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1) AND s.id IN (SELECT a.academicYear.subject.id FROM TeacherAssignment a WHERE a.professor = ?2) ORDER BY s.code")
     Page<Subject> searchSubjectsOfProfessor(String text, User professor, Pageable pageable);
 
 }

@@ -1,7 +1,5 @@
 package com.uniovi.tfg.services;
 
-import java.util.Locale;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -10,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.SubjectsRepository;
+import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class SubjectsService {
@@ -36,10 +35,7 @@ public class SubjectsService {
     }
 
     public Page<Subject> searchSubjects(String searchText, User user, Pageable pageable) {
-        String text = "%";
-        if (searchText != null && !searchText.isBlank()) {
-            text = "%" + searchText.trim().toLowerCase(Locale.ROOT) + "%";
-        }
+        String text = SearchText.likePattern(searchText);
         if (user != null && RolesService.ADMIN.equals(user.getRole())) {
             return subjectsRepository.searchSubjects(text, pageable);
         }

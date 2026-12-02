@@ -22,10 +22,10 @@ public interface EnrollmentsRepository extends CrudRepository<Enrollment, Long> 
 
     long countByAcademicYear(AcademicYear academicYear);
 
-    @Query("SELECT e FROM Enrollment e WHERE e.academicYear = ?1 AND (LOWER(e.student.uo) LIKE ?2 OR LOWER(e.student.name) LIKE ?2 OR LOWER(e.student.lastName) LIKE ?2)")
+    @Query("SELECT e FROM Enrollment e WHERE e.academicYear = ?1 AND (CAST(FUNCTION('TRANSLATE', LOWER(e.student.uo), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.lastName), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2)")
     Page<Enrollment> searchEnrollments(AcademicYear academicYear, String text, Pageable pageable);
 
-    @Query("SELECT e FROM Enrollment e JOIN e.groups g WHERE e.academicYear = ?1 AND (LOWER(e.student.uo) LIKE ?2 OR LOWER(e.student.name) LIKE ?2 OR LOWER(e.student.lastName) LIKE ?2) AND g = ?3")
+    @Query("SELECT e FROM Enrollment e JOIN e.groups g WHERE e.academicYear = ?1 AND (CAST(FUNCTION('TRANSLATE', LOWER(e.student.uo), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.lastName), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2) AND g = ?3")
     Page<Enrollment> searchEnrollmentsOfGroup(AcademicYear academicYear, String text, ClassGroup group, Pageable pageable);
 
     @Query("SELECT COUNT(e) FROM Enrollment e JOIN e.groups g WHERE g = ?1")

@@ -1,6 +1,6 @@
 <nav th:fragment="nav" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-    class="navbar navbar-expand-lg navbar-dark app-navbar">
+    class="navbar navbar-expand-xl navbar-dark app-navbar">
     <div class="container">
         <a class="navbar-brand" th:href="@{/home}">
             <i class="fas fa-book"></i> Gestión de asignaturas
@@ -61,22 +61,26 @@
                     <a class="nav-link" th:href="@{/course/home}"
                         th:title="${activeCourse.subject.name}">
                         <i class="fas fa-chalkboard-teacher"></i>
-                        <span
-                            th:text="${activeCourse.subject.code + ' ' + activeCourse.name}"></span>
+                        <span class="active-course"
+                            th:text="${activeCourse.subject.code + ' (' + activeCourse.name + ')'}"></span>
                     </a>
                 </li>
-                <li class="nav-item" sec:authorize="isAuthenticated()">
-                    <a class="nav-link mr-3" th:href="@{/profile}" title="Mi perfil">
+                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                    <a class="nav-link dropdown-toggle" href="#" id="userDropdown"
+                        role="button" data-toggle="dropdown" aria-haspopup="true"
+                        aria-expanded="false">
                         <i class="fas fa-user"></i>
                         <span sec:authentication="name"></span>
                     </a>
-                </li>
-                <li class="nav-item" sec:authorize="isAuthenticated()">
-                    <form th:action="@{/logout}" method="post" class="form-inline">
-                        <button type="submit" class="btn btn-link nav-link">
-                            <i class="fas fa-sign-out-alt"></i> Cerrar sesión
-                        </button>
-                    </form>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="userDropdown">
+                        <a class="dropdown-item" th:href="@{/profile}">Mi perfil</a>
+                        <div class="dropdown-divider"></div>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+                            </button>
+                        </form>
+                    </div>
                 </li>
                 <li class="nav-item" sec:authorize="!isAuthenticated()">
                     <a class="nav-link" th:href="@{/login}">Iniciar sesión</a>

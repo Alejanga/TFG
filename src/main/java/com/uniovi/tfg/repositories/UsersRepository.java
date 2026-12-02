@@ -20,7 +20,7 @@ public interface UsersRepository extends CrudRepository<User, Long> {
 
     long countByRoleAndActive(String role, boolean active);
 
-    @Query("SELECT u FROM User u WHERE (LOWER(u.username) LIKE ?1 OR LOWER(u.name) LIKE ?1 OR LOWER(u.lastName) LIKE ?1) AND u.role IN ?2 AND u.active IN ?3 ORDER BY u.lastName, u.name")
+    @Query("SELECT u FROM User u WHERE (CAST(FUNCTION('TRANSLATE', LOWER(u.username), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1 OR CAST(FUNCTION('TRANSLATE', LOWER(u.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1 OR CAST(FUNCTION('TRANSLATE', LOWER(u.lastName), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?1) AND u.role IN ?2 AND u.active IN ?3 ORDER BY u.lastName, u.name")
     Page<User> searchUsers(String text, List<String> roles, List<Boolean> states, Pageable pageable);
 
     @Query("SELECT u FROM User u WHERE u.role = ?1 AND u.active = true AND u NOT IN (SELECT a.professor FROM TeacherAssignment a WHERE a.academicYear = ?2) ORDER BY u.lastName, u.name")

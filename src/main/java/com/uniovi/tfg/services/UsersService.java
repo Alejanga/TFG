@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.UsersRepository;
+import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class UsersService {
@@ -62,10 +63,7 @@ public class UsersService {
     }
 
     public Page<User> searchUsers(String searchText, String role, String status, Pageable pageable) {
-        String text = "%";
-        if (searchText != null && !searchText.isBlank()) {
-            text = "%" + searchText.trim().toLowerCase(Locale.ROOT) + "%";
-        }
+        String text = SearchText.likePattern(searchText);
         List<String> roles = new ArrayList<>();
         if (role == null || role.isBlank()) {
             roles.add(RolesService.PROFESSOR);

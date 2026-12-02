@@ -23,6 +23,18 @@ footer {
     background-color: #1f3a5f;
 }
 
+.app-navbar .nav-link {
+    white-space: nowrap;
+}
+
+.app-navbar .active-course {
+    display: inline-block;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+}
+
 /* Contenido principal */
 #main-container {
     margin-top: 20px;
