@@ -1,0 +1,93 @@
+package com.uniovi.tfg.services;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.ClassGroup;
+import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.GroupType;
+import com.uniovi.tfg.entities.Student;
+import com.uniovi.tfg.entities.Subject;
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.StudentsRepository;
+
+@SpringBootTest
+@Transactional
+class AcademicYearsServiceTests {
+
+    @Autowired
+    private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private ClassGroupsService classGroupsService;
+
+    @Autowired
+    private TeacherAssignmentsService teacherAssignmentsService;
+
+    @Autowired
+    private SubjectsService subjectsService;
+
+    @Autowired
+    private UsersService usersService;
+
+    @Autowired
+    private StudentsRepository studentsRepository;
+
+    @Autowired
+    private EnrollmentsRepository enrollmentsRepository;
+
+    private AcademicYear course;
+
+    // Se prueba la eliminación de un curso académico
+
+    @BeforeEach
+    void createCourse() {
+        Subject subject = subjectsService.addSubject(new Subject("PRUEBA-20", "Cursos", null));
+        course = academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
+                LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
+    }
+
+    @Test
+    void courseWithEnrollmentsIsNotDeleted() {
+        Student student = studentsRepository.save(new Student("UO280001", "DNI8001", "Alumno",
+                "De Prueba", "uo280001@uniovi.es"));
+        enrollmentsRepository.save(new Enrollment(student, course));
+
+        assertFalse(academicYearsService.deleteAcademicYear(course));
+        assertNotNull(academicYearsService.getAcademicYear(course.getId()));
+    }
+
+    @Test
+    void courseWithoutStudentsIsDeletedWithGroupsAndAssignments() {
+        classGroupsService.addGroup(new ClassGroup(course, "T-01", "Teoría 1", GroupType.THEORY));
+        classGroupsService.addGroup(new ClassGroup(course, "PL-01", "Prácticas 1",
+                GroupType.PRACTICE));
+        User professor = createProfessor("profesor.curso");
+        teacherAssignmentsService.assignProfessor(professor, course);
+
+        assertTrue(academicYearsService.deleteAcademicYear(course));
+
+        assertNull(academicYearsService.getAcademicYear(course.getId()));
+        assertTrue(classGroupsService.getGroupsOfAcademicYear(course).isEmpty());
+        assertTrue(teacherAssignmentsService.getAssignmentsOfAcademicYear(course).isEmpty());
+    }
+
+    private User createProfessor(String username) {
+        User user = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
+        user.setPassword("ClaveProfesorPrueba2026");
+        return usersService.createProfessor(user);
+    }
+
+}

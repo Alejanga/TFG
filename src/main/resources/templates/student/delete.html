@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Quitar del curso</h2>
+        <dl class="row">
+            <dt class="col-sm-3">UO</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.uo}"></dd>
+            <dt class="col-sm-3">Apellidos</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.lastName}"></dd>
+            <dt class="col-sm-3">Nombre</dt>
+            <dd class="col-sm-9" th:text="${enrollment.student.name}"></dd>
+            <dt class="col-sm-3">Grupos</dt>
+            <dd class="col-sm-9"
+                th:text="${enrollment.groups.isEmpty() ? '-' : enrollment.groupCodes}"></dd>
+        </dl>
+        <div class="alert alert-danger" role="alert" th:if="${deleteError != null}"
+            th:text="${deleteError}"></div>
+        <div class="alert alert-warning" role="alert" th:if="${deleteError == null}">
+            Se va a quitar a este alumno del curso: se borran su matrícula y sus grupos. Si sigue en el listado de SIES, volverá a aparecer como alta en la próxima importación.
+        </div>
+        <form th:action="@{/student/delete/{id}(id=${enrollment.id})}" method="post"
+            th:if="${deleteError == null}">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+        </form>
+        <a class="btn btn-secondary"
+            th:href="@{/student/details/{id}(id=${enrollment.id})}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

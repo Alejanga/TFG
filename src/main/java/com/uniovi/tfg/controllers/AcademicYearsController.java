@@ -2,6 +2,7 @@ package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -35,19 +36,22 @@ public class AcademicYearsController {
     private final TeacherAssignmentsService teacherAssignmentsService;
     private final ClassGroupsService classGroupsService;
     private final AcademicYearFormValidator academicYearFormValidator;
+    private final boolean attendanceEnabled;
 
     public AcademicYearsController(AcademicYearsService academicYearsService,
             SubjectsService subjectsService,
             CourseAccessService courseAccessService,
             TeacherAssignmentsService teacherAssignmentsService,
             ClassGroupsService classGroupsService,
-            AcademicYearFormValidator academicYearFormValidator) {
+            AcademicYearFormValidator academicYearFormValidator,
+            @Value("${app.attendance.enabled:false}") boolean attendanceEnabled) {
         this.academicYearsService = academicYearsService;
         this.subjectsService = subjectsService;
         this.courseAccessService = courseAccessService;
         this.teacherAssignmentsService = teacherAssignmentsService;
         this.classGroupsService = classGroupsService;
         this.academicYearFormValidator = academicYearFormValidator;
+        this.attendanceEnabled = attendanceEnabled;
     }
 
     @GetMapping("/course/select/{id}")
@@ -154,6 +158,39 @@ public class AcademicYearsController {
         }
         redirectAttributes.addFlashAttribute("message", "Curso actualizado correctamente.");
         return "redirect:/subject/details/" + stored.getSubject().getId();
+    }
+
+    @GetMapping("/course/delete/{id}")
+    public String delete(@PathVariable Long id, Model model) {
+        AcademicYear academicYear = academicYearsService.getAcademicYear(id);
+        if (academicYear == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("academicYear", academicYear);
+        model.addAttribute("enrollmentsCount", academicYearsService.countEnrollments(academicYear));
+        model.addAttribute("sessionsCount", academicYearsService.countSessions(academicYear));
+        model.addAttribute("groupsCount", academicYearsService.countGroups(academicYear));
+        model.addAttribute("assignmentsCount",
+                academicYearsService.countAssignments(academicYear));
+        return "course/delete";
+    }
+
+    @PostMapping("/course/delete/{id}")
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        AcademicYear academicYear = academicYearsService.getAcademicYear(id);
+        if (academicYear == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Long subjectId = academicYear.getSubject().getId();
+        if (!academicYearsService.deleteAcademicYear(academicYear)) {
+            String error = attendanceEnabled
+                    ? "No se puede eliminar el curso porque tiene alumnos o sesiones de asistencia."
+                    : "No se puede eliminar el curso porque tiene alumnos.";
+            redirectAttributes.addFlashAttribute("error", error);
+            return "redirect:/subject/details/" + subjectId;
+        }
+        redirectAttributes.addFlashAttribute("message", "Curso eliminado.");
+        return "redirect:/subject/details/" + subjectId;
     }
 
 }

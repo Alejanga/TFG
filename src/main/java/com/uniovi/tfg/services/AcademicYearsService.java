@@ -16,7 +16,9 @@ import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.AttendanceSessionsRepository;
+import com.uniovi.tfg.repositories.ClassGroupsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.ImportRecordsRepository;
 import com.uniovi.tfg.repositories.TeacherAssignmentsRepository;
 
 @Service
@@ -26,15 +28,21 @@ public class AcademicYearsService {
     private final TeacherAssignmentsRepository teacherAssignmentsRepository;
     private final EnrollmentsRepository enrollmentsRepository;
     private final AttendanceSessionsRepository attendanceSessionsRepository;
+    private final ClassGroupsRepository classGroupsRepository;
+    private final ImportRecordsRepository importRecordsRepository;
 
     public AcademicYearsService(AcademicYearsRepository academicYearsRepository,
             TeacherAssignmentsRepository teacherAssignmentsRepository,
             EnrollmentsRepository enrollmentsRepository,
-            AttendanceSessionsRepository attendanceSessionsRepository) {
+            AttendanceSessionsRepository attendanceSessionsRepository,
+            ClassGroupsRepository classGroupsRepository,
+            ImportRecordsRepository importRecordsRepository) {
         this.academicYearsRepository = academicYearsRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
         this.enrollmentsRepository = enrollmentsRepository;
         this.attendanceSessionsRepository = attendanceSessionsRepository;
+        this.classGroupsRepository = classGroupsRepository;
+        this.importRecordsRepository = importRecordsRepository;
     }
 
     public AcademicYear getAcademicYear(Long id) {
@@ -92,6 +100,22 @@ public class AcademicYearsService {
         return enrollmentsRepository.countByAcademicYear(academicYear) > 0;
     }
 
+    public long countEnrollments(AcademicYear academicYear) {
+        return enrollmentsRepository.countByAcademicYear(academicYear);
+    }
+
+    public long countSessions(AcademicYear academicYear) {
+        return attendanceSessionsRepository.countByAcademicYear(academicYear);
+    }
+
+    public long countGroups(AcademicYear academicYear) {
+        return classGroupsRepository.countByAcademicYear(academicYear);
+    }
+
+    public long countAssignments(AcademicYear academicYear) {
+        return teacherAssignmentsRepository.countByAcademicYear(academicYear);
+    }
+
     public long countSessionsOutside(AcademicYear academicYear, LocalDate from, LocalDate to) {
         return attendanceSessionsRepository.countSessionsOutside(academicYear, from, to);
     }
@@ -108,6 +132,20 @@ public class AcademicYearsService {
         stored.setStartDate(form.getStartDate());
         stored.setEndDate(form.getEndDate());
         academicYearsRepository.save(stored);
+        return true;
+    }
+
+    @Transactional
+    public boolean deleteAcademicYear(AcademicYear academicYear) {
+        if (countEnrollments(academicYear) > 0 || countSessions(academicYear) > 0) {
+            return false;
+        }
+        importRecordsRepository.deleteAll(importRecordsRepository.findByAcademicYear(academicYear));
+        teacherAssignmentsRepository
+                .deleteAll(teacherAssignmentsRepository.findByAcademicYear(academicYear));
+        classGroupsRepository.deleteAll(
+                classGroupsRepository.findByAcademicYearOrderByCodeAsc(academicYear));
+        academicYearsRepository.delete(academicYear);
         return true;
     }
 

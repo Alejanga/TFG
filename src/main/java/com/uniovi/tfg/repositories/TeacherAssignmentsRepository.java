@@ -21,6 +21,8 @@ public interface TeacherAssignmentsRepository extends CrudRepository<TeacherAssi
 
     boolean existsByProfessorAndAcademicYear(User professor, AcademicYear academicYear);
 
+    long countByAcademicYear(AcademicYear academicYear);
+
     long countByProfessor(User professor);
 
     @Query("SELECT a.academicYear FROM TeacherAssignment a WHERE a.professor = ?1 ORDER BY a.academicYear.startYear DESC")

@@ -13,6 +13,8 @@ public interface ClassGroupsRepository extends CrudRepository<ClassGroup, Long> 
 
     List<ClassGroup> findByAcademicYearOrderByCodeAsc(AcademicYear academicYear);
 
+    long countByAcademicYear(AcademicYear academicYear);
+
     ClassGroup findByAcademicYearAndCodeIgnoreCase(AcademicYear academicYear, String code);
 
 }

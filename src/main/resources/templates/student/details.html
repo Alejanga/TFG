@@ -85,8 +85,12 @@
             <h3>Calificaciones</h3>
             <p>Todavía no hay calificaciones de este alumno.</p>
         </div>
-        <a class="btn btn-secondary"
-            th:href="@{/student/list(searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page})}">Volver al listado</a>
+        <div class="mb-3">
+            <a class="btn btn-outline-danger"
+                th:href="@{/student/delete/{id}(id=${enrollment.id})}">Quitar del curso</a>
+            <a class="btn btn-secondary"
+                th:href="@{/student/list(searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page})}">Volver al listado</a>
+        </div>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

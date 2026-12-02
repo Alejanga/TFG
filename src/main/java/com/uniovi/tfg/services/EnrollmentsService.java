@@ -8,20 +8,30 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.Student;
+import com.uniovi.tfg.repositories.AttendanceRecordsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class EnrollmentsService {
 
     private final EnrollmentsRepository enrollmentsRepository;
+    private final StudentsRepository studentsRepository;
+    private final AttendanceRecordsRepository attendanceRecordsRepository;
 
-    public EnrollmentsService(EnrollmentsRepository enrollmentsRepository) {
+    public EnrollmentsService(EnrollmentsRepository enrollmentsRepository,
+            StudentsRepository studentsRepository,
+            AttendanceRecordsRepository attendanceRecordsRepository) {
         this.enrollmentsRepository = enrollmentsRepository;
+        this.studentsRepository = studentsRepository;
+        this.attendanceRecordsRepository = attendanceRecordsRepository;
     }
 
     public Enrollment getEnrollment(Long id) {
@@ -54,6 +64,28 @@ public class EnrollmentsService {
             return enrollmentsRepository.searchEnrollments(academicYear, text, sorted);
         }
         return enrollmentsRepository.searchEnrollmentsOfGroup(academicYear, text, group, sorted);
+    }
+
+    public String getDeleteError(Enrollment enrollment) {
+        if (attendanceRecordsRepository.countByEnrollment(enrollment) > 0) {
+            return "No se puede quitar al alumno porque tiene asistencia registrada en este curso.";
+        }
+        return null;
+    }
+
+    @Transactional
+    public boolean deleteEnrollment(Enrollment enrollment) {
+        if (getDeleteError(enrollment) != null) {
+            return false;
+        }
+        Student student = enrollment.getStudent();
+        boolean lastEnrollment = enrollmentsRepository.countByStudent(student) <= 1;
+        enrollmentsRepository.delete(enrollment);
+        // Si no queda matrícula en ningún curso se borra también el alumno
+        if (lastEnrollment) {
+            studentsRepository.delete(student);
+        }
+        return true;
     }
 
 }

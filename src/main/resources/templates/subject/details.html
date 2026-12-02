@@ -53,6 +53,8 @@
                     <td sec:authorize="hasAuthority('ROLE_ADMIN')">
                         <a class="btn btn-sm btn-outline-primary"
                             th:href="@{/course/edit/{id}(id=${a.id})}">Editar</a>
+                        <a class="btn btn-sm btn-outline-danger"
+                            th:href="@{/course/delete/{id}(id=${a.id})}">Eliminar</a>
                     </td>
                 </tr>
             </tbody>

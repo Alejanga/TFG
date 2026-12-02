@@ -22,6 +22,8 @@ public interface EnrollmentsRepository extends CrudRepository<Enrollment, Long> 
 
     long countByAcademicYear(AcademicYear academicYear);
 
+    long countByStudent(Student student);
+
     @Query("SELECT e FROM Enrollment e WHERE e.academicYear = ?1 AND (CAST(FUNCTION('TRANSLATE', LOWER(e.student.uo), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.name), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2 OR CAST(FUNCTION('TRANSLATE', LOWER(e.student.lastName), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc') AS String) LIKE ?2)")
     Page<Enrollment> searchEnrollments(AcademicYear academicYear, String text, Pageable pageable);
 

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Eliminar curso</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Asignatura</dt>
+            <dd class="col-sm-9"
+                th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}"></dd>
+            <dt class="col-sm-3">Curso</dt>
+            <dd class="col-sm-9" th:text="${academicYear.name}"></dd>
+        </dl>
+        <div class="alert alert-warning" role="alert"
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0}"
+            th:text="${'Se va a eliminar el curso. También se eliminan sus ' + groupsCount + ' grupos, sus ' + assignmentsCount + ' asignaciones de profesores y el historial de importaciones. Esta operación no se puede deshacer.'}"></div>
+        <div class="alert alert-danger" role="alert"
+            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}"
+            th:text="${'No se puede eliminar este curso: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitarlos del curso.'}"></div>
+        <div class="alert alert-danger" role="alert"
+            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}"
+            th:text="${'No se puede eliminar este curso: tiene ' + enrollmentsCount + ' alumnos. Antes hay que quitarlos del curso.'}"></div>
+        <form th:action="@{/course/delete/{id}(id=${academicYear.id})}" method="post"
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+        </form>
+        <a class="btn btn-secondary"
+            th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

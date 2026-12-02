@@ -10,6 +10,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -115,6 +116,50 @@ public class StudentsController {
         model.addAttribute("sort", sort);
         model.addAttribute("page", page);
         return "student/details";
+    }
+
+    @GetMapping("/student/delete/{id}")
+    public String delete(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Enrollment enrollment = enrollmentsService.getEnrollment(id);
+        if (enrollment == null
+                || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("enrollment", enrollment);
+        model.addAttribute("deleteError", enrollmentsService.getDeleteError(enrollment));
+        return "student/delete";
+    }
+
+    @PostMapping("/student/delete/{id}")
+    public String delete(@PathVariable Long id, HttpSession session, Principal principal,
+            RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Enrollment enrollment = enrollmentsService.getEnrollment(id);
+        if (enrollment == null
+                || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!enrollmentsService.deleteEnrollment(enrollment)) {
+            redirectAttributes.addFlashAttribute("error",
+                    enrollmentsService.getDeleteError(enrollment));
+            return "redirect:/student/details/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Alumno quitado del curso.");
+        return "redirect:/student/list";
     }
 
 }

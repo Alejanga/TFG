@@ -31,6 +31,8 @@ public interface AttendanceRecordsRepository extends CrudRepository<AttendanceRe
     @Query("DELETE FROM AttendanceRecord r WHERE r.session = ?1")
     void deleteBySession(AttendanceSession session);
 
+    long countByEnrollment(Enrollment enrollment);
+
     long countBySessionAndStatus(AttendanceSession session, AttendanceStatus status);
 
     long countBySessionAndStatusNot(AttendanceSession session, AttendanceStatus status);

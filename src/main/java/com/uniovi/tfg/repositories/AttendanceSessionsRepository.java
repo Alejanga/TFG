@@ -23,6 +23,8 @@ public interface AttendanceSessionsRepository extends CrudRepository<AttendanceS
 
     long countByGroup(ClassGroup group);
 
+    long countByAcademicYear(AcademicYear academicYear);
+
     @Query("SELECT COUNT(s) FROM AttendanceSession s WHERE s.academicYear = ?1 AND (s.date < ?2 OR s.date > ?3)")
     long countSessionsOutside(AcademicYear academicYear, LocalDate from, LocalDate to);
 

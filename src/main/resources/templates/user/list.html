@@ -10,6 +10,10 @@
                 <i class="fas fa-plus"></i> Crear profesor
             </a>
         </div>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
         <form class="form-inline mb-4" method="get" th:action="@{/user/list}">
             <div class="form-group mr-2 mb-2">
                 <input type="text" class="form-control" id="searchText" name="searchText"

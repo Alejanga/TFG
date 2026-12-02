@@ -54,7 +54,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/css/**", "/images/**", "/script/**", "/login").permitAll()
                         .requestMatchers("/user/**").hasAuthority(RolesService.ADMIN)
                         .requestMatchers("/subject/add", "/subject/edit/**", "/subject/delete/**", "/course/add",
-                                "/course/add/**", "/course/edit/**", "/group/**",
+                                "/course/add/**", "/course/edit/**", "/course/delete/**", "/group/**",
                                 "/assignment/**", "/student/import/groups")
                         .hasAuthority(RolesService.ADMIN)
                         .anyRequest().authenticated())
