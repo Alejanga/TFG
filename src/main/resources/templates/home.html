@@ -7,7 +7,7 @@
     <div class="container" id="main-container">
         <h2>Bienvenido <span sec:authentication="name"></span></h2>
         <p>Esta aplicación ayuda al profesorado a gestionar sus asignaturas: cursos,
-            grupos, alumnos, asistencia, notas, materiales, exámenes y calendario.</p>
+            grupos, alumnos, <span th:if="${attendanceEnabled}">asistencia, </span>notas, materiales, exámenes y calendario.</p>
         <div class="row">
             <div class="col-md-6 mb-3" sec:authorize="hasAuthority('ROLE_ADMIN')">
                 <div class="card">

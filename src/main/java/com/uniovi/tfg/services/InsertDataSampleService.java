@@ -31,6 +31,9 @@ public class InsertDataSampleService {
     @Value("${app.sample-data}")
     private boolean sampleData;
 
+    @Value("${app.attendance.enabled}")
+    private boolean attendanceEnabled;
+
     private final UsersService usersService;
     private final SubjectsService subjectsService;
     private final AcademicYearsService academicYearsService;
@@ -167,24 +170,26 @@ public class InsertDataSampleService {
                     databasePractice2026);
         }
 
-        AttendanceSession practice1 = addSession(sdi2026, practice01of2026,
-                LocalDate.of(2026, 9, 16), LocalTime.of(10, 0), "Práctica 1");
-        addSession(sdi2026, practice01of2026, LocalDate.of(2026, 9, 23), LocalTime.of(10, 0),
-                "Práctica 2");
-        AttendanceSession presentation = addSession(sdi2026, theory2026,
-                LocalDate.of(2026, 9, 15), LocalTime.of(9, 0), "Presentación de la asignatura");
-        AttendanceSession practice2025 = addSession(sdi2025, practice01of2025,
-                LocalDate.of(2025, 9, 17), LocalTime.of(10, 0), "Práctica 1");
+        if (attendanceEnabled) {
+            AttendanceSession practice1 = addSession(sdi2026, practice01of2026,
+                    LocalDate.of(2026, 9, 16), LocalTime.of(10, 0), "Práctica 1");
+            addSession(sdi2026, practice01of2026, LocalDate.of(2026, 9, 23), LocalTime.of(10, 0),
+                    "Práctica 2");
+            AttendanceSession presentation = addSession(sdi2026, theory2026,
+                    LocalDate.of(2026, 9, 15), LocalTime.of(9, 0), "Presentación de la asignatura");
+            AttendanceSession practice2025 = addSession(sdi2025, practice01of2025,
+                    LocalDate.of(2025, 9, 17), LocalTime.of(10, 0), "Práctica 1");
 
-        markAllPresent(practice1);
-        markStatus(practice1, students.get(1), AttendanceStatus.ABSENT);
-        markStatus(practice1, students.get(4), AttendanceStatus.ABSENT);
+            markAllPresent(practice1);
+            markStatus(practice1, students.get(1), AttendanceStatus.ABSENT);
+            markStatus(practice1, students.get(4), AttendanceStatus.ABSENT);
 
-        markAllPresent(presentation);
-        markStatus(presentation, students.get(9), AttendanceStatus.ABSENT);
-        markStatus(presentation, students.get(15), AttendanceStatus.PENDING);
+            markAllPresent(presentation);
+            markStatus(presentation, students.get(9), AttendanceStatus.ABSENT);
+            markStatus(presentation, students.get(15), AttendanceStatus.PENDING);
 
-        markAllPresent(practice2025);
+            markAllPresent(practice2025);
+        }
     }
 
     private Student addStudent(int number, String name, String lastName) {

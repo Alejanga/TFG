@@ -175,6 +175,20 @@ class SecurityTests {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void attendanceListIsNotFoundWhenDisabled() throws Exception {
+        mockMvc.perform(get("/attendance/list").with(user("admin")
+                .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void attendanceHistoryIsNotFoundWhenDisabled() throws Exception {
+        mockMvc.perform(get("/attendance/history").with(user("admin")
+                .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(status().isNotFound());
+    }
+
     private User createProfessor(String username) {
         User professor = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
         professor.setPassword("ClaveProfesorPrueba2026");

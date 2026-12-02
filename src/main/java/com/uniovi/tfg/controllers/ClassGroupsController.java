@@ -2,6 +2,7 @@ package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -30,13 +31,16 @@ public class ClassGroupsController {
     private final ClassGroupsService classGroupsService;
     private final CourseAccessService courseAccessService;
     private final ClassGroupFormValidator classGroupFormValidator;
+    private final boolean attendanceEnabled;
 
     public ClassGroupsController(ClassGroupsService classGroupsService,
             CourseAccessService courseAccessService,
-            ClassGroupFormValidator classGroupFormValidator) {
+            ClassGroupFormValidator classGroupFormValidator,
+            @Value("${app.attendance.enabled:false}") boolean attendanceEnabled) {
         this.classGroupsService = classGroupsService;
         this.courseAccessService = courseAccessService;
         this.classGroupFormValidator = classGroupFormValidator;
+        this.attendanceEnabled = attendanceEnabled;
     }
 
     @GetMapping("/group/list")
@@ -188,8 +192,10 @@ public class ClassGroupsController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         if (!classGroupsService.deleteGroup(group)) {
-            redirectAttributes.addFlashAttribute("error",
-                    "No se puede eliminar el grupo porque tiene alumnos o sesiones de asistencia.");
+            String error = attendanceEnabled
+                    ? "No se puede eliminar el grupo porque tiene alumnos o sesiones de asistencia."
+                    : "No se puede eliminar el grupo porque tiene alumnos.";
+            redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/group/list";
         }
         redirectAttributes.addFlashAttribute("message", "Grupo eliminado.");

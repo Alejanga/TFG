@@ -37,7 +37,7 @@
             <dt class="col-sm-3">Erasmus</dt>
             <dd class="col-sm-9" th:text="${enrollment.erasmus ? 'Sí' : 'No'}"></dd>
         </dl>
-        <div class="mb-3">
+        <div class="mb-3" th:if="${attendanceEnabled}">
             <h3>Asistencia</h3>
             <p th:if="${attendanceList.isEmpty()}">Todavía no hay sesiones de asistencia de este alumno.</p>
             <div th:unless="${attendanceList.isEmpty()}">

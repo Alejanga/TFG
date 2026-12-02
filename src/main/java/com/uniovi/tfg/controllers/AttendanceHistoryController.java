@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -28,6 +29,7 @@ import com.uniovi.tfg.services.EnrollmentsService;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
+@ConditionalOnProperty(name = "app.attendance.enabled", havingValue = "true")
 public class AttendanceHistoryController {
 
     private final AttendanceRecordsService attendanceRecordsService;

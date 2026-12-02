@@ -18,8 +18,11 @@
             Se va a eliminar el grupo. Esta operación no se puede deshacer.
         </div>
         <div class="alert alert-danger" role="alert"
-            th:if="${enrollmentsCount > 0 or sessionsCount > 0}"
+            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}"
             th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitar esas relaciones.'}"></div>
+        <div class="alert alert-danger" role="alert"
+            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}"
+            th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos. Antes hay que quitarlos del grupo.'}"></div>
         <form th:action="@{/group/delete/{id}(id=${group.id})}" method="post"
             th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
             <button type="submit" class="btn btn-danger">Confirmar</button>

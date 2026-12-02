@@ -3,6 +3,7 @@ package com.uniovi.tfg.controllers;
 import java.security.Principal;
 import java.util.List;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -31,6 +32,7 @@ import com.uniovi.tfg.validators.AttendanceSessionFormValidator;
 import jakarta.servlet.http.HttpSession;
 
 @Controller
+@ConditionalOnProperty(name = "app.attendance.enabled", havingValue = "true")
 public class AttendanceSessionsController {
 
     private final AttendanceSessionsService attendanceSessionsService;

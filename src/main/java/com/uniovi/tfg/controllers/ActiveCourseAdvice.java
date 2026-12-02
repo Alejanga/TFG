@@ -2,6 +2,7 @@ package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -15,9 +16,17 @@ import jakarta.servlet.http.HttpSession;
 public class ActiveCourseAdvice {
 
     private final CourseAccessService courseAccessService;
+    private final boolean attendanceEnabled;
 
-    public ActiveCourseAdvice(CourseAccessService courseAccessService) {
+    public ActiveCourseAdvice(CourseAccessService courseAccessService,
+            @Value("${app.attendance.enabled:false}") boolean attendanceEnabled) {
         this.courseAccessService = courseAccessService;
+        this.attendanceEnabled = attendanceEnabled;
+    }
+
+    @ModelAttribute("attendanceEnabled")
+    public boolean attendanceEnabled() {
+        return attendanceEnabled;
     }
 
     @ModelAttribute("activeCourse")

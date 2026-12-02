@@ -38,7 +38,7 @@
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null}">
+                    th:if="${activeCourse != null and attendanceEnabled}">
                     <a class="nav-link" th:href="@{/attendance/list}">
                         <i class="fas fa-clipboard-check"></i> Asistencia
                     </a>
