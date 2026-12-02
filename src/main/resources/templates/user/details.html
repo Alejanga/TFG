@@ -37,6 +37,8 @@
                 rol</a>
             <a class="btn btn-secondary"
                 th:href="@{/user/password/{id}(id=${user.id})}">Nueva contraseña</a>
+            <a class="btn btn-outline-danger"
+                th:href="@{/user/delete/{id}(id=${user.id})}">Eliminar cuenta</a>
         </div>
         <a class="btn btn-secondary" th:href="@{/user/list}">Volver al listado</a>
     </div>

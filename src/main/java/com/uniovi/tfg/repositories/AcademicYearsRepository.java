@@ -13,6 +13,8 @@ public interface AcademicYearsRepository extends CrudRepository<AcademicYear, Lo
 
     List<AcademicYear> findBySubjectOrderByStartYearDesc(Subject subject);
 
+    long countBySubject(Subject subject);
+
     List<AcademicYear> findBySubjectInOrderByStartYearDesc(List<Subject> subjects);
 
     AcademicYear findBySubjectAndStartYear(Subject subject, Integer startYear);

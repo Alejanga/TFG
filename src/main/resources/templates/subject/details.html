@@ -61,6 +61,8 @@
         <div class="mb-3">
             <a class="btn btn-primary" th:href="@{/subject/edit/{id}(id=${subject.id})}"
                 sec:authorize="hasAuthority('ROLE_ADMIN')">Editar asignatura</a>
+            <a class="btn btn-outline-danger" th:href="@{/subject/delete/{id}(id=${subject.id})}"
+                sec:authorize="hasAuthority('ROLE_ADMIN')">Eliminar asignatura</a>
         </div>
         <a class="btn btn-secondary" th:href="@{/subject/list}">Volver al listado</a>
     </div>

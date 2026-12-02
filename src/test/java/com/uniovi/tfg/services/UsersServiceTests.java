@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +16,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 
 @SpringBootTest
@@ -21,6 +26,15 @@ class UsersServiceTests {
 
     @Autowired
     private UsersService usersService;
+
+    @Autowired
+    private SubjectsService subjectsService;
+
+    @Autowired
+    private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private TeacherAssignmentsService teacherAssignmentsService;
 
     // Se prueban las reglas de las cuentas de usuario. Cada prueba deshace sus cambios.
 
@@ -142,6 +156,44 @@ class UsersServiceTests {
         assertTrue(page.getContent().stream()
                 .anyMatch(user -> "profesor.inactivo".equals(user.getUsername())));
         assertTrue(page.getContent().stream().allMatch(user -> !user.isActive()));
+    }
+
+    @Test
+    void cannotDeleteOwnAccount() {
+        User admin = usersService.getUserByUsername("admin");
+
+        assertEquals("No puedes eliminar tu propia cuenta.",
+                usersService.getDeleteError(admin, admin));
+        assertFalse(usersService.deleteUser(admin, admin));
+        assertNotNull(usersService.getUser(admin.getId()));
+    }
+
+    @Test
+    void cannotDeleteProfessorWithAssignedCourse() {
+        User professor = usersService.createProfessor(buildProfessor("profesor.curso.borrado",
+                "Profesor", "Curso", "profesor.curso.borrado@uniovi.es"));
+        Subject subject = subjectsService.addSubject(new Subject("PRUEBA-06", "Borrado", null));
+        AcademicYear course = academicYearsService.addAcademicYear(new AcademicYear(subject,
+                2026, 2027, LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
+        teacherAssignmentsService.assignProfessor(professor, course);
+        User admin = usersService.getUserByUsername("admin");
+
+        assertEquals(
+                "No se puede eliminar la cuenta porque tiene cursos asignados o importaciones registradas. Puedes desactivarla para que no pueda entrar.",
+                usersService.getDeleteError(professor, admin));
+        assertFalse(usersService.deleteUser(professor, admin));
+        assertNotNull(usersService.getUser(professor.getId()));
+    }
+
+    @Test
+    void deleteProfessorWithoutAssignmentsOrImports() {
+        User professor = usersService.createProfessor(buildProfessor("profesor.borrable",
+                "Profesor", "Borrable", "profesor.borrable@uniovi.es"));
+        User admin = usersService.getUserByUsername("admin");
+
+        assertNull(usersService.getDeleteError(professor, admin));
+        assertTrue(usersService.deleteUser(professor, admin));
+        assertNull(usersService.getUser(professor.getId()));
     }
 
     private User buildProfessor(String username, String name, String lastName, String email) {

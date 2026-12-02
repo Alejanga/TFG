@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.ImportRecordsRepository;
+import com.uniovi.tfg.repositories.TeacherAssignmentsRepository;
 import com.uniovi.tfg.repositories.UsersRepository;
 import com.uniovi.tfg.util.SearchText;
 
@@ -18,12 +20,18 @@ import com.uniovi.tfg.util.SearchText;
 public class UsersService {
 
     private final UsersRepository usersRepository;
+    private final TeacherAssignmentsRepository teacherAssignmentsRepository;
+    private final ImportRecordsRepository importRecordsRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityService securityService;
 
-    public UsersService(UsersRepository usersRepository, PasswordEncoder passwordEncoder,
-            SecurityService securityService) {
+    public UsersService(UsersRepository usersRepository,
+            TeacherAssignmentsRepository teacherAssignmentsRepository,
+            ImportRecordsRepository importRecordsRepository,
+            PasswordEncoder passwordEncoder, SecurityService securityService) {
         this.usersRepository = usersRepository;
+        this.teacherAssignmentsRepository = teacherAssignmentsRepository;
+        this.importRecordsRepository = importRecordsRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityService = securityService;
     }
@@ -136,6 +144,31 @@ public class UsersService {
         if (!active) {
             securityService.expireUserSessions(user.getUsername());
         }
+        return true;
+    }
+
+    public String getDeleteError(User user, User currentUser) {
+        if (currentUser != null && user.getId().equals(currentUser.getId())) {
+            return "No puedes eliminar tu propia cuenta.";
+        }
+        if (user.isActive() && RolesService.ADMIN.equals(user.getRole())
+                && countActiveAdmins() <= 1) {
+            return "No se puede eliminar al último administrador activo.";
+        }
+        if (teacherAssignmentsRepository.countByProfessor(user) > 0
+                || importRecordsRepository.countByImportedBy(user) > 0) {
+            return "No se puede eliminar la cuenta porque tiene cursos asignados o importaciones registradas. Puedes desactivarla para que no pueda entrar.";
+        }
+        return null;
+    }
+
+    @Transactional
+    public boolean deleteUser(User user, User currentUser) {
+        if (getDeleteError(user, currentUser) != null) {
+            return false;
+        }
+        securityService.expireUserSessions(user.getUsername());
+        usersRepository.delete(user);
         return true;
     }
 

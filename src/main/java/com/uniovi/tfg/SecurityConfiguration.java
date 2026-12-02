@@ -53,7 +53,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/css/**", "/images/**", "/script/**", "/login").permitAll()
                         .requestMatchers("/user/**").hasAuthority(RolesService.ADMIN)
-                        .requestMatchers("/subject/add", "/subject/edit/**", "/course/add",
+                        .requestMatchers("/subject/add", "/subject/edit/**", "/subject/delete/**", "/course/add",
                                 "/course/add/**", "/course/edit/**", "/group/**",
                                 "/assignment/**", "/student/import/groups")
                         .hasAuthority(RolesService.ADMIN)

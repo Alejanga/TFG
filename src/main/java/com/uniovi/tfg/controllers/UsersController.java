@@ -1,5 +1,7 @@
 package com.uniovi.tfg.controllers;
 
+import java.security.Principal;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -157,6 +159,35 @@ public class UsersController {
                     "Cuenta desactivada. Sus sesiones abiertas se han cerrado.");
         }
         return "redirect:/user/details/" + id;
+    }
+
+    @GetMapping("/user/delete/{id}")
+    public String delete(@PathVariable Long id, Principal principal, Model model) {
+        User user = usersService.getUser(id);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        User currentUser = usersService.getUserByUsername(principal.getName());
+        model.addAttribute("user", user);
+        model.addAttribute("deleteError", usersService.getDeleteError(user, currentUser));
+        return "user/delete";
+    }
+
+    @PostMapping("/user/delete/{id}")
+    public String delete(@PathVariable Long id, Principal principal,
+            RedirectAttributes redirectAttributes) {
+        User user = usersService.getUser(id);
+        if (user == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        User currentUser = usersService.getUserByUsername(principal.getName());
+        if (!usersService.deleteUser(user, currentUser)) {
+            redirectAttributes.addFlashAttribute("error",
+                    usersService.getDeleteError(user, currentUser));
+            return "redirect:/user/details/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Cuenta eliminada.");
+        return "redirect:/user/list";
     }
 
     @GetMapping("/user/role/{id}")

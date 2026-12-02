@@ -154,6 +154,20 @@ class SecurityTests {
     }
 
     @Test
+    void professorCannotDeleteSubjectEvenWithCsrf() throws Exception {
+        mockMvc.perform(post("/subject/delete/1").with(csrf())
+                .with(user("mgarcia").authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void professorCannotOpenUserDeletion() throws Exception {
+        mockMvc.perform(get("/user/delete/1").with(user("mgarcia")
+                .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void professorCannotPostToImportGroupsEvenWithCsrf() throws Exception {
         mockMvc.perform(post("/student/import/groups").with(csrf())
                 .with(user("mgarcia").authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))

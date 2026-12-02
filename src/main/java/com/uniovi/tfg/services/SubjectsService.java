@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.SubjectsRepository;
 import com.uniovi.tfg.util.SearchText;
 
@@ -14,9 +15,12 @@ import com.uniovi.tfg.util.SearchText;
 public class SubjectsService {
 
     private final SubjectsRepository subjectsRepository;
+    private final AcademicYearsRepository academicYearsRepository;
 
-    public SubjectsService(SubjectsRepository subjectsRepository) {
+    public SubjectsService(SubjectsRepository subjectsRepository,
+            AcademicYearsRepository academicYearsRepository) {
         this.subjectsRepository = subjectsRepository;
+        this.academicYearsRepository = academicYearsRepository;
     }
 
     public String normalizeCode(String code) {
@@ -72,6 +76,23 @@ public class SubjectsService {
             stored.setDescription(description.isEmpty() ? null : description);
         }
         subjectsRepository.save(stored);
+        return true;
+    }
+
+    public long countAcademicYears(Subject subject) {
+        return academicYearsRepository.countBySubject(subject);
+    }
+
+    public boolean hasAcademicYears(Subject subject) {
+        return countAcademicYears(subject) > 0;
+    }
+
+    @Transactional
+    public boolean deleteSubject(Subject subject) {
+        if (hasAcademicYears(subject)) {
+            return false;
+        }
+        subjectsRepository.delete(subject);
         return true;
     }
 

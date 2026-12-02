@@ -119,4 +119,30 @@ public class SubjectsController {
         return "redirect:/subject/details/" + id;
     }
 
+    @GetMapping("/subject/delete/{id}")
+    public String delete(@PathVariable Long id, Model model) {
+        Subject subject = subjectsService.getSubject(id);
+        if (subject == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("subject", subject);
+        model.addAttribute("academicYearsCount", subjectsService.countAcademicYears(subject));
+        return "subject/delete";
+    }
+
+    @PostMapping("/subject/delete/{id}")
+    public String delete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        Subject subject = subjectsService.getSubject(id);
+        if (subject == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!subjectsService.deleteSubject(subject)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "No se puede eliminar la asignatura porque tiene cursos. Elimina antes sus cursos.");
+            return "redirect:/subject/details/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Asignatura eliminada.");
+        return "redirect:/subject/list";
+    }
+
 }

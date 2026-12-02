@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Eliminar asignatura</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Código</dt>
+            <dd class="col-sm-9" th:text="${subject.code}"></dd>
+            <dt class="col-sm-3">Denominación</dt>
+            <dd class="col-sm-9" th:text="${subject.name}"></dd>
+        </dl>
+        <div class="alert alert-danger" role="alert" th:if="${academicYearsCount > 0}"
+            th:text="${'No se puede eliminar esta asignatura: tiene ' + academicYearsCount + ' cursos. Antes hay que eliminar sus cursos.'}"></div>
+        <div class="alert alert-warning" role="alert" th:if="${academicYearsCount == 0}">
+            Se va a eliminar la asignatura. Esta operación no se puede deshacer.
+        </div>
+        <form th:action="@{/subject/delete/{id}(id=${subject.id})}" method="post"
+            th:if="${academicYearsCount == 0}">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+        </form>
+        <a class="btn btn-secondary"
+            th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
