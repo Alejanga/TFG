@@ -10,6 +10,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
+import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 
@@ -19,13 +20,16 @@ public class ActivitiesService {
     private final ActivitiesRepository activitiesRepository;
     private final ExamStatementsRepository examStatementsRepository;
     private final ScannedExamsRepository scannedExamsRepository;
+    private final ExamReassignmentsRepository examReassignmentsRepository;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
             ExamStatementsRepository examStatementsRepository,
-            ScannedExamsRepository scannedExamsRepository) {
+            ScannedExamsRepository scannedExamsRepository,
+            ExamReassignmentsRepository examReassignmentsRepository) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
+        this.examReassignmentsRepository = examReassignmentsRepository;
     }
 
     public Activity getActivity(Long id) {
@@ -100,6 +104,9 @@ public class ActivitiesService {
         if (scans > 0) {
             return "No se puede eliminar la actividad porque tiene " + scans
                     + " exámenes escaneados.";
+        }
+        if (examReassignmentsRepository.countByActivity(activity) > 0) {
+            return "No se puede eliminar la actividad porque aparece en el historial de correcciones de exámenes.";
         }
         // Más adelante también las notas.
         return null;

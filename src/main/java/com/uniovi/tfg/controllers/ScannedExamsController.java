@@ -4,6 +4,7 @@ import java.net.URI;
 import java.security.Principal;
 
 import org.springframework.core.io.Resource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -131,8 +132,114 @@ public class ScannedExamsController {
         }
         model.addAttribute("scannedExam", scannedExam);
         model.addAttribute("versionsList", scannedExamsService.getVersions(scannedExam));
+        model.addAttribute("reassignmentsList", scannedExamsService.getReassignments(scannedExam));
         model.addAttribute("unavailable", unavailable);
         return "scan/details";
+    }
+
+    @GetMapping("/scan/move/{id}")
+    public String move(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        ScannedExam scannedExam = scannedExamsService.getScannedExam(id);
+        if (scannedExam == null
+                || !scannedExam.getActivity().getAcademicYear().getId()
+                        .equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return moveForm(model, academicYear, scannedExam, scannedExam.getActivity().getId(),
+                scannedExam.getEnrollment().getId(), null);
+    }
+
+    @PostMapping("/scan/move/{id}")
+    public String move(@PathVariable Long id, @RequestParam Long activityId,
+            @RequestParam Long enrollmentId, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        ScannedExam scannedExam = scannedExamsService.getScannedExam(id);
+        if (scannedExam == null
+                || !scannedExam.getActivity().getAcademicYear().getId()
+                        .equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Activity activity = activitiesService.getActivity(activityId);
+        if (activity == null
+                || !activity.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Enrollment enrollment = enrollmentsService.getEnrollment(enrollmentId);
+        if (enrollment == null
+                || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (scannedExamsService.isSameAssociation(scannedExam, activity, enrollment)) {
+            redirectAttributes.addFlashAttribute("message",
+                    "No has cambiado nada: se mantiene la asociación.");
+            return "redirect:/scan/details/" + id;
+        }
+        String moveError = scannedExamsService.getMoveError(scannedExam, activity, enrollment);
+        if (moveError != null) {
+            return moveForm(model, academicYear, scannedExam, activityId, enrollmentId, moveError);
+        }
+        model.addAttribute("scannedExam", scannedExam);
+        model.addAttribute("newActivity", activity);
+        model.addAttribute("newEnrollment", enrollment);
+        return "scan/confirm-move";
+    }
+
+    @PostMapping("/scan/move/{id}/confirm")
+    public String confirmMove(@PathVariable Long id, @RequestParam Long activityId,
+            @RequestParam Long enrollmentId, @RequestParam Long version, HttpSession session,
+            Principal principal, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        ScannedExam scannedExam = scannedExamsService.getScannedExam(id);
+        if (scannedExam == null
+                || !scannedExam.getActivity().getAcademicYear().getId()
+                        .equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Activity activity = activitiesService.getActivity(activityId);
+        if (activity == null
+                || !activity.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        Enrollment enrollment = enrollmentsService.getEnrollment(enrollmentId);
+        if (enrollment == null
+                || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        boolean moved;
+        try {
+            moved = scannedExamsService.moveScannedExam(id, version, activity, enrollment, user);
+        } catch (DataIntegrityViolationException e) {
+            // Otro examen ha ocupado el destino a la vez: la restricción única lo impide
+            moved = false;
+        }
+        if (!moved) {
+            redirectAttributes.addFlashAttribute("error",
+                    "No se ha podido corregir la asociación: el examen ha cambiado o el destino ya tiene un examen. Revísalo y vuelve a intentarlo.");
+            return "redirect:/scan/move/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Asociación corregida.");
+        return "redirect:/scan/details/" + id;
     }
 
     @GetMapping("/scan/download/{id}/{number}")
@@ -154,6 +261,20 @@ public class ScannedExamsController {
             return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
         }
         return response;
+    }
+
+    private String moveForm(Model model, AcademicYear academicYear, ScannedExam scannedExam,
+            Long activityId, Long enrollmentId, String moveError) {
+        model.addAttribute("scannedExam", scannedExam);
+        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
+        model.addAttribute("enrollmentsList",
+                enrollmentsService.getEnrollmentsOfAcademicYear(academicYear));
+        model.addAttribute("activityId", activityId);
+        model.addAttribute("enrollmentId", enrollmentId);
+        if (moveError != null) {
+            model.addAttribute("moveError", moveError);
+        }
+        return "scan/move";
     }
 
     private String addForm(Model model, AcademicYear academicYear, Activity activity,

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ImportRecordsRepository;
 import com.uniovi.tfg.repositories.MaterialVersionsRepository;
 import com.uniovi.tfg.repositories.MaterialsRepository;
@@ -28,6 +29,7 @@ public class UsersService {
     private final StoredFilesRepository storedFilesRepository;
     private final MaterialsRepository materialsRepository;
     private final MaterialVersionsRepository materialVersionsRepository;
+    private final ExamReassignmentsRepository examReassignmentsRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityService securityService;
 
@@ -37,6 +39,7 @@ public class UsersService {
             StoredFilesRepository storedFilesRepository,
             MaterialsRepository materialsRepository,
             MaterialVersionsRepository materialVersionsRepository,
+            ExamReassignmentsRepository examReassignmentsRepository,
             PasswordEncoder passwordEncoder, SecurityService securityService) {
         this.usersRepository = usersRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
@@ -44,6 +47,7 @@ public class UsersService {
         this.storedFilesRepository = storedFilesRepository;
         this.materialsRepository = materialsRepository;
         this.materialVersionsRepository = materialVersionsRepository;
+        this.examReassignmentsRepository = examReassignmentsRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityService = securityService;
     }
@@ -171,7 +175,8 @@ public class UsersService {
                 || importRecordsRepository.countByImportedBy(user) > 0
                 || storedFilesRepository.countByUploadedBy(user) > 0
                 || materialsRepository.countByCreatedBy(user) > 0
-                || materialVersionsRepository.countByUploadedBy(user) > 0) {
+                || materialVersionsRepository.countByUploadedBy(user) > 0
+                || examReassignmentsRepository.countByChangedBy(user) > 0) {
             return "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.";
         }
         return null;

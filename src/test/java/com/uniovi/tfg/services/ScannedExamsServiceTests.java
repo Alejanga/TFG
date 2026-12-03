@@ -24,6 +24,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.ExamReassignment;
 import com.uniovi.tfg.entities.ScannedExam;
 import com.uniovi.tfg.entities.ScannedExamVersion;
 import com.uniovi.tfg.entities.Student;
@@ -31,6 +32,8 @@ import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
+
+import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @Transactional
@@ -64,6 +67,9 @@ class ScannedExamsServiceTests {
 
     @Autowired
     private EnrollmentsRepository enrollmentsRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private AcademicYear course;
     private User professor;
@@ -175,9 +181,133 @@ class ScannedExamsServiceTests {
         assertEquals(activity.getId(), ofEnrollment.getContent().get(0).getActivity().getId());
     }
 
+    @Test
+    void movingExamToAnotherStudentChangesEnrollmentAndKeepsVersions() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        ScannedExamVersion version = scannedExamsService.archiveScannedExam(activity, enrollment,
+                pdfFile("examen.pdf"), professor);
+        entityManager.flush();
+        ScannedExam scannedExam = version.getScannedExam();
+        Long fileId = version.getFile().getId();
+        Enrollment other = createEnrollment("UO280028", "DNI8028", "Marta", "Pérez Alonso");
+
+        assertTrue(scannedExamsService.moveScannedExam(scannedExam.getId(),
+                scannedExam.getVersion(), activity, other, professor));
+
+        ScannedExam moved = scannedExamsService.getScannedExam(scannedExam.getId());
+        assertEquals(other.getId(), moved.getEnrollment().getId());
+        assertEquals(activity.getId(), moved.getActivity().getId());
+        List<ExamReassignment> reassignments = scannedExamsService.getReassignments(moved);
+        assertEquals(1, reassignments.size());
+        ExamReassignment reassignment = reassignments.get(0);
+        assertEquals(enrollment.getId(), reassignment.getPreviousEnrollment().getId());
+        assertEquals(other.getId(), reassignment.getNewEnrollment().getId());
+        assertEquals(activity.getId(), reassignment.getPreviousActivity().getId());
+        assertEquals(activity.getId(), reassignment.getNewActivity().getId());
+        assertEquals(professor.getId(), reassignment.getChangedBy().getId());
+        assertEquals(1, moved.getLastVersion());
+        assertEquals(fileId, scannedExamsService.getVersion(moved, 1).getFile().getId());
+    }
+
+    @Test
+    void movingToAnAssociationWithAnotherExamIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        Activity otherActivity = createActivity("Examen parcial", ExamCall.EXTRAORDINARY);
+        Enrollment other = createEnrollment("UO280028", "DNI8028", "Marta", "Pérez Alonso");
+        ScannedExam scannedExam = scannedExamsService
+                .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)
+                .getScannedExam();
+        scannedExamsService.archiveScannedExam(otherActivity, other, pdfFile("otro.pdf"),
+                professor);
+        entityManager.flush();
+
+        assertTrue(scannedExamsService.getMoveError(scannedExam, otherActivity, other)
+                .contains("Ya hay un examen archivado"));
+        assertFalse(scannedExamsService.moveScannedExam(scannedExam.getId(),
+                scannedExam.getVersion(), otherActivity, other, professor));
+
+        ScannedExam stored = scannedExamsService.getScannedExam(scannedExam.getId());
+        assertEquals(activity.getId(), stored.getActivity().getId());
+        assertEquals(enrollment.getId(), stored.getEnrollment().getId());
+        assertTrue(scannedExamsService.getReassignments(stored).isEmpty());
+    }
+
+    @Test
+    void movingToAnActivityOfAnotherCourseIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        ScannedExam scannedExam = scannedExamsService
+                .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)
+                .getScannedExam();
+        entityManager.flush();
+        AcademicYear otherCourse = academicYearsService.addAcademicYear(new AcademicYear(
+                course.getSubject(), 2027, 2028, LocalDate.of(2027, 9, 6),
+                LocalDate.of(2028, 7, 7)));
+        Activity otherActivity = activitiesService.addActivity(new Activity(otherCourse,
+                "Examen final", ExamCall.ORDINARY, new BigDecimal("10")), otherCourse);
+
+        assertTrue(scannedExamsService.getMoveError(scannedExam, otherActivity, enrollment)
+                .contains("mismo curso"));
+        assertFalse(scannedExamsService.moveScannedExam(scannedExam.getId(),
+                scannedExam.getVersion(), otherActivity, enrollment, professor));
+    }
+
+    @Test
+    void movingWithAnOldVersionIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        Enrollment other = createEnrollment("UO280028", "DNI8028", "Marta", "Pérez Alonso");
+        ScannedExam scannedExam = scannedExamsService
+                .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)
+                .getScannedExam();
+        entityManager.flush();
+        Long oldVersion = scannedExam.getVersion();
+        assertTrue(scannedExamsService.moveScannedExam(scannedExam.getId(), oldVersion, activity,
+                other, professor));
+        entityManager.flush();
+
+        assertFalse(scannedExamsService.moveScannedExam(scannedExam.getId(), oldVersion, activity,
+                enrollment, professor));
+        assertEquals(other.getId(),
+                scannedExamsService.getScannedExam(scannedExam.getId()).getEnrollment().getId());
+    }
+
+    @Test
+    void movingToTheSameAssociationDoesNothing() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        ScannedExam scannedExam = scannedExamsService
+                .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)
+                .getScannedExam();
+        entityManager.flush();
+
+        assertTrue(scannedExamsService.moveScannedExam(scannedExam.getId(),
+                scannedExam.getVersion(), activity, enrollment, professor));
+        assertTrue(scannedExamsService.getReassignments(scannedExam).isEmpty());
+    }
+
+    @Test
+    void previousStudentCannotBeRemovedAfterMovingTheExam() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
+        Enrollment other = createEnrollment("UO280028", "DNI8028", "Marta", "Pérez Alonso");
+        ScannedExam scannedExam = scannedExamsService
+                .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)
+                .getScannedExam();
+        entityManager.flush();
+
+        assertTrue(scannedExamsService.moveScannedExam(scannedExam.getId(),
+                scannedExam.getVersion(), activity, other, professor));
+        entityManager.flush();
+
+        assertNotNull(enrollmentsService.getDeleteError(enrollment));
+    }
+
     private Activity createActivity(String name, ExamCall examCall) {
         return activitiesService.addActivity(new Activity(course, name, examCall,
                 new BigDecimal("10")), course);
+    }
+
+    private Enrollment createEnrollment(String uo, String dni, String name, String lastName) {
+        Student student = studentsRepository
+                .save(new Student(uo, dni, name, lastName, uo.toLowerCase() + "@uniovi.es"));
+        return enrollmentsRepository.save(new Enrollment(student, course));
     }
 
     private MockMultipartFile pdfFile(String name) {

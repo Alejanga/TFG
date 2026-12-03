@@ -33,6 +33,8 @@
                 th:text="${'Descargar la última versión (v' + scannedExam.lastVersion + ')'}">Descargar</a>
             <a class="btn btn-outline-primary"
                 th:href="@{/scan/add(activityId=${scannedExam.activity.id}, enrollmentId=${scannedExam.enrollment.id})}">Subir otra versión</a>
+            <a class="btn btn-outline-secondary"
+                th:href="@{/scan/move/{id}(id=${scannedExam.id})}">Corregir asociación</a>
             <a class="btn btn-secondary" th:href="@{/exam/list}">Volver al archivo</a>
         </div>
         <h3>Historial de versiones</h3>
@@ -64,6 +66,29 @@
                 </tr>
             </tbody>
         </table>
+        <div th:if="${!reassignmentsList.isEmpty()}">
+            <h3>Correcciones de la asociación</h3>
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Profesor</th>
+                        <th scope="col">Antes</th>
+                        <th scope="col">Después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="r : ${reassignmentsList}">
+                        <td th:text="${#temporals.format(r.changeDate, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td th:text="${r.changedBy.fullName}"></td>
+                        <td
+                            th:text="${r.previousEnrollment.student.uo + ' - ' + r.previousActivity.name + ' (' + r.previousActivity.examCall.name + ')'}"></td>
+                        <td
+                            th:text="${r.newEnrollment.student.uo + ' - ' + r.newActivity.name + ' (' + r.newActivity.examCall.name + ')'}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

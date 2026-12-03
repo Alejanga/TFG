@@ -15,10 +15,12 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.ExamReassignment;
 import com.uniovi.tfg.entities.ScannedExam;
 import com.uniovi.tfg.entities.ScannedExamVersion;
 import com.uniovi.tfg.entities.StoredFile;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ScannedExamVersionsRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 
@@ -29,14 +31,17 @@ public class ScannedExamsService {
 
     private final ScannedExamsRepository scannedExamsRepository;
     private final ScannedExamVersionsRepository scannedExamVersionsRepository;
+    private final ExamReassignmentsRepository examReassignmentsRepository;
     private final FileStorageService fileStorageService;
     private final EntityManager entityManager;
 
     public ScannedExamsService(ScannedExamsRepository scannedExamsRepository,
             ScannedExamVersionsRepository scannedExamVersionsRepository,
+            ExamReassignmentsRepository examReassignmentsRepository,
             FileStorageService fileStorageService, EntityManager entityManager) {
         this.scannedExamsRepository = scannedExamsRepository;
         this.scannedExamVersionsRepository = scannedExamVersionsRepository;
+        this.examReassignmentsRepository = examReassignmentsRepository;
         this.fileStorageService = fileStorageService;
         this.entityManager = entityManager;
     }
@@ -71,6 +76,59 @@ public class ScannedExamsService {
 
     public long countScannedExams(Enrollment enrollment) {
         return scannedExamsRepository.countByEnrollment(enrollment);
+    }
+
+    public List<ExamReassignment> getReassignments(ScannedExam scannedExam) {
+        return examReassignmentsRepository.findByScannedExamOrderByChangeDateDesc(scannedExam);
+    }
+
+    public String getMoveError(ScannedExam scannedExam, Activity activity,
+            Enrollment enrollment) {
+        AcademicYear course = scannedExam.getActivity().getAcademicYear();
+        if (!activity.getAcademicYear().getId().equals(course.getId())
+                || !enrollment.getAcademicYear().getId().equals(course.getId())) {
+            return "La actividad y el alumno tienen que ser del mismo curso que el examen.";
+        }
+        ScannedExam existing = scannedExamsRepository.findByActivityAndEnrollment(activity,
+                enrollment);
+        if (existing != null && !existing.getId().equals(scannedExam.getId())) {
+            return "Ya hay un examen archivado de ese alumno en esa actividad. No se puede sustituir: corrige antes ese otro examen si también está mal.";
+        }
+        return null;
+    }
+
+    public boolean isSameAssociation(ScannedExam scannedExam, Activity activity,
+            Enrollment enrollment) {
+        return scannedExam.getActivity().getId().equals(activity.getId())
+                && scannedExam.getEnrollment().getId().equals(enrollment.getId());
+    }
+
+    @Transactional
+    public boolean moveScannedExam(Long examId, Long version, Activity activity,
+            Enrollment enrollment, User user) {
+        ScannedExam stored = scannedExamsRepository.findByIdForUpdate(examId);
+        if (stored == null) {
+            return false;
+        }
+        // Con la sesión abierta durante la petición puede estar desactualizado: se vuelve a leer ya bloqueado
+        entityManager.refresh(stored);
+        if (version == null || !version.equals(stored.getVersion())) {
+            return false;
+        }
+        if (getMoveError(stored, activity, enrollment) != null) {
+            return false;
+        }
+        if (isSameAssociation(stored, activity, enrollment)) {
+            return true;
+        }
+        ExamReassignment reassignment = new ExamReassignment(stored, stored.getActivity(),
+                activity, stored.getEnrollment(), enrollment, LocalDateTime.now(), user);
+        examReassignmentsRepository.save(reassignment);
+        // Se cambian a la vez la ficha de origen y la de destino; no se trasladan notas ni asistencia
+        stored.setActivity(activity);
+        stored.setEnrollment(enrollment);
+        scannedExamsRepository.save(stored);
+        return true;
     }
 
     public Page<ScannedExam> searchScannedExams(AcademicYear academicYear, ExamCall examCall,
