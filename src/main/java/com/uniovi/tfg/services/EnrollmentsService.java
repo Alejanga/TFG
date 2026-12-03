@@ -16,6 +16,7 @@ import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.repositories.AttendanceRecordsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.ScannedExamsRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.util.SearchText;
 
@@ -25,13 +26,16 @@ public class EnrollmentsService {
     private final EnrollmentsRepository enrollmentsRepository;
     private final StudentsRepository studentsRepository;
     private final AttendanceRecordsRepository attendanceRecordsRepository;
+    private final ScannedExamsRepository scannedExamsRepository;
 
     public EnrollmentsService(EnrollmentsRepository enrollmentsRepository,
             StudentsRepository studentsRepository,
-            AttendanceRecordsRepository attendanceRecordsRepository) {
+            AttendanceRecordsRepository attendanceRecordsRepository,
+            ScannedExamsRepository scannedExamsRepository) {
         this.enrollmentsRepository = enrollmentsRepository;
         this.studentsRepository = studentsRepository;
         this.attendanceRecordsRepository = attendanceRecordsRepository;
+        this.scannedExamsRepository = scannedExamsRepository;
     }
 
     public Enrollment getEnrollment(Long id) {
@@ -69,6 +73,9 @@ public class EnrollmentsService {
     public String getDeleteError(Enrollment enrollment) {
         if (attendanceRecordsRepository.countByEnrollment(enrollment) > 0) {
             return "No se puede quitar al alumno porque tiene asistencia registrada en este curso.";
+        }
+        if (scannedExamsRepository.countByEnrollment(enrollment) > 0) {
+            return "No se puede quitar al alumno porque tiene exámenes archivados en este curso.";
         }
         return null;
     }

@@ -21,6 +21,7 @@ import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.ExamStatementsService;
+import com.uniovi.tfg.services.ScannedExamsService;
 import com.uniovi.tfg.validators.ActivityFormValidator;
 
 import jakarta.servlet.http.HttpSession;
@@ -32,15 +33,18 @@ public class ActivitiesController {
     private final ActivityFormValidator activityFormValidator;
     private final CourseAccessService courseAccessService;
     private final ExamStatementsService examStatementsService;
+    private final ScannedExamsService scannedExamsService;
 
     public ActivitiesController(ActivitiesService activitiesService,
             ActivityFormValidator activityFormValidator,
             CourseAccessService courseAccessService,
-            ExamStatementsService examStatementsService) {
+            ExamStatementsService examStatementsService,
+            ScannedExamsService scannedExamsService) {
         this.activitiesService = activitiesService;
         this.activityFormValidator = activityFormValidator;
         this.courseAccessService = courseAccessService;
         this.examStatementsService = examStatementsService;
+        this.scannedExamsService = scannedExamsService;
     }
 
     @GetMapping("/activity/list")
@@ -118,6 +122,7 @@ public class ActivitiesController {
         }
         model.addAttribute("activity", activity);
         model.addAttribute("statementsList", examStatementsService.getStatements(activity));
+        model.addAttribute("scansList", scannedExamsService.getScannedExams(activity));
         return "activity/details";
     }
 

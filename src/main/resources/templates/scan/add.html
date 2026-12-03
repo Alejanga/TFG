@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Archivar examen escaneado</h2>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <div class="alert alert-info" role="alert" th:if="${activitiesList.isEmpty()}">
+            Antes hay que crear una actividad de evaluación.
+            <a th:href="@{/activity/add}">Crear actividad</a>
+        </div>
+        <div class="alert alert-info" role="alert" th:if="${enrollmentsList.isEmpty()}">
+            Antes hay que importar el alumnado del curso.
+            <a th:href="@{/student/import}">Importar desde SIES</a>
+        </div>
+        <form th:action="@{/scan/add}" method="get"
+            th:if="${activity == null or enrollment == null}">
+            <div class="form-group">
+                <label for="activityId">Actividad</label>
+                <select class="form-control" id="activityId" name="activityId">
+                    <option value="">Elige una actividad</option>
+                    <option th:each="a : ${activitiesList}" th:value="${a.id}"
+                        th:text="${a.name + ' (' + a.examCall.name + ')'}"
+                        th:selected="${activity != null and a.id == activity.id}">Actividad</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="enrollmentId">Alumno</label>
+                <select class="form-control" id="enrollmentId" name="enrollmentId">
+                    <option value="">Elige un alumno</option>
+                    <option th:each="e : ${enrollmentsList}" th:value="${e.id}"
+                        th:text="${e.student.uo + ' - ' + e.student.lastName + ', ' + e.student.name}"
+                        th:selected="${enrollment != null and e.id == enrollment.id}">Alumno</option>
+                </select>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Continuar</button>
+                <a class="btn btn-secondary" th:href="@{/exam/list}">Cancelar</a>
+            </div>
+        </form>
+        <div th:if="${activity != null and enrollment != null}">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Revisa los datos antes de subir el archivo</h5>
+                    <p class="card-text">
+                        <span>Alumno: </span>
+                        <span
+                            th:text="${enrollment.student.uo + ' - ' + enrollment.student.lastName + ', ' + enrollment.student.name}">Alumno</span>
+                    </p>
+                    <p class="card-text">
+                        <span>Actividad: </span>
+                        <span
+                            th:text="${activity.name + ' (' + activity.examCall.name + ')'}">Actividad</span>
+                    </p>
+                    <a th:href="@{/scan/add}">Cambiar</a>
+                </div>
+            </div>
+            <div class="alert alert-warning" role="alert" th:if="${existing != null}"
+                th:text="${'Este alumno ya tiene archivado un examen de esta actividad (v' + existing.lastVersion + ' del ' + #temporals.format(existing.lastVersionDate, 'dd/MM/yyyy') + '). El archivo nuevo se guardará como versión ' + (existing.lastVersion + 1) + ' y la anterior se conserva.'}">
+                Aviso</div>
+            <form th:action="@{/scan/add}" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="activityId" th:value="${activity.id}">
+                <input type="hidden" name="enrollmentId" th:value="${enrollment.id}">
+                <div class="form-group">
+                    <label for="file">Archivo</label>
+                    <input type="file" class="form-control-file" id="file" name="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        th:attr="data-max-size=${maxFileSize},data-max-size-message=${'El archivo ocupa más de ' + maxFileSizeText + ', que es el tamaño máximo.'}">
+                    <small class="form-text text-muted"
+                        th:text="${'Formatos admitidos: ' + formatsText + '. Tamaño máximo: ' + maxFileSizeText + '.'}">Formatos admitidos</small>
+                    <span class="text-danger" id="fileSizeError"></span>
+                    <span class="text-danger" th:if="${fileError}" th:text="${fileError}"></span>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">Archivar examen</button>
+                    <a class="btn btn-secondary" th:href="@{/exam/list}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script th:src="@{/script/upload.js}"></script>
+</body>
+</html>

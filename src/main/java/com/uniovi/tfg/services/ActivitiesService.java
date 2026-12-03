@@ -11,17 +11,21 @@ import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
+import com.uniovi.tfg.repositories.ScannedExamsRepository;
 
 @Service
 public class ActivitiesService {
 
     private final ActivitiesRepository activitiesRepository;
     private final ExamStatementsRepository examStatementsRepository;
+    private final ScannedExamsRepository scannedExamsRepository;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
-            ExamStatementsRepository examStatementsRepository) {
+            ExamStatementsRepository examStatementsRepository,
+            ScannedExamsRepository scannedExamsRepository) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
+        this.scannedExamsRepository = scannedExamsRepository;
     }
 
     public Activity getActivity(Long id) {
@@ -91,6 +95,11 @@ public class ActivitiesService {
         if (statements > 0) {
             return "No se puede eliminar la actividad porque tiene " + statements
                     + " enunciados archivados.";
+        }
+        long scans = scannedExamsRepository.countByActivity(activity);
+        if (scans > 0) {
+            return "No se puede eliminar la actividad porque tiene " + scans
+                    + " exámenes escaneados.";
         }
         // Más adelante también las notas.
         return null;

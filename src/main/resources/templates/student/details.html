@@ -82,6 +82,41 @@
             </div>
         </div>
         <div class="mb-3">
+            <h3>Exámenes archivados</h3>
+            <table class="table table-hover" th:if="${!scansList.isEmpty()}">
+                <thead>
+                    <tr>
+                        <th scope="col">Actividad</th>
+                        <th scope="col">Convocatoria</th>
+                        <th scope="col">Versión</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${scansList}">
+                        <td th:text="${s.activity.name}"></td>
+                        <td th:text="${s.activity.examCall.name}"></td>
+                        <td th:text="${'v' + s.lastVersion}"></td>
+                        <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                                th:href="@{/scan/details/{id}(id=${s.id})}">Ver</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes archivados de este
+                alumno.</p>
+            <div class="mb-3">
+                <a class="btn btn-outline-primary"
+                    th:href="@{/scan/add(enrollmentId=${enrollment.id})}">Archivar examen escaneado</a>
+                <a class="btn btn-outline-secondary"
+                    th:href="@{/exam/list(enrollmentId=${enrollment.id})}">Ver en el archivo de
+                    exámenes</a>
+            </div>
+        </div>
+        <div class="mb-3">
             <h3>Calificaciones</h3>
             <p>Todavía no hay calificaciones de este alumno.</p>
         </div>
