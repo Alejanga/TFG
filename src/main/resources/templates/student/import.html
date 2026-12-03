@@ -24,12 +24,17 @@
             <div class="form-group">
                 <label for="file">Archivo de SIES</label>
                 <input type="file" class="form-control-file" id="file" name="file"
-                    accept=".xls,.xlsx">
+                    accept=".xls,.xlsx"
+                    th:attr="data-max-size=${maxFileSize},data-max-size-message=${'El archivo ocupa más de ' + maxFileSizeText + ', que es el tamaño máximo.'}">
+                <small class="form-text text-muted"
+                    th:text="${'Tamaño máximo: ' + maxFileSizeText}">Tamaño máximo</small>
+                <span class="text-danger" id="fileSizeError"></span>
             </div>
             <button type="submit" class="btn btn-primary">Revisar el archivo</button>
             <a class="btn btn-secondary" th:href="@{/student/list}">Cancelar</a>
         </form>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script th:src="@{/script/upload.js}"></script>
 </body>
 </html>

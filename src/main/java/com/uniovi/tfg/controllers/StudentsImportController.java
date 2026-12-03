@@ -21,6 +21,7 @@ import com.uniovi.tfg.imports.ImportConflictException;
 import com.uniovi.tfg.imports.ImportPreview;
 import com.uniovi.tfg.imports.SiesFile;
 import com.uniovi.tfg.services.CourseAccessService;
+import com.uniovi.tfg.services.FileStorageService;
 import com.uniovi.tfg.services.SiesStudentsReader;
 import com.uniovi.tfg.services.StudentsImportService;
 
@@ -34,13 +35,15 @@ public class StudentsImportController {
     private final SiesStudentsReader siesStudentsReader;
     private final StudentsImportService studentsImportService;
     private final CourseAccessService courseAccessService;
+    private final FileStorageService fileStorageService;
 
     public StudentsImportController(SiesStudentsReader siesStudentsReader,
             StudentsImportService studentsImportService,
-            CourseAccessService courseAccessService) {
+            CourseAccessService courseAccessService, FileStorageService fileStorageService) {
         this.siesStudentsReader = siesStudentsReader;
         this.studentsImportService = studentsImportService;
         this.courseAccessService = courseAccessService;
+        this.fileStorageService = fileStorageService;
     }
 
     @GetMapping("/student/import")
@@ -55,6 +58,8 @@ public class StudentsImportController {
         }
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("lastImport", studentsImportService.getLastImport(academicYear));
+        model.addAttribute("maxFileSize", fileStorageService.getMaxFileSize());
+        model.addAttribute("maxFileSizeText", fileStorageService.getMaxFileSizeText());
         return "student/import";
     }
 
@@ -70,6 +75,12 @@ public class StudentsImportController {
         }
         if (file == null || file.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "Selecciona el archivo de SIES.");
+            return "redirect:/student/import";
+        }
+        if (file.getSize() > fileStorageService.getMaxFileSize()) {
+            redirectAttributes.addFlashAttribute("error",
+                    "El archivo ocupa más de " + fileStorageService.getMaxFileSizeText()
+                            + ", que es el tamaño máximo.");
             return "redirect:/student/import";
         }
         SiesFile siesFile;

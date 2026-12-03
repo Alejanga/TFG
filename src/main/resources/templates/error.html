@@ -7,7 +7,10 @@
         <h2>Error</h2>
         <p th:if="${status == 403}">No tienes permiso para acceder a esta página.</p>
         <p th:if="${status == 404}">La página que buscas no existe.</p>
-        <p th:if="${status != 403 and status != 404}">
+        <p th:if="${status == 413}">
+            El archivo es demasiado grande. El tamaño máximo es de 25 MiB.
+        </p>
+        <p th:if="${status != 403 and status != 404 and status != 413}">
             Se ha producido un error. Inténtalo de nuevo más tarde.
         </p>
         <a class="btn btn-primary" th:href="@{/home}">Volver al inicio</a>
