@@ -5,18 +5,22 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.GroupType;
+import com.uniovi.tfg.entities.Material;
+import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
@@ -47,6 +51,9 @@ class AcademicYearsServiceTests {
 
     @Autowired
     private EnrollmentsRepository enrollmentsRepository;
+
+    @Autowired
+    private MaterialsService materialsService;
 
     private AcademicYear course;
 
@@ -82,6 +89,18 @@ class AcademicYearsServiceTests {
         assertNull(academicYearsService.getAcademicYear(course.getId()));
         assertTrue(classGroupsService.getGroupsOfAcademicYear(course).isEmpty());
         assertTrue(teacherAssignmentsService.getAssignmentsOfAcademicYear(course).isEmpty());
+    }
+
+    @Test
+    void courseWithMaterialsIsNotDeleted() {
+        User professor = createProfessor("profesor.curso.material");
+        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.SLIDES, null),
+                course, new MockMultipartFile("file", "tema1.pdf", "application/pdf",
+                        "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
+                professor);
+
+        assertFalse(academicYearsService.deleteAcademicYear(course));
+        assertNotNull(academicYearsService.getAcademicYear(course.getId()));
     }
 
     private User createProfessor(String username) {

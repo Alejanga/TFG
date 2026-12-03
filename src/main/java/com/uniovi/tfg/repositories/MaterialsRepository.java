@@ -2,6 +2,7 @@ package com.uniovi.tfg.repositories;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
@@ -9,6 +10,9 @@ import org.springframework.stereotype.Repository;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Material;
 import com.uniovi.tfg.entities.MaterialType;
+import com.uniovi.tfg.entities.User;
+
+import jakarta.persistence.LockModeType;
 
 @Repository
 public interface MaterialsRepository extends CrudRepository<Material, Long> {
@@ -22,6 +26,15 @@ public interface MaterialsRepository extends CrudRepository<Material, Long> {
 
     long countByAcademicYear(AcademicYear academicYear);
 
+    long countByCreatedBy(User createdBy);
+
     Material findFirstByAcademicYearAndTitleIgnoreCase(AcademicYear academicYear, String title);
+
+    @Query("SELECT COUNT(m) FROM Material m WHERE m.sourceVersion.material = ?1")
+    long countBySourceVersionMaterial(Material material);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM Material m WHERE m.id = ?1")
+    Material findByIdForUpdate(Long id);
 
 }

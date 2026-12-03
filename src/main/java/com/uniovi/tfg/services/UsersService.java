@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.ImportRecordsRepository;
+import com.uniovi.tfg.repositories.MaterialVersionsRepository;
+import com.uniovi.tfg.repositories.MaterialsRepository;
+import com.uniovi.tfg.repositories.StoredFilesRepository;
 import com.uniovi.tfg.repositories.TeacherAssignmentsRepository;
 import com.uniovi.tfg.repositories.UsersRepository;
 import com.uniovi.tfg.util.SearchText;
@@ -22,16 +25,25 @@ public class UsersService {
     private final UsersRepository usersRepository;
     private final TeacherAssignmentsRepository teacherAssignmentsRepository;
     private final ImportRecordsRepository importRecordsRepository;
+    private final StoredFilesRepository storedFilesRepository;
+    private final MaterialsRepository materialsRepository;
+    private final MaterialVersionsRepository materialVersionsRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityService securityService;
 
     public UsersService(UsersRepository usersRepository,
             TeacherAssignmentsRepository teacherAssignmentsRepository,
             ImportRecordsRepository importRecordsRepository,
+            StoredFilesRepository storedFilesRepository,
+            MaterialsRepository materialsRepository,
+            MaterialVersionsRepository materialVersionsRepository,
             PasswordEncoder passwordEncoder, SecurityService securityService) {
         this.usersRepository = usersRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
         this.importRecordsRepository = importRecordsRepository;
+        this.storedFilesRepository = storedFilesRepository;
+        this.materialsRepository = materialsRepository;
+        this.materialVersionsRepository = materialVersionsRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityService = securityService;
     }
@@ -156,8 +168,11 @@ public class UsersService {
             return "No se puede eliminar al último administrador activo.";
         }
         if (teacherAssignmentsRepository.countByProfessor(user) > 0
-                || importRecordsRepository.countByImportedBy(user) > 0) {
-            return "No se puede eliminar la cuenta porque tiene cursos asignados o importaciones registradas. Puedes desactivarla para que no pueda entrar.";
+                || importRecordsRepository.countByImportedBy(user) > 0
+                || storedFilesRepository.countByUploadedBy(user) > 0
+                || materialsRepository.countByCreatedBy(user) > 0
+                || materialVersionsRepository.countByUploadedBy(user) > 0) {
+            return "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.";
         }
         return null;
     }

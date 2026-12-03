@@ -164,6 +164,163 @@ public class MaterialsController {
         return response;
     }
 
+    @GetMapping("/material/edit/{id}")
+    public String edit(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("material", material);
+        model.addAttribute("typesList", MaterialType.values());
+        return "material/edit";
+    }
+
+    @PostMapping("/material/edit/{id}")
+    public String edit(@PathVariable Long id, @ModelAttribute("material") Material material,
+            BindingResult result, HttpSession session, Principal principal, Model model,
+            RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material stored = materialsService.getMaterial(id);
+        if (stored == null
+                || !stored.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        material.setId(id);
+        material.setAcademicYear(stored.getAcademicYear());
+        materialFormValidator.validate(material, result);
+        if (result.hasErrors()) {
+            model.addAttribute("typesList", MaterialType.values());
+            return "material/edit";
+        }
+        if (!materialsService.updateMaterial(id, material)) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Otra persona ha modificado este material mientras lo editabas. Revisa los datos actuales y vuelve a guardar.");
+            return "redirect:/material/edit/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Material actualizado.");
+        return "redirect:/material/details/" + id;
+    }
+
+    @GetMapping("/material/version/{id}")
+    public String version(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("material", material);
+        addFormAttributes(model);
+        return "material/version";
+    }
+
+    @PostMapping("/material/version/{id}")
+    public String version(@PathVariable Long id, @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) String comment, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        String trimmedComment = comment == null ? null : comment.trim();
+        if (trimmedComment != null && trimmedComment.length() > 1000) {
+            model.addAttribute("material", material);
+            model.addAttribute("comment", comment);
+            model.addAttribute("commentError",
+                    "El comentario no puede superar los 1000 caracteres.");
+            addFormAttributes(model);
+            return "material/version";
+        }
+        MaterialVersion version;
+        try {
+            version = materialsService.addVersion(material, file, comment, user);
+        } catch (StorageException e) {
+            model.addAttribute("material", material);
+            model.addAttribute("comment", comment);
+            model.addAttribute("fileError", e.getMessage());
+            addFormAttributes(model);
+            return "material/version";
+        }
+        redirectAttributes.addFlashAttribute("message",
+                "Versión " + version.getNumber() + " añadida.");
+        return "redirect:/material/details/" + id;
+    }
+
+    @GetMapping("/material/delete/{id}")
+    public String delete(@PathVariable Long id, HttpSession session, Principal principal,
+            Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        model.addAttribute("material", material);
+        model.addAttribute("versionsCount", materialsService.getVersions(material).size());
+        model.addAttribute("deleteError", materialsService.getDeleteError(material));
+        return "material/delete";
+    }
+
+    @PostMapping("/material/delete/{id}")
+    public String delete(@PathVariable Long id, HttpSession session, Principal principal,
+            RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!materialsService.deleteMaterial(material)) {
+            redirectAttributes.addFlashAttribute("error",
+                    materialsService.getDeleteError(material));
+            return "redirect:/material/details/" + id;
+        }
+        redirectAttributes.addFlashAttribute("message", "Material eliminado.");
+        return "redirect:/material/list";
+    }
+
     private void addFormAttributes(Model model) {
         model.addAttribute("typesList", MaterialType.values());
         model.addAttribute("maxFileSize", fileStorageService.getMaxFileSize());

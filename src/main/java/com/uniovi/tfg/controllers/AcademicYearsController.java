@@ -169,6 +169,8 @@ public class AcademicYearsController {
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("enrollmentsCount", academicYearsService.countEnrollments(academicYear));
         model.addAttribute("sessionsCount", academicYearsService.countSessions(academicYear));
+        model.addAttribute("materialsCount",
+                academicYearsService.countMaterials(academicYear));
         model.addAttribute("groupsCount", academicYearsService.countGroups(academicYear));
         model.addAttribute("assignmentsCount",
                 academicYearsService.countAssignments(academicYear));
@@ -183,9 +185,16 @@ public class AcademicYearsController {
         }
         Long subjectId = academicYear.getSubject().getId();
         if (!academicYearsService.deleteAcademicYear(academicYear)) {
-            String error = attendanceEnabled
-                    ? "No se puede eliminar el curso porque tiene alumnos o sesiones de asistencia."
-                    : "No se puede eliminar el curso porque tiene alumnos.";
+            String error;
+            if (academicYearsService.countEnrollments(academicYear) == 0
+                    && academicYearsService.countSessions(academicYear) == 0
+                    && academicYearsService.countMaterials(academicYear) > 0) {
+                error = "No se puede eliminar el curso porque tiene materiales.";
+            } else {
+                error = attendanceEnabled
+                        ? "No se puede eliminar el curso porque tiene alumnos o sesiones de asistencia."
+                        : "No se puede eliminar el curso porque tiene alumnos.";
+            }
             redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/subject/details/" + subjectId;
         }

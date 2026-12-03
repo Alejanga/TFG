@@ -1,6 +1,9 @@
 package com.uniovi.tfg.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,6 +26,9 @@ import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.MaterialsRepository;
+
+import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @Transactional
@@ -42,10 +48,19 @@ class MaterialsServiceTests {
     @Autowired
     private UsersService usersService;
 
+    @Autowired
+    private FileStorageService fileStorageService;
+
+    @Autowired
+    private MaterialsRepository materialsRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
     private AcademicYear course;
     private User professor;
 
-    // Se prueba la incorporación de materiales y su búsqueda
+    // Se prueba la incorporación de materiales, sus versiones y su eliminación
 
     @BeforeEach
     void createData() {
@@ -98,6 +113,68 @@ class MaterialsServiceTests {
 
         assertEquals(1, search.getTotalElements());
         assertTrue(scripts.isEmpty());
+    }
+
+    @Test
+    void addVersionCreatesSecondVersionAndKeepsFirstFile() {
+        Material material = materialsService.addMaterial(new Material(course, "Tema 2",
+                MaterialType.SLIDES, null), course, pdfFile("tema2.pdf"), professor);
+        MaterialVersion first = materialsService.getVersion(material, 1);
+
+        MaterialVersion second = materialsService.addVersion(material, pdfFile("tema2-v2.pdf"),
+                "  Correcciones  ", professor);
+
+        assertEquals(2, second.getNumber());
+        assertEquals("Correcciones", second.getComment());
+        Material stored = materialsService.getMaterial(material.getId());
+        assertEquals(2, stored.getLastVersion());
+        List<MaterialVersion> versions = materialsService.getVersions(stored);
+        assertEquals(2, versions.size());
+        assertNotNull(fileStorageService.getResource(first.getFile()));
+    }
+
+    @Test
+    void updateMaterialWithOldVersionDoesNotChangeTitle() {
+        Material material = materialsService.addMaterial(new Material(course, "Tema 3",
+                MaterialType.SLIDES, null), course, pdfFile("tema3.pdf"), professor);
+        Long oldVersion = material.getVersion();
+        materialsService.addVersion(material, pdfFile("tema3-v2.pdf"), null, professor);
+        // La versión de la entidad solo cambia al escribir en la base de datos
+        entityManager.flush();
+
+        Material form = new Material(course, "Título nuevo", MaterialType.OTHER, null);
+        form.setId(material.getId());
+        form.setVersion(oldVersion);
+
+        assertFalse(materialsService.updateMaterial(material.getId(), form));
+        assertEquals("Tema 3", materialsService.getMaterial(material.getId()).getTitle());
+    }
+
+    @Test
+    void deleteMaterialRemovesIt() {
+        Material material = materialsService.addMaterial(new Material(course, "Tema 4",
+                MaterialType.SCRIPT, null), course, pdfFile("tema4.pdf"), professor);
+
+        assertTrue(materialsService.deleteMaterial(material));
+        assertNull(materialsService.getMaterial(material.getId()));
+    }
+
+    @Test
+    void materialReusedInAnotherCourseIsNotDeleted() {
+        Material source = materialsService.addMaterial(new Material(course, "Tema 5",
+                MaterialType.SLIDES, null), course, pdfFile("tema5.pdf"), professor);
+        MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
+        AcademicYear otherCourse = academicYearsService.addAcademicYear(
+                new AcademicYear(course.getSubject(), 2027, 2028, LocalDate.of(2027, 9, 6),
+                        LocalDate.of(2028, 7, 7)));
+        Material reused = materialsService.addMaterial(new Material(otherCourse, "Tema 5",
+                MaterialType.SLIDES, null), otherCourse, pdfFile("tema5-reuso.pdf"), professor);
+        reused.setSourceVersion(sourceVersion);
+        materialsRepository.save(reused);
+
+        assertNotNull(materialsService.getDeleteError(source));
+        assertFalse(materialsService.deleteMaterial(source));
+        assertNotNull(materialsService.getMaterial(source.getId()));
     }
 
     private MockMultipartFile pdfFile(String name) {

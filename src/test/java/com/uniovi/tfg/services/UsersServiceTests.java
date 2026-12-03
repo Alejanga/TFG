@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
@@ -14,9 +15,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Material;
+import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 
@@ -35,6 +39,9 @@ class UsersServiceTests {
 
     @Autowired
     private TeacherAssignmentsService teacherAssignmentsService;
+
+    @Autowired
+    private MaterialsService materialsService;
 
     // Se prueban las reglas de las cuentas de usuario. Cada prueba deshace sus cambios.
 
@@ -179,7 +186,27 @@ class UsersServiceTests {
         User admin = usersService.getUserByUsername("admin");
 
         assertEquals(
-                "No se puede eliminar la cuenta porque tiene cursos asignados o importaciones registradas. Puedes desactivarla para que no pueda entrar.",
+                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.",
+                usersService.getDeleteError(professor, admin));
+        assertFalse(usersService.deleteUser(professor, admin));
+        assertNotNull(usersService.getUser(professor.getId()));
+    }
+
+    @Test
+    void cannotDeleteProfessorWhoUploadedMaterial() {
+        User professor = usersService.createProfessor(buildProfessor("profesor.material.borrado",
+                "Profesor", "Material", "profesor.material.borrado@uniovi.es"));
+        Subject subject = subjectsService.addSubject(new Subject("PRUEBA-07", "Materiales", null));
+        AcademicYear course = academicYearsService.addAcademicYear(new AcademicYear(subject,
+                2026, 2027, LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
+        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.SLIDES, null),
+                course, new MockMultipartFile("file", "tema1.pdf", "application/pdf",
+                        "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
+                professor);
+        User admin = usersService.getUserByUsername("admin");
+
+        assertEquals(
+                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.",
                 usersService.getDeleteError(professor, admin));
         assertFalse(usersService.deleteUser(professor, admin));
         assertNotNull(usersService.getUser(professor.getId()));

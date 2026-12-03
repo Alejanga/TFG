@@ -27,6 +27,12 @@
             <a class="btn btn-primary"
                 th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${material.lastVersion})}"
                 th:text="${'Descargar la última versión (v' + material.lastVersion + ')'}">Descargar</a>
+            <a class="btn btn-outline-primary"
+                th:href="@{/material/version/{id}(id=${material.id})}">Añadir versión</a>
+            <a class="btn btn-outline-primary"
+                th:href="@{/material/edit/{id}(id=${material.id})}">Editar</a>
+            <a class="btn btn-outline-danger"
+                th:href="@{/material/delete/{id}(id=${material.id})}">Eliminar</a>
             <a class="btn btn-secondary" th:href="@{/material/list}">Volver al listado</a>
         </div>
         <h3>Historial de versiones</h3>
