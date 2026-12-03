@@ -1,0 +1,99 @@
+package com.uniovi.tfg.services;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.repositories.ActivitiesRepository;
+
+@Service
+public class ActivitiesService {
+
+    private final ActivitiesRepository activitiesRepository;
+
+    public ActivitiesService(ActivitiesRepository activitiesRepository) {
+        this.activitiesRepository = activitiesRepository;
+    }
+
+    public Activity getActivity(Long id) {
+        return activitiesRepository.findById(id).orElse(null);
+    }
+
+    public List<Activity> getActivities(AcademicYear academicYear) {
+        return activitiesRepository.findByAcademicYearOrderByExamCallAscNameAsc(academicYear);
+    }
+
+    public List<Activity> getActivities(AcademicYear academicYear, ExamCall examCall) {
+        List<Activity> activities = new ArrayList<>();
+        for (Activity activity : getActivities(academicYear)) {
+            if (activity.getExamCall() == examCall) {
+                activities.add(activity);
+            }
+        }
+        return activities;
+    }
+
+    public Activity getActivityByName(AcademicYear academicYear, ExamCall examCall, String name) {
+        if (academicYear == null || examCall == null || name == null) {
+            return null;
+        }
+        return activitiesRepository.findFirstByAcademicYearAndExamCallAndNameIgnoreCase(
+                academicYear, examCall, name.trim());
+    }
+
+    @Transactional
+    public Activity addActivity(Activity activity, AcademicYear academicYear) {
+        activity.setId(null);
+        activity.setAcademicYear(academicYear);
+        activity.setName(activity.getName().trim());
+        if (activity.getDescription() == null) {
+            activity.setDescription(null);
+        } else {
+            String description = activity.getDescription().trim();
+            activity.setDescription(description.isEmpty() ? null : description);
+        }
+        return activitiesRepository.save(activity);
+    }
+
+    @Transactional
+    public boolean updateActivity(Long id, Activity form) {
+        Activity stored = activitiesRepository.findById(id).orElse(null);
+        if (stored == null || form.getVersion() == null
+                || !form.getVersion().equals(stored.getVersion())) {
+            return false;
+        }
+        if (form.getName() != null) {
+            stored.setName(form.getName().trim());
+        }
+        if (form.getDescription() == null) {
+            stored.setDescription(null);
+        } else {
+            String description = form.getDescription().trim();
+            stored.setDescription(description.isEmpty() ? null : description);
+        }
+        stored.setExamCall(form.getExamCall());
+        stored.setMaxScore(form.getMaxScore());
+        activitiesRepository.save(stored);
+        return true;
+    }
+
+    public String getDeleteError(Activity activity) {
+        // Los enunciados, exámenes y notas que dependan de la actividad impedirán borrarla
+        return null;
+    }
+
+    @Transactional
+    public boolean deleteActivity(Activity activity) {
+        if (getDeleteError(activity) != null) {
+            return false;
+        }
+        activitiesRepository.delete(activity);
+        return true;
+    }
+
+}

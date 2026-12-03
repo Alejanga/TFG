@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Crear actividad</h2>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <form th:action="@{/activity/add}" th:object="${activity}" method="post">
+            <div class="form-group">
+                <label for="name">Nombre</label>
+                <input type="text" class="form-control" id="name" th:field="*{name}">
+                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                    th:errors="*{name}"></span>
+            </div>
+            <div class="form-group">
+                <label for="examCall">Convocatoria</label>
+                <select class="form-control" id="examCall" th:field="*{examCall}">
+                    <option value="">Elige la convocatoria</option>
+                    <option th:each="c : ${callsList}" th:value="${c}" th:text="${c.name}">Convocatoria</option>
+                </select>
+                <span class="text-danger" th:if="${#fields.hasErrors('examCall')}"
+                    th:errors="*{examCall}"></span>
+            </div>
+            <div class="form-group">
+                <label for="maxScore">Nota máxima</label>
+                <input type="number" class="form-control" id="maxScore" th:field="*{maxScore}"
+                    step="0.01" min="0.01" max="1000">
+                <small class="form-text text-muted">La nota mínima es siempre 0.</small>
+                <span class="text-danger" th:if="${#fields.hasErrors('maxScore')}"
+                    th:errors="*{maxScore}"></span>
+            </div>
+            <div class="form-group">
+                <label for="description">Descripción (opcional)</label>
+                <textarea class="form-control" id="description" rows="4"
+                    th:field="*{description}"></textarea>
+                <span class="text-danger" th:if="${#fields.hasErrors('description')}"
+                    th:errors="*{description}"></span>
+            </div>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+                <a class="btn btn-secondary" th:href="@{/activity/list}">Cancelar</a>
+            </div>
+        </form>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

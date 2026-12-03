@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2 th:text="${activity.name}">Nombre</h2>
+        <p>
+            <span th:text="${'Convocatoria ' + activity.examCall.name}">Convocatoria</span>
+            <span th:text="${' - Curso ' + activity.academicYear.name}"> - Curso</span>
+        </p>
+        <p th:text="${'Nota de 0 a ' + activity.maxScoreText}">Nota</p>
+        <p th:if="${activity.description != null}" th:text="${activity.description}"></p>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <div class="mb-3">
+            <a class="btn btn-outline-primary"
+                th:href="@{/activity/edit/{id}(id=${activity.id})}">Editar</a>
+            <a class="btn btn-outline-danger"
+                th:href="@{/activity/delete/{id}(id=${activity.id})}">Eliminar</a>
+            <a class="btn btn-secondary" th:href="@{/activity/list}">Volver al listado</a>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

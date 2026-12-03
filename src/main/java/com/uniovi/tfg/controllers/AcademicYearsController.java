@@ -171,6 +171,8 @@ public class AcademicYearsController {
         model.addAttribute("sessionsCount", academicYearsService.countSessions(academicYear));
         model.addAttribute("materialsCount",
                 academicYearsService.countMaterials(academicYear));
+        model.addAttribute("activitiesCount",
+                academicYearsService.countActivities(academicYear));
         model.addAttribute("groupsCount", academicYearsService.countGroups(academicYear));
         model.addAttribute("assignmentsCount",
                 academicYearsService.countAssignments(academicYear));

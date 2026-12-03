@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Eliminar actividad</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Nombre</dt>
+            <dd class="col-sm-9" th:text="${activity.name}"></dd>
+            <dt class="col-sm-3">Convocatoria</dt>
+            <dd class="col-sm-9" th:text="${activity.examCall.name}"></dd>
+            <dt class="col-sm-3">Nota máxima</dt>
+            <dd class="col-sm-9" th:text="${activity.maxScoreText}"></dd>
+        </dl>
+        <div class="alert alert-danger" role="alert" th:if="${deleteError}"
+            th:text="${deleteError}"></div>
+        <div class="alert alert-warning" role="alert" th:if="${deleteError == null}"
+            th:text="'Se va a eliminar la actividad. Esta operación no se puede deshacer.'"></div>
+        <form th:action="@{/activity/delete/{id}(id=${activity.id})}" method="post"
+            th:if="${deleteError == null}">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+        </form>
+        <a class="btn btn-secondary"
+            th:href="@{/activity/details/{id}(id=${activity.id})}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>
