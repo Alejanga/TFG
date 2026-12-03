@@ -16,6 +16,7 @@ import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.StoredFile;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.MaterialReuseForm;
 import com.uniovi.tfg.repositories.MaterialVersionsRepository;
 import com.uniovi.tfg.repositories.MaterialsRepository;
 import com.uniovi.tfg.util.SearchText;
@@ -28,14 +29,17 @@ public class MaterialsService {
     private final MaterialsRepository materialsRepository;
     private final MaterialVersionsRepository materialVersionsRepository;
     private final FileStorageService fileStorageService;
+    private final AcademicYearsService academicYearsService;
     private final EntityManager entityManager;
 
     public MaterialsService(MaterialsRepository materialsRepository,
             MaterialVersionsRepository materialVersionsRepository,
-            FileStorageService fileStorageService, EntityManager entityManager) {
+            FileStorageService fileStorageService, AcademicYearsService academicYearsService,
+            EntityManager entityManager) {
         this.materialsRepository = materialsRepository;
         this.materialVersionsRepository = materialVersionsRepository;
         this.fileStorageService = fileStorageService;
+        this.academicYearsService = academicYearsService;
         this.entityManager = entityManager;
     }
 
@@ -140,6 +144,45 @@ public class MaterialsService {
         stored.setLastVersionDate(now);
         materialsRepository.save(stored);
         return version;
+    }
+
+    public List<AcademicYear> getReuseTargets(Material material, User user) {
+        List<AcademicYear> targets = new ArrayList<>();
+        for (AcademicYear academicYear : academicYearsService
+                .getAcademicYears(material.getAcademicYear().getSubject(), user)) {
+            if (!academicYear.getId().equals(material.getAcademicYear().getId())) {
+                targets.add(academicYear);
+            }
+        }
+        return targets;
+    }
+
+    public boolean isAlreadyReused(MaterialVersion version, AcademicYear target) {
+        return materialsRepository.existsBySourceVersionAndAcademicYear(version, target);
+    }
+
+    @Transactional
+    public Material reuseVersion(MaterialVersion version, AcademicYear target,
+            MaterialReuseForm form, User user) {
+        LocalDateTime now = LocalDateTime.now();
+        Material material = new Material(target, form.getTitle().trim(), form.getType(), null);
+        if (form.getDescription() != null) {
+            String description = form.getDescription().trim();
+            material.setDescription(description.isEmpty() ? null : description);
+        }
+        material.setCreatedDate(now);
+        material.setCreatedBy(user);
+        material.setLastVersion(1);
+        material.setLastVersionDate(now);
+        material.setSourceVersion(version);
+        Material saved = materialsRepository.save(material);
+        String comment = "Reutilizado del curso "
+                + version.getMaterial().getAcademicYear().getName() + ", versión "
+                + version.getNumber();
+        materialVersionsRepository.save(
+                new MaterialVersion(saved, 1, version.getFile(), comment, now, user));
+        // El destino es independiente: sus versiones nuevas no tocan el material de origen
+        return saved;
     }
 
     public String getDeleteError(Material material) {

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Material;
 import com.uniovi.tfg.entities.MaterialType;
+import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.User;
 
 import jakarta.persistence.LockModeType;
@@ -29,6 +30,9 @@ public interface MaterialsRepository extends CrudRepository<Material, Long> {
     long countByCreatedBy(User createdBy);
 
     Material findFirstByAcademicYearAndTitleIgnoreCase(AcademicYear academicYear, String title);
+
+    boolean existsBySourceVersionAndAcademicYear(MaterialVersion sourceVersion,
+            AcademicYear academicYear);
 
     @Query("SELECT COUNT(m) FROM Material m WHERE m.sourceVersion.material = ?1")
     long countBySourceVersionMaterial(Material material);

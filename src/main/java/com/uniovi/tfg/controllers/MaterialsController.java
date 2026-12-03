@@ -2,6 +2,7 @@ package com.uniovi.tfg.controllers;
 
 import java.net.URI;
 import java.security.Principal;
+import java.util.List;
 
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -25,11 +26,14 @@ import com.uniovi.tfg.entities.Material;
 import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.MaterialReuseForm;
+import com.uniovi.tfg.services.AcademicYearsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.FileStorageService;
 import com.uniovi.tfg.services.MaterialsService;
 import com.uniovi.tfg.services.StorageException;
 import com.uniovi.tfg.validators.MaterialFormValidator;
+import com.uniovi.tfg.validators.MaterialReuseFormValidator;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -38,16 +42,22 @@ public class MaterialsController {
 
     private final MaterialsService materialsService;
     private final MaterialFormValidator materialFormValidator;
+    private final MaterialReuseFormValidator materialReuseFormValidator;
     private final CourseAccessService courseAccessService;
     private final FileStorageService fileStorageService;
+    private final AcademicYearsService academicYearsService;
 
     public MaterialsController(MaterialsService materialsService,
             MaterialFormValidator materialFormValidator,
-            CourseAccessService courseAccessService, FileStorageService fileStorageService) {
+            MaterialReuseFormValidator materialReuseFormValidator,
+            CourseAccessService courseAccessService, FileStorageService fileStorageService,
+            AcademicYearsService academicYearsService) {
         this.materialsService = materialsService;
         this.materialFormValidator = materialFormValidator;
+        this.materialReuseFormValidator = materialReuseFormValidator;
         this.courseAccessService = courseAccessService;
         this.fileStorageService = fileStorageService;
+        this.academicYearsService = academicYearsService;
     }
 
     @GetMapping("/material/list")
@@ -276,6 +286,83 @@ public class MaterialsController {
         return "redirect:/material/details/" + id;
     }
 
+    @GetMapping("/material/reuse/{id}/{number}")
+    public String reuse(@PathVariable Long id, @PathVariable int number, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        MaterialVersion version = materialsService.getVersion(material, number);
+        if (version == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        MaterialReuseForm reuseForm = new MaterialReuseForm();
+        reuseForm.setTitle(material.getTitle());
+        reuseForm.setType(material.getType());
+        reuseForm.setDescription(material.getDescription());
+        model.addAttribute("reuseForm", reuseForm);
+        addReuseAttributes(model, material, version,
+                materialsService.getReuseTargets(material, user));
+        return "material/reuse";
+    }
+
+    @PostMapping("/material/reuse/{id}/{number}")
+    public String reuse(@PathVariable Long id, @PathVariable int number,
+            @ModelAttribute("reuseForm") MaterialReuseForm reuseForm, BindingResult result,
+            HttpSession session, Principal principal, Model model,
+            RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Material material = materialsService.getMaterial(id);
+        if (material == null
+                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        MaterialVersion version = materialsService.getVersion(material, number);
+        if (version == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        List<AcademicYear> coursesList = materialsService.getReuseTargets(material, user);
+        AcademicYear target = null;
+        if (reuseForm.getTargetCourseId() != null) {
+            target = academicYearsService.getAcademicYear(reuseForm.getTargetCourseId());
+            if (target == null || !coursesList.contains(target)) {
+                target = null;
+                result.rejectValue("targetCourseId", "Error.material.target.invalid");
+            }
+        }
+        materialReuseFormValidator.validate(reuseForm, result);
+        if (result.hasErrors()) {
+            addReuseAttributes(model, material, version, coursesList);
+            return "material/reuse";
+        }
+        if (materialsService.isAlreadyReused(version, target) && !reuseForm.isConfirm()) {
+            model.addAttribute("alreadyReused", true);
+            model.addAttribute("targetCourse", target);
+            addReuseAttributes(model, material, version, coursesList);
+            return "material/reuse";
+        }
+        materialsService.reuseVersion(version, target, reuseForm, user);
+        redirectAttributes.addFlashAttribute("message",
+                "Material reutilizado en el curso " + target.getName()
+                        + ". Lo verás al abrir ese curso.");
+        return "redirect:/material/details/" + id;
+    }
+
     @GetMapping("/material/delete/{id}")
     public String delete(@PathVariable Long id, HttpSession session, Principal principal,
             Model model, RedirectAttributes redirectAttributes) {
@@ -319,6 +406,14 @@ public class MaterialsController {
         }
         redirectAttributes.addFlashAttribute("message", "Material eliminado.");
         return "redirect:/material/list";
+    }
+
+    private void addReuseAttributes(Model model, Material material, MaterialVersion version,
+            List<AcademicYear> coursesList) {
+        model.addAttribute("material", material);
+        model.addAttribute("materialVersion", version);
+        model.addAttribute("coursesList", coursesList);
+        model.addAttribute("typesList", MaterialType.values());
     }
 
     private void addFormAttributes(Model model) {

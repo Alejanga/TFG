@@ -62,6 +62,8 @@
                         <a class="btn btn-sm btn-outline-secondary"
                             th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${v.number})}"
                             th:text="${'Descargar v' + v.number}">Descargar</a>
+                        <a class="btn btn-sm btn-outline-secondary"
+                            th:href="@{/material/reuse/{id}/{number}(id=${material.id}, number=${v.number})}">Reutilizar</a>
                     </td>
                 </tr>
             </tbody>
