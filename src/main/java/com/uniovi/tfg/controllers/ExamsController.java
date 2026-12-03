@@ -1,0 +1,79 @@
+package com.uniovi.tfg.controllers;
+
+import java.security.Principal;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.services.ActivitiesService;
+import com.uniovi.tfg.services.CourseAccessService;
+import com.uniovi.tfg.services.ExamStatementsService;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class ExamsController {
+
+    private final ExamStatementsService examStatementsService;
+    private final ActivitiesService activitiesService;
+    private final CourseAccessService courseAccessService;
+
+    public ExamsController(ExamStatementsService examStatementsService,
+            ActivitiesService activitiesService, CourseAccessService courseAccessService) {
+        this.examStatementsService = examStatementsService;
+        this.activitiesService = activitiesService;
+        this.courseAccessService = courseAccessService;
+    }
+
+    @GetMapping("/exam/list")
+    public String list(@RequestParam(required = false) String examCall,
+            @RequestParam(required = false) Long activityId, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        ExamCall call = parseExamCall(examCall);
+        Activity activity = null;
+        if (activityId != null) {
+            activity = activitiesService.getActivity(activityId);
+            if (activity == null
+                    || !activity.getAcademicYear().getId().equals(academicYear.getId())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+        }
+        model.addAttribute("academicYear", academicYear);
+        model.addAttribute("callsList", ExamCall.values());
+        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
+        model.addAttribute("examCall", call == null ? null : call.name());
+        model.addAttribute("activityId", activityId);
+        model.addAttribute("statementsList",
+                examStatementsService.getStatements(academicYear, call, activity));
+        return "exam/list";
+    }
+
+    private ExamCall parseExamCall(String examCall) {
+        if (examCall == null || examCall.isBlank()) {
+            return null;
+        }
+        try {
+            return ExamCall.valueOf(examCall);
+        } catch (IllegalArgumentException e) {
+            // Una convocatoria desconocida se trata como si no se hubiera elegido ninguna
+            return null;
+        }
+    }
+
+}

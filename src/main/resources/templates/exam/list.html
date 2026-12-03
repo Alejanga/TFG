@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="mb-0">Archivo de exámenes</h2>
+            <a class="btn btn-primary" th:href="@{/statement/add}">Archivar enunciado</a>
+        </div>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <form class="form-inline mb-4" method="get" th:action="@{/exam/list}">
+            <div class="form-group mr-2 mb-2">
+                <label class="mr-2" for="examCall">Convocatoria</label>
+                <select class="form-control" id="examCall" name="examCall">
+                    <option value="" th:selected="${examCall == null}">Todas las convocatorias</option>
+                    <option th:each="c : ${callsList}" th:value="${c.name()}"
+                        th:text="${c.name}" th:selected="${c.name() == examCall}">Convocatoria</option>
+                </select>
+            </div>
+            <div class="form-group mr-2 mb-2">
+                <label class="mr-2" for="activityId">Actividad</label>
+                <select class="form-control" id="activityId" name="activityId">
+                    <option value="" th:selected="${activityId == null}">Todas las actividades</option>
+                    <option th:each="a : ${activitiesList}" th:value="${a.id}"
+                        th:text="${a.name}" th:selected="${a.id == activityId}">Actividad</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary mb-2">Filtrar</button>
+        </form>
+        <h3>Enunciados</h3>
+        <table class="table table-hover" th:if="${!statementsList.isEmpty()}">
+            <thead>
+                <tr>
+                    <th scope="col">Título</th>
+                    <th scope="col">Actividad</th>
+                    <th scope="col">Convocatoria</th>
+                    <th scope="col">Versión</th>
+                    <th scope="col">Fecha de la última versión</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="s : ${statementsList}">
+                    <td>
+                        <a th:href="@{/statement/details/{id}(id=${s.id})}"
+                            th:text="${s.title}">Título</a>
+                    </td>
+                    <td th:text="${s.activity.name}"></td>
+                    <td th:text="${s.activity.examCall.name}"></td>
+                    <td th:text="${'v' + s.lastVersion}"></td>
+                    <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-secondary"
+                            th:href="@{/statement/download/{id}/{number}(id=${s.id}, number=${s.lastVersion})}"
+                            th:text="${'Descargar v' + s.lastVersion}">Descargar</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p th:if="${statementsList.isEmpty()}">No hay enunciados con estos filtros.</p>
+        <div class="mt-3">
+            <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

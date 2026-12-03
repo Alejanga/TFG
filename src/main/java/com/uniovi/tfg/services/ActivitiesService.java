@@ -10,14 +10,18 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
+import com.uniovi.tfg.repositories.ExamStatementsRepository;
 
 @Service
 public class ActivitiesService {
 
     private final ActivitiesRepository activitiesRepository;
+    private final ExamStatementsRepository examStatementsRepository;
 
-    public ActivitiesService(ActivitiesRepository activitiesRepository) {
+    public ActivitiesService(ActivitiesRepository activitiesRepository,
+            ExamStatementsRepository examStatementsRepository) {
         this.activitiesRepository = activitiesRepository;
+        this.examStatementsRepository = examStatementsRepository;
     }
 
     public Activity getActivity(Long id) {
@@ -83,7 +87,12 @@ public class ActivitiesService {
     }
 
     public String getDeleteError(Activity activity) {
-        // Los enunciados, exámenes y notas que dependan de la actividad impedirán borrarla
+        long statements = examStatementsRepository.countByActivity(activity);
+        if (statements > 0) {
+            return "No se puede eliminar la actividad porque tiene " + statements
+                    + " enunciados archivados.";
+        }
+        // Más adelante también las notas.
         return null;
     }
 

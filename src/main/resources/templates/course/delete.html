@@ -13,11 +13,11 @@
             <dd class="col-sm-9" th:text="${academicYear.name}"></dd>
         </dl>
         <div class="alert alert-warning" role="alert"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0}"
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}"
             th:text="${'Se va a eliminar el curso. También se eliminan sus ' + groupsCount + ' grupos, sus ' + activitiesCount + ' actividades, sus ' + assignmentsCount + ' asignaciones de profesores y el historial de importaciones. Esta operación no se puede deshacer.'}"></div>
         <div class="alert alert-danger" role="alert"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount > 0}"
-            th:text="${'No se puede eliminar este curso: tiene ' + materialsCount + ' materiales. Antes hay que eliminarlos desde Materiales.'}"></div>
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and (materialsCount > 0 or statementsCount > 0)}"
+            th:text="${'No se puede eliminar este curso: tiene ' + materialsCount + ' materiales y ' + statementsCount + ' enunciados. Antes hay que eliminarlos.'}"></div>
         <div class="alert alert-danger" role="alert"
             th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}"
             th:text="${'No se puede eliminar este curso: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitarlos del curso.'}"></div>
@@ -25,7 +25,7 @@
             th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}"
             th:text="${'No se puede eliminar este curso: tiene ' + enrollmentsCount + ' alumnos. Antes hay que quitarlos del curso.'}"></div>
         <form th:action="@{/course/delete/{id}(id=${academicYear.id})}" method="post"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0}">
+            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}">
             <button type="submit" class="btn btn-danger">Confirmar</button>
         </form>
         <a class="btn btn-secondary"

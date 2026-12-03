@@ -171,6 +171,8 @@ public class AcademicYearsController {
         model.addAttribute("sessionsCount", academicYearsService.countSessions(academicYear));
         model.addAttribute("materialsCount",
                 academicYearsService.countMaterials(academicYear));
+        model.addAttribute("statementsCount",
+                academicYearsService.countStatements(academicYear));
         model.addAttribute("activitiesCount",
                 academicYearsService.countActivities(academicYear));
         model.addAttribute("groupsCount", academicYearsService.countGroups(academicYear));
@@ -190,8 +192,9 @@ public class AcademicYearsController {
             String error;
             if (academicYearsService.countEnrollments(academicYear) == 0
                     && academicYearsService.countSessions(academicYear) == 0
-                    && academicYearsService.countMaterials(academicYear) > 0) {
-                error = "No se puede eliminar el curso porque tiene materiales.";
+                    && (academicYearsService.countMaterials(academicYear) > 0
+                            || academicYearsService.countStatements(academicYear) > 0)) {
+                error = "No se puede eliminar el curso porque tiene materiales o enunciados.";
             } else {
                 error = attendanceEnabled
                         ? "No se puede eliminar el curso porque tiene alumnos o sesiones de asistencia."

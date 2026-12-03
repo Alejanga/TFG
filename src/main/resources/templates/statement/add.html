@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Archivar enunciado</h2>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <div class="alert alert-info" role="alert" th:if="${activitiesList.isEmpty()}">
+            Antes hay que crear una actividad de evaluación.
+            <a th:href="@{/activity/add}">Crear actividad</a>
+        </div>
+        <form th:action="@{/statement/add}" method="post" enctype="multipart/form-data"
+            th:if="${!activitiesList.isEmpty()}">
+            <div class="form-group">
+                <label for="activityId">Actividad</label>
+                <select class="form-control" id="activityId" name="activityId">
+                    <option value="">Elige una actividad</option>
+                    <option th:each="a : ${activitiesList}" th:value="${a.id}"
+                        th:text="${a.name + ' (' + a.examCall.name + ')'}"
+                        th:selected="${a.id == activityId}">Actividad</option>
+                </select>
+                <span class="text-danger" th:if="${activityError}"
+                    th:text="${activityError}"></span>
+            </div>
+            <div class="form-group">
+                <label for="title">Título</label>
+                <input type="text" class="form-control" id="title" name="title"
+                    th:value="${title}">
+                <span class="text-danger" th:if="${titleError}" th:text="${titleError}"></span>
+            </div>
+            <div class="form-group">
+                <label for="file">Archivo</label>
+                <input type="file" class="form-control-file" id="file" name="file"
+                    accept=".pdf,.docx"
+                    th:attr="data-max-size=${maxFileSize},data-max-size-message=${'El archivo ocupa más de ' + maxFileSizeText + ', que es el tamaño máximo.'}">
+                <small class="form-text text-muted"
+                    th:text="${'Formatos admitidos: ' + formatsText + '. Tamaño máximo: ' + maxFileSizeText + '.'}">Formatos admitidos</small>
+                <span class="text-danger" id="fileSizeError"></span>
+                <span class="text-danger" th:if="${fileError}" th:text="${fileError}"></span>
+            </div>
+            <p class="text-muted">Si la actividad ya tiene un enunciado con el mismo título, se
+                guarda como versión nueva y se conservan las anteriores.</p>
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Archivar</button>
+                <a class="btn btn-secondary" th:href="@{/activity/list}">Cancelar</a>
+            </div>
+        </form>
+        <a class="btn btn-secondary" th:href="@{/activity/list}"
+            th:if="${activitiesList.isEmpty()}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script th:src="@{/script/upload.js}"></script>
+</body>
+</html>

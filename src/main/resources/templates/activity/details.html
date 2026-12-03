@@ -15,6 +15,37 @@
             th:text="${message}"></div>
         <div class="alert alert-danger" role="alert" th:if="${error}"
             th:text="${error}"></div>
+        <h3>Enunciados</h3>
+        <table class="table table-hover" th:if="${!statementsList.isEmpty()}">
+            <thead>
+                <tr>
+                    <th scope="col">Título</th>
+                    <th scope="col">Versión</th>
+                    <th scope="col">Última versión</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="s : ${statementsList}">
+                    <td>
+                        <a th:href="@{/statement/details/{id}(id=${s.id})}"
+                            th:text="${s.title}">Título</a>
+                    </td>
+                    <td th:text="${'v' + s.lastVersion}"></td>
+                    <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
+                    <td>
+                        <a class="btn btn-sm btn-outline-secondary"
+                            th:href="@{/statement/download/{id}/{number}(id=${s.id}, number=${s.lastVersion})}"
+                            th:text="${'Descargar v' + s.lastVersion}">Descargar</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p th:if="${statementsList.isEmpty()}">Todavía no hay enunciados archivados.</p>
+        <div class="mb-3">
+            <a class="btn btn-outline-primary"
+                th:href="@{/statement/add(activityId=${activity.id})}">Archivar enunciado</a>
+        </div>
         <div class="mb-3">
             <a class="btn btn-outline-primary"
                 th:href="@{/activity/edit/{id}(id=${activity.id})}">Editar</a>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Eliminar enunciado</h2>
+        <dl class="row">
+            <dt class="col-sm-3">Título</dt>
+            <dd class="col-sm-9" th:text="${statement.title}"></dd>
+            <dt class="col-sm-3">Actividad</dt>
+            <dd class="col-sm-9" th:text="${statement.activity.name}"></dd>
+            <dt class="col-sm-3">Convocatoria</dt>
+            <dd class="col-sm-9" th:text="${statement.activity.examCall.name}"></dd>
+        </dl>
+        <div class="alert alert-warning" role="alert"
+            th:text="${'Se va a eliminar el enunciado con sus ' + versionsCount + ' versiones y sus archivos. Esta operación no se puede deshacer.'}"></div>
+        <form th:action="@{/statement/delete/{id}(id=${statement.id})}" method="post">
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+        </form>
+        <a class="btn btn-secondary"
+            th:href="@{/statement/details/{id}(id=${statement.id})}">Cancelar</a>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

@@ -20,6 +20,7 @@ import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.CourseAccessService;
+import com.uniovi.tfg.services.ExamStatementsService;
 import com.uniovi.tfg.validators.ActivityFormValidator;
 
 import jakarta.servlet.http.HttpSession;
@@ -30,13 +31,16 @@ public class ActivitiesController {
     private final ActivitiesService activitiesService;
     private final ActivityFormValidator activityFormValidator;
     private final CourseAccessService courseAccessService;
+    private final ExamStatementsService examStatementsService;
 
     public ActivitiesController(ActivitiesService activitiesService,
             ActivityFormValidator activityFormValidator,
-            CourseAccessService courseAccessService) {
+            CourseAccessService courseAccessService,
+            ExamStatementsService examStatementsService) {
         this.activitiesService = activitiesService;
         this.activityFormValidator = activityFormValidator;
         this.courseAccessService = courseAccessService;
+        this.examStatementsService = examStatementsService;
     }
 
     @GetMapping("/activity/list")
@@ -113,6 +117,7 @@ public class ActivitiesController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         model.addAttribute("activity", activity);
+        model.addAttribute("statementsList", examStatementsService.getStatements(activity));
         return "activity/details";
     }
 
