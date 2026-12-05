@@ -28,6 +28,7 @@ public class ActivitiesService {
     private final GradesRepository gradesRepository;
     private final AcademicYearsRepository academicYearsRepository;
     private final CriteriaItemsRepository criteriaItemsRepository;
+    private final EvaluationResultsService evaluationResultsService;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
             ExamStatementsRepository examStatementsRepository,
@@ -35,7 +36,8 @@ public class ActivitiesService {
             ExamReassignmentsRepository examReassignmentsRepository,
             GradesRepository gradesRepository,
             AcademicYearsRepository academicYearsRepository,
-            CriteriaItemsRepository criteriaItemsRepository) {
+            CriteriaItemsRepository criteriaItemsRepository,
+            EvaluationResultsService evaluationResultsService) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
@@ -43,6 +45,7 @@ public class ActivitiesService {
         this.gradesRepository = gradesRepository;
         this.academicYearsRepository = academicYearsRepository;
         this.criteriaItemsRepository = criteriaItemsRepository;
+        this.evaluationResultsService = evaluationResultsService;
     }
 
     public Activity getActivity(Long id) {
@@ -112,10 +115,16 @@ public class ActivitiesService {
             String description = form.getDescription().trim();
             stored.setDescription(description.isEmpty() ? null : description);
         }
+        BigDecimal oldMaxScore = stored.getMaxScore();
         stored.setExamCall(form.getExamCall());
         stored.setType(form.getType());
         stored.setMaxScore(form.getMaxScore());
         activitiesRepository.save(stored);
+        // Si cambia la nota máxima, los resultados calculados dejan de valer
+        if (oldMaxScore != null && form.getMaxScore() != null
+                && oldMaxScore.compareTo(form.getMaxScore()) != 0) {
+            evaluationResultsService.markOutdated(stored.getAcademicYear(), stored.getExamCall());
+        }
         return true;
     }
 

@@ -9,6 +9,8 @@
             <div>
                 <a class="btn btn-outline-primary mr-2"
                     th:href="@{/criteria/edit(examCall=${examCall})}">Criterios de evaluación</a>
+                <a class="btn btn-outline-primary mr-2"
+                    th:href="@{/result/list(examCall=${examCall})}">Resultados</a>
                 <a class="btn btn-primary" th:href="@{/grade/edit}">Registrar notas</a>
             </div>
         </div>
@@ -65,10 +67,11 @@
                                 th:text="${a.type.name() == 'EXAM' ? 'Examen, sobre ' + a.maxScoreText : 'sobre ' + a.maxScoreText}">
                                 sobre 10</small>
                         </th>
+                        <th scope="col">Nota final</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="e : ${studentsList}" th:with="studentGrades=${gradesTable[e.id]}">
+                    <tr th:each="e : ${studentsList}" th:with="studentGrades=${gradesTable[e.id]}, result=${resultsTable[e.id]}">
                         <td th:text="${e.student.uo}"></td>
                         <td>
                             <a th:href="@{/grade/student/{id}(id=${e.id}, examCall=${examCall}, groupId=${groupId}, searchText=${searchText})}"
@@ -79,6 +82,13 @@
                             <span th:if="${grade != null}" th:text="${grade.scoreText}"></span>
                             <span class="text-muted" th:if="${grade == null}"
                                 title="Sin nota">-</span>
+                        </td>
+                        <td>
+                            <span th:if="${result != null}" th:text="${result.finalText}"></span>
+                            <small class="text-muted"
+                                th:if="${result != null and result.status.name() == 'PENDING'}">(pendiente)</small>
+                            <small class="text-muted"
+                                th:if="${result != null and result.status.name() == 'OUTDATED'}">(desactualizada)</small>
                         </td>
                     </tr>
                 </tbody>

@@ -17,6 +17,14 @@
             <span th:text="${'Curso ' + enrollment.academicYear.name}">Curso</span>
         </p>
         <h3>Convocatoria Ordinaria</h3>
+        <p th:if="${ordinaryResult != null}">
+            <span
+                th:text="${ordinaryResult.status.name() == 'PENDING' ? 'Resultado: Pendiente' : 'Resultado: ' + ordinaryResult.finalText}">Resultado</span>
+            <small class="text-muted"
+                th:if="${ordinaryResult.status.name() == 'OUTDATED'}">(desactualizado)</small>
+            <a class="ml-2" th:href="@{/result/details/{id}(id=${ordinaryResult.id})}">Ver
+                desglose</a>
+        </p>
         <table class="table table-hover" th:if="${!ordinaryList.isEmpty()}">
             <thead>
                 <tr>
@@ -46,6 +54,14 @@
         </table>
         <p th:if="${ordinaryList.isEmpty()}">No hay actividades en esta convocatoria.</p>
         <h3>Convocatoria Extraordinaria</h3>
+        <p th:if="${extraordinaryResult != null}">
+            <span
+                th:text="${extraordinaryResult.status.name() == 'PENDING' ? 'Resultado: Pendiente' : 'Resultado: ' + extraordinaryResult.finalText}">Resultado</span>
+            <small class="text-muted"
+                th:if="${extraordinaryResult.status.name() == 'OUTDATED'}">(desactualizado)</small>
+            <a class="ml-2"
+                th:href="@{/result/details/{id}(id=${extraordinaryResult.id})}">Ver desglose</a>
+        </p>
         <table class="table table-hover" th:if="${!extraordinaryList.isEmpty()}">
             <thead>
                 <tr>

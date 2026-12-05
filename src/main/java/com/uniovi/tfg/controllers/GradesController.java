@@ -21,6 +21,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.EvaluationResult;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
 import com.uniovi.tfg.entities.User;
@@ -29,6 +30,7 @@ import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.EnrollmentsService;
+import com.uniovi.tfg.services.EvaluationResultsService;
 import com.uniovi.tfg.services.GradesService;
 
 import jakarta.servlet.http.HttpSession;
@@ -41,15 +43,18 @@ public class GradesController {
     private final ClassGroupsService classGroupsService;
     private final EnrollmentsService enrollmentsService;
     private final CourseAccessService courseAccessService;
+    private final EvaluationResultsService evaluationResultsService;
 
     public GradesController(GradesService gradesService, ActivitiesService activitiesService,
             ClassGroupsService classGroupsService, EnrollmentsService enrollmentsService,
-            CourseAccessService courseAccessService) {
+            CourseAccessService courseAccessService,
+            EvaluationResultsService evaluationResultsService) {
         this.gradesService = gradesService;
         this.activitiesService = activitiesService;
         this.classGroupsService = classGroupsService;
         this.enrollmentsService = enrollmentsService;
         this.courseAccessService = courseAccessService;
+        this.evaluationResultsService = evaluationResultsService;
     }
 
     @GetMapping("/grade/list")
@@ -77,6 +82,8 @@ public class GradesController {
         model.addAttribute("studentsList",
                 gradesService.searchStudents(academicYear, group, searchText));
         model.addAttribute("gradesTable", gradesService.getGradesTable(academicYear, call));
+        model.addAttribute("resultsTable",
+                evaluationResultsService.getResultsTable(academicYear, call));
         return "grade/list";
     }
 
@@ -105,6 +112,17 @@ public class GradesController {
         model.addAttribute("extraordinaryList",
                 activitiesService.getActivities(academicYear, ExamCall.EXTRAORDINARY));
         model.addAttribute("gradesMap", gradesService.getGradesByActivity(enrollment));
+        EvaluationResult ordinaryResult = null;
+        EvaluationResult extraordinaryResult = null;
+        for (EvaluationResult result : evaluationResultsService.getResults(enrollment)) {
+            if (result.getExamCall() == ExamCall.ORDINARY) {
+                ordinaryResult = result;
+            } else if (result.getExamCall() == ExamCall.EXTRAORDINARY) {
+                extraordinaryResult = result;
+            }
+        }
+        model.addAttribute("ordinaryResult", ordinaryResult);
+        model.addAttribute("extraordinaryResult", extraordinaryResult);
         model.addAttribute("examCall", call.name());
         model.addAttribute("groupId", groupId);
         model.addAttribute("searchText", searchText);

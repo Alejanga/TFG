@@ -31,17 +31,20 @@ public class EvaluationCriteriaService {
     private final CriteriaItemsRepository criteriaItemsRepository;
     private final ActivitiesService activitiesService;
     private final AcademicYearsRepository academicYearsRepository;
+    private final EvaluationResultsService evaluationResultsService;
     private final EntityManager entityManager;
 
     public EvaluationCriteriaService(
             EvaluationCriteriaRepository evaluationCriteriaRepository,
             CriteriaItemsRepository criteriaItemsRepository,
             ActivitiesService activitiesService,
-            AcademicYearsRepository academicYearsRepository, EntityManager entityManager) {
+            AcademicYearsRepository academicYearsRepository,
+            EvaluationResultsService evaluationResultsService, EntityManager entityManager) {
         this.evaluationCriteriaRepository = evaluationCriteriaRepository;
         this.criteriaItemsRepository = criteriaItemsRepository;
         this.activitiesService = activitiesService;
         this.academicYearsRepository = academicYearsRepository;
+        this.evaluationResultsService = evaluationResultsService;
         this.entityManager = entityManager;
     }
 
@@ -152,6 +155,8 @@ public class EvaluationCriteriaService {
         criteria.setUpdatedAt(LocalDateTime.now());
         criteria.setUpdatedBy(user);
         evaluationCriteriaRepository.save(criteria);
+        // Al cambiar los criterios, los resultados calculados dejan de valer
+        evaluationResultsService.markOutdated(academicYear, examCall);
         return true;
     }
 

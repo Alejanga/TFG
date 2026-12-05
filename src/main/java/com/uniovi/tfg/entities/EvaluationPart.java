@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 @Entity
@@ -42,7 +43,9 @@ public class EvaluationPart {
     @Column(precision = 4, scale = 2)
     private BigDecimal keepThreshold;
 
+    // Se guardan en el orden del formulario, que es el de las actividades
     @OneToMany(mappedBy = "part", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
     private List<CriteriaItem> items = new ArrayList<>();
 
     public EvaluationPart() {

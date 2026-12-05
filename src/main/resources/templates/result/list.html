@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
+    <div class="container" id="main-container">
+        <h2>Resultados de evaluación</h2>
+        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
+            Código y denominación</p>
+        <p>
+            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+        </p>
+        <div class="mb-3">
+            <a class="btn mr-2" th:each="c : ${callsList}"
+                th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
+                th:href="@{/result/list(examCall=${c.name()})}" th:text="${c.name}">Convocatoria</a>
+        </div>
+        <div class="alert alert-success" role="alert" th:if="${message}"
+            th:text="${message}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${error}"
+            th:text="${error}"></div>
+        <form class="form-inline mb-4" method="get" th:action="@{/result/list}">
+            <input type="hidden" name="examCall" th:value="${examCall}">
+            <div class="form-group mr-2 mb-2">
+                <label class="mr-2" for="groupId">Grupo</label>
+                <select class="form-control" id="groupId" name="groupId">
+                    <option value="" th:selected="${groupId == null}">Todos los grupos</option>
+                    <option th:each="g : ${groupsList}" th:value="${g.id}"
+                        th:text="${g.code + ' - ' + g.name}" th:selected="${g.id == groupId}">Grupo</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary mb-2">Filtrar</button>
+        </form>
+        <div class="alert alert-warning" role="alert" th:if="${calculateError != null}">
+            <span th:text="${calculateError}">Aviso</span>
+            <a class="alert-link ml-2"
+                th:href="@{/criteria/edit(examCall=${examCall})}">Configurar los criterios</a>
+        </div>
+        <div th:if="${calculateError == null}">
+            <p th:text="${'Criterios: versión ' + criteria.criteriaVersion + '.'}">Criterios</p>
+            <form th:action="@{/result/calculate}" method="post" class="mb-3">
+                <input type="hidden" name="examCall" th:value="${examCall}">
+                <input type="hidden" name="groupId" th:if="${groupId != null}"
+                    th:value="${groupId}">
+                <div class="form-check mb-2">
+                    <input type="checkbox" class="form-check-input" id="blanksAsAbsent"
+                        name="blanksAsAbsent" value="true">
+                    <label class="form-check-label" for="blanksAsAbsent">Contar las casillas
+                        vacías como no presentado (márcalo cuando ya estén puestas todas las
+                        notas)</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Calcular resultados</button>
+            </form>
+        </div>
+        <p th:if="${studentsList.isEmpty()}">No hay alumnos en este grupo.</p>
+        <div class="table-responsive" th:if="${!studentsList.isEmpty()}">
+            <table class="table table-hover table-sm">
+                <thead>
+                    <tr>
+                        <th scope="col">UO</th>
+                        <th scope="col">Alumno</th>
+                        <th scope="col" th:each="p : ${partNames}" th:text="${p}">Parte</th>
+                        <th scope="col">Nota final</th>
+                        <th scope="col">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="e : ${studentsList}" th:with="result=${resultsTable[e.id]}">
+                        <td th:text="${e.student.uo}"></td>
+                        <td>
+                            <a th:if="${result != null}"
+                                th:href="@{/result/details/{id}(id=${result.id}, examCall=${examCall}, groupId=${groupId})}"
+                                th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</a>
+                            <span th:if="${result == null}"
+                                th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</span>
+                        </td>
+                        <td th:each="p : ${partNames}"
+                            th:text="${(result != null and result.getPart(p) != null) ? result.getPart(p).scoreText : '-'}">
+                            -</td>
+                        <td><strong th:text="${result != null ? result.finalText : ''}"></strong></td>
+                        <td>
+                            <span th:if="${result == null}"
+                                class="badge badge-secondary">Sin calcular</span>
+                            <span th:if="${result != null}" class="badge"
+                                th:classappend="${result.status.name() == 'PENDING' ? 'badge-warning' : (result.status.name() == 'OUTDATED' ? 'badge-secondary' : (result.notPresented ? 'badge-light' : (result.minimumsMet ? (result.passed ? 'badge-success' : 'badge-danger') : 'badge-danger')))}"
+                                th:text="${result.status.name() == 'PENDING' ? 'Pendiente' : (result.status.name() == 'OUTDATED' ? 'Desactualizado' : (result.notPresented ? 'No presentado' : (result.minimumsMet ? (result.passed ? 'Aprobado' : 'Suspenso') : 'Suspenso por mínimos')))}">Estado</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

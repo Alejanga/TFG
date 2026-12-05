@@ -34,14 +34,17 @@ public class GradesService {
     private final GradesRepository gradesRepository;
     private final EnrollmentsRepository enrollmentsRepository;
     private final AcademicYearsRepository academicYearsRepository;
+    private final EvaluationResultsService evaluationResultsService;
     private final EntityManager entityManager;
 
     public GradesService(GradesRepository gradesRepository,
             EnrollmentsRepository enrollmentsRepository,
-            AcademicYearsRepository academicYearsRepository, EntityManager entityManager) {
+            AcademicYearsRepository academicYearsRepository,
+            EvaluationResultsService evaluationResultsService, EntityManager entityManager) {
         this.gradesRepository = gradesRepository;
         this.enrollmentsRepository = enrollmentsRepository;
         this.academicYearsRepository = academicYearsRepository;
+        this.evaluationResultsService = evaluationResultsService;
         this.entityManager = entityManager;
     }
 
@@ -175,6 +178,7 @@ public class GradesService {
             return conflicts;
         }
         LocalDateTime now = LocalDateTime.now();
+        List<Enrollment> changed = new ArrayList<>();
         for (Enrollment enrollment : enrollments) {
             Grade stored = grades.get(enrollment.getId());
             GradeValue value = GradeValue.parse(values.get(enrollment.getId()),
@@ -182,21 +186,25 @@ public class GradesService {
             if (value.isEmpty()) {
                 if (stored != null) {
                     gradesRepository.delete(stored);
+                    changed.add(enrollment);
                 }
             } else if (value.isAbsent()) {
                 if (stored == null) {
                     gradesRepository.save(
                             new Grade(enrollment, activity, null, true, now, user));
+                    changed.add(enrollment);
                 } else if (!stored.isAbsent()) {
                     stored.setAbsent(true);
                     stored.setScore(null);
                     stored.setUpdatedAt(now);
                     stored.setUpdatedBy(user);
                     gradesRepository.save(stored);
+                    changed.add(enrollment);
                 }
             } else if (stored == null) {
                 gradesRepository.save(new Grade(enrollment, activity, value.getScore(), false,
                         now, user));
+                changed.add(enrollment);
             } else if (stored.isAbsent() || stored.getScore() == null
                     || stored.getScore().compareTo(value.getScore()) != 0) {
                 stored.setAbsent(false);
@@ -204,7 +212,11 @@ public class GradesService {
                 stored.setUpdatedAt(now);
                 stored.setUpdatedBy(user);
                 gradesRepository.save(stored);
+                changed.add(enrollment);
             }
+        }
+        for (Enrollment enrollment : changed) {
+            evaluationResultsService.markOutdated(enrollment, activity.getExamCall());
         }
         return new ArrayList<Enrollment>();
     }

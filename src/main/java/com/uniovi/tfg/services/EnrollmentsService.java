@@ -16,6 +16,7 @@ import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.repositories.AttendanceRecordsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.EvaluationResultsRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
@@ -31,19 +32,22 @@ public class EnrollmentsService {
     private final ScannedExamsRepository scannedExamsRepository;
     private final ExamReassignmentsRepository examReassignmentsRepository;
     private final GradesRepository gradesRepository;
+    private final EvaluationResultsRepository evaluationResultsRepository;
 
     public EnrollmentsService(EnrollmentsRepository enrollmentsRepository,
             StudentsRepository studentsRepository,
             AttendanceRecordsRepository attendanceRecordsRepository,
             ScannedExamsRepository scannedExamsRepository,
             ExamReassignmentsRepository examReassignmentsRepository,
-            GradesRepository gradesRepository) {
+            GradesRepository gradesRepository,
+            EvaluationResultsRepository evaluationResultsRepository) {
         this.enrollmentsRepository = enrollmentsRepository;
         this.studentsRepository = studentsRepository;
         this.attendanceRecordsRepository = attendanceRecordsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
         this.examReassignmentsRepository = examReassignmentsRepository;
         this.gradesRepository = gradesRepository;
+        this.evaluationResultsRepository = evaluationResultsRepository;
     }
 
     public Enrollment getEnrollment(Long id) {
@@ -104,6 +108,9 @@ public class EnrollmentsService {
         }
         Student student = enrollment.getStudent();
         boolean lastEnrollment = enrollmentsRepository.countByStudent(student) <= 1;
+        // Los resultados son datos calculados que se pueden volver a obtener
+        evaluationResultsRepository
+                .deleteAll(evaluationResultsRepository.findByEnrollment(enrollment));
         enrollmentsRepository.delete(enrollment);
         // Si no queda matrícula en ningún curso se borra también el alumno
         if (lastEnrollment) {

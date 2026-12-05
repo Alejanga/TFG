@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.EvaluationCriteriaRepository;
+import com.uniovi.tfg.repositories.EvaluationResultsRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ImportRecordsRepository;
@@ -34,6 +35,7 @@ public class UsersService {
     private final ExamReassignmentsRepository examReassignmentsRepository;
     private final GradesRepository gradesRepository;
     private final EvaluationCriteriaRepository evaluationCriteriaRepository;
+    private final EvaluationResultsRepository evaluationResultsRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityService securityService;
 
@@ -46,6 +48,7 @@ public class UsersService {
             ExamReassignmentsRepository examReassignmentsRepository,
             GradesRepository gradesRepository,
             EvaluationCriteriaRepository evaluationCriteriaRepository,
+            EvaluationResultsRepository evaluationResultsRepository,
             PasswordEncoder passwordEncoder, SecurityService securityService) {
         this.usersRepository = usersRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
@@ -56,6 +59,7 @@ public class UsersService {
         this.examReassignmentsRepository = examReassignmentsRepository;
         this.gradesRepository = gradesRepository;
         this.evaluationCriteriaRepository = evaluationCriteriaRepository;
+        this.evaluationResultsRepository = evaluationResultsRepository;
         this.passwordEncoder = passwordEncoder;
         this.securityService = securityService;
     }
@@ -186,7 +190,8 @@ public class UsersService {
                 || materialVersionsRepository.countByUploadedBy(user) > 0
                 || examReassignmentsRepository.countByChangedBy(user) > 0
                 || gradesRepository.countByUpdatedBy(user) > 0
-                || evaluationCriteriaRepository.countByUpdatedBy(user) > 0) {
+                || evaluationCriteriaRepository.countByUpdatedBy(user) > 0
+                || evaluationResultsRepository.countByCalculatedBy(user) > 0) {
             return "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas, documentos subidos o notas guardadas. Puedes desactivarla para que no pueda entrar.";
         }
         return null;
