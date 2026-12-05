@@ -3,7 +3,6 @@ package com.uniovi.tfg.services;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -95,9 +94,7 @@ public class GradesService {
             }
             enrollments.add(enrollment);
         }
-        enrollments.sort(Comparator
-                .comparing((Enrollment enrollment) -> enrollment.getStudent().getLastName())
-                .thenComparing(enrollment -> enrollment.getStudent().getName()));
+        enrollments.sort(Enrollment.byStudentName());
         return enrollments;
     }
 
@@ -117,9 +114,7 @@ public class GradesService {
                 enrollments.add(enrollment);
             }
         }
-        enrollments.sort(Comparator
-                .comparing((Enrollment enrollment) -> enrollment.getStudent().getLastName())
-                .thenComparing(enrollment -> enrollment.getStudent().getName()));
+        enrollments.sort(Enrollment.byStudentName());
         return enrollments;
     }
 

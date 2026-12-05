@@ -1,9 +1,12 @@
 package com.uniovi.tfg.entities;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import jakarta.persistence.Entity;
@@ -47,6 +50,15 @@ public class Enrollment {
 
     @Version
     private Long version;
+
+    // Orden alfabético en castellano, para que las tildes no queden al final
+    public static Comparator<Enrollment> byStudentName() {
+        Collator collator = Collator.getInstance(Locale.of("es", "ES"));
+        return Comparator
+                .comparing((Enrollment enrollment) -> enrollment.getStudent().getLastName(),
+                        collator)
+                .thenComparing(enrollment -> enrollment.getStudent().getName(), collator);
+    }
 
     public Enrollment() {
     }

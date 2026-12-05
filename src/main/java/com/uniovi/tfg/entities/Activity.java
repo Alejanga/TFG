@@ -2,6 +2,8 @@ package com.uniovi.tfg.entities;
 
 import java.math.BigDecimal;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -39,7 +41,8 @@ public class Activity {
 
     // Las actividades que ya existían quedan como otra actividad.
     @Enumerated(EnumType.STRING)
-    @Column(name = "activity_type", columnDefinition = "varchar(10) default 'OTHER' not null")
+    @ColumnDefault("'OTHER'")
+    @Column(name = "activity_type", length = 10, nullable = false)
     private ActivityType type = ActivityType.OTHER;
 
     @Column(nullable = false, precision = 6, scale = 2)

@@ -1,6 +1,5 @@
 package com.uniovi.tfg.services;
 
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -60,9 +59,7 @@ public class EnrollmentsService {
 
     public List<Enrollment> getEnrollmentsOfAcademicYear(AcademicYear academicYear) {
         List<Enrollment> enrollments = enrollmentsRepository.findByAcademicYear(academicYear);
-        enrollments.sort(Comparator
-                .comparing((Enrollment enrollment) -> enrollment.getStudent().getLastName())
-                .thenComparing(enrollment -> enrollment.getStudent().getName()));
+        enrollments.sort(Enrollment.byStudentName());
         return enrollments;
     }
 
