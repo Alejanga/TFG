@@ -1,8 +1,10 @@
 package com.uniovi.tfg.services;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationCriteria;
+import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.EvaluationResult;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
@@ -109,16 +112,42 @@ public class EvaluationResultsService {
                     .put(grade.getActivity().getId(), grade);
         }
         Map<Long, EvaluationResult> storedResults = getResultsTable(academicYear, examCall);
+        Map<Long, EvaluationResult> ordinaryResults = new HashMap<>();
+        Map<Long, EvaluationResult> extraordinaryResults = new HashMap<>();
+        if (examCall == ExamCall.EXTRAORDINARY) {
+            ordinaryResults = getResultsTable(academicYear, ExamCall.ORDINARY);
+        } else {
+            extraordinaryResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY);
+        }
         CalculationSummary summary = new CalculationSummary();
         LocalDateTime now = LocalDateTime.now();
         for (Enrollment enrollment : enrollments) {
+            EvaluationResult stored = storedResults.get(enrollment.getId());
+            EvaluationResult ordinary = ordinaryResults.get(enrollment.getId());
+            if (ordinary != null && ordinary.isPassed()) {
+                // Quien aprobó en la ordinaria no se presenta a la extraordinaria
+                if (stored != null) {
+                    evaluationResultsRepository.delete(stored);
+                }
+                summary.addSkipped();
+                continue;
+            }
             Map<Long, Grade> grades = gradesTable.get(enrollment.getId());
             if (grades == null) {
                 grades = new HashMap<>();
             }
-            EvaluationResult calculated = evaluationCalculator.calculate(criteria, grades,
-                    new HashMap<>(), false, blanksAsAbsent);
-            EvaluationResult stored = storedResults.get(enrollment.getId());
+            EvaluationResult calculated;
+            if (ordinary != null && ordinary.getStatus() != ResultStatus.CALCULATED) {
+                // Sin la ordinaria al día no se sabe si aprobó ni qué notas conserva
+                calculated = new EvaluationResult();
+                calculated.setStatus(ResultStatus.PENDING);
+                calculated.setIssues(ordinary.getStatus() == ResultStatus.OUTDATED
+                        ? "El resultado de la convocatoria ordinaria está desactualizado: vuelve a calcular antes la ordinaria."
+                        : "El resultado de la convocatoria ordinaria está pendiente de alguna nota: complétalo antes de calcular la extraordinaria.");
+            } else {
+                calculated = evaluationCalculator.calculate(criteria, grades,
+                        getKeptScores(criteria, ordinary), blanksAsAbsent);
+            }
             if (stored == null) {
                 stored = new EvaluationResult(enrollment, examCall);
             }
@@ -143,6 +172,12 @@ public class EvaluationResultsService {
             stored.setCalculatedAt(now);
             stored.setCalculatedBy(user);
             evaluationResultsRepository.save(stored);
+            // La extraordinaria depende de la ordinaria que se acaba de calcular
+            EvaluationResult extraordinary = extraordinaryResults.get(enrollment.getId());
+            if (extraordinary != null && extraordinary.getStatus() != ResultStatus.OUTDATED) {
+                extraordinary.setStatus(ResultStatus.OUTDATED);
+                evaluationResultsRepository.save(extraordinary);
+            }
             if (stored.getStatus() == ResultStatus.PENDING) {
                 summary.addPending();
             } else if (stored.isNotPresented()) {
@@ -160,6 +195,27 @@ public class EvaluationResultsService {
         return summary;
     }
 
+    // Quien llegó a la nota pedida en una parte de la ordinaria y no repite ninguna de sus
+    // actividades se queda con esa nota (aunque en la ordinaria fuera no presentado)
+    private Map<String, BigDecimal> getKeptScores(EvaluationCriteria criteria,
+            EvaluationResult ordinary) {
+        Map<String, BigDecimal> keptScores = new HashMap<>();
+        if (ordinary == null) {
+            return keptScores;
+        }
+        for (EvaluationPart part : criteria.getParts()) {
+            if (!part.isKeepFromOrdinary() || part.getKeepThreshold() == null) {
+                continue;
+            }
+            ResultPart ordinaryPart = ordinary.getPart(part.getName());
+            if (ordinaryPart != null && ordinaryPart.getScore() != null
+                    && ordinaryPart.getScore().compareTo(part.getKeepThreshold()) >= 0) {
+                keptScores.put(part.getName().toLowerCase(Locale.ROOT), ordinaryPart.getScore());
+            }
+        }
+        return keptScores;
+    }
+
     @Transactional
     public void markOutdated(Enrollment enrollment, ExamCall examCall) {
         EvaluationResult result = evaluationResultsRepository
@@ -167,6 +223,10 @@ public class EvaluationResultsService {
         if (result != null && result.getStatus() != ResultStatus.OUTDATED) {
             result.setStatus(ResultStatus.OUTDATED);
             evaluationResultsRepository.save(result);
+        }
+        // La extraordinaria depende de la ordinaria
+        if (examCall == ExamCall.ORDINARY) {
+            markOutdated(enrollment, ExamCall.EXTRAORDINARY);
         }
     }
 
@@ -178,6 +238,9 @@ public class EvaluationResultsService {
                 result.setStatus(ResultStatus.OUTDATED);
                 evaluationResultsRepository.save(result);
             }
+        }
+        if (examCall == ExamCall.ORDINARY) {
+            markOutdated(academicYear, ExamCall.EXTRAORDINARY);
         }
     }
 

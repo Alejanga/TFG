@@ -237,6 +237,15 @@ public class EvaluationResult {
                 && finalScore != null && finalScore.compareTo(new BigDecimal("5")) >= 0;
     }
 
+    public boolean hasKeptParts() {
+        for (ResultPart part : parts) {
+            if (part.isKept()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public ResultPart getPart(String name) {
         if (name == null) {
             return null;

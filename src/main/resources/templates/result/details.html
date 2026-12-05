@@ -73,6 +73,8 @@
                     </tr>
                 </tbody>
             </table>
+            <small class="text-muted" th:if="${result.hasKeptParts()}">Las partes conservadas
+                toman la nota del resultado de la convocatoria ordinaria.</small>
         </div>
         <h3 th:if="${!result.details.isEmpty()}">Desglose</h3>
         <div class="table-responsive" th:if="${!result.details.isEmpty()}">

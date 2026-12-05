@@ -2,6 +2,7 @@ package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -82,6 +83,10 @@ public class ResultsController {
         model.addAttribute("studentsList", gradesService.searchStudents(academicYear, group, null));
         model.addAttribute("resultsTable",
                 evaluationResultsService.getResultsTable(academicYear, call));
+        // En la extraordinaria se marca a quien ya aprobó en la ordinaria
+        model.addAttribute("ordinaryResults", call == ExamCall.EXTRAORDINARY
+                ? evaluationResultsService.getResultsTable(academicYear, ExamCall.ORDINARY)
+                : new HashMap<Long, EvaluationResult>());
         return "result/list";
     }
 

@@ -110,6 +110,10 @@
                     </tbody>
                 </table>
             </div>
+            <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Si marcas que una parte se
+                conserva, quien llegó en la ordinaria a esa nota en la parte con el mismo nombre y
+                no repite ninguna de sus actividades se queda con la nota de la ordinaria. Con 0 se
+                conserva siempre.</p>
             <p id="partsSum" class="text-muted"></p>
             <h3>Reglas para aprobar</h3>
             <div class="form-row">

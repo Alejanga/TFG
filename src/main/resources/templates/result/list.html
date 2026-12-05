@@ -52,6 +52,10 @@
                 <button type="submit" class="btn btn-primary">Calcular resultados</button>
             </form>
         </div>
+        <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Los alumnos que aprobaron
+            en la ordinaria no se calculan en esta convocatoria. Las partes marcadas para conservar
+            toman la nota de la ordinaria si el alumno llegó a la nota pedida y no ha repetido
+            ninguna actividad de esa parte.</p>
         <p th:if="${studentsList.isEmpty()}">No hay alumnos en este grupo.</p>
         <div class="table-responsive" th:if="${!studentsList.isEmpty()}">
             <table class="table table-hover table-sm">
@@ -65,7 +69,8 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="e : ${studentsList}" th:with="result=${resultsTable[e.id]}">
+                    <tr th:each="e : ${studentsList}"
+                        th:with="result=${resultsTable[e.id]}, ordinary=${ordinaryResults[e.id]}">
                         <td th:text="${e.student.uo}"></td>
                         <td>
                             <a th:if="${result != null}"
@@ -77,9 +82,13 @@
                         <td th:each="p : ${partNames}"
                             th:text="${(result != null and result.getPart(p) != null) ? result.getPart(p).scoreText : '-'}">
                             -</td>
-                        <td><strong th:text="${result != null ? result.finalText : ''}"></strong></td>
+                        <td><strong
+                                th:text="${result != null ? result.finalText : (ordinary != null and ordinary.passed ? '-' : '')}"></strong>
+                        </td>
                         <td>
-                            <span th:if="${result == null}"
+                            <span th:if="${result == null and ordinary != null and ordinary.passed}"
+                                class="badge badge-success">Aprobado en la ordinaria</span>
+                            <span th:if="${result == null and (ordinary == null or !ordinary.passed)}"
                                 class="badge badge-secondary">Sin calcular</span>
                             <span th:if="${result != null}" class="badge"
                                 th:classappend="${result.status.name() == 'PENDING' ? 'badge-warning' : (result.status.name() == 'OUTDATED' ? 'badge-secondary' : (result.notPresented ? 'badge-light' : (result.minimumsMet ? (result.passed ? 'badge-success' : 'badge-danger') : 'badge-danger')))}"

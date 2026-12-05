@@ -25,12 +25,10 @@ public class EvaluationCalculator {
     private static final BigDecimal TEN = new BigDecimal("10");
 
     public EvaluationResult calculate(EvaluationCriteria criteria, Map<Long, Grade> grades,
-            Map<String, BigDecimal> keptScores, boolean ordinaryOutdated,
-            boolean blanksAsAbsent) {
+            Map<String, BigDecimal> keptScores, boolean blanksAsAbsent) {
         EvaluationResult result = new EvaluationResult();
         List<EvaluationPart> parts = criteria.getParts();
         boolean[] keptParts = new boolean[parts.size()];
-        boolean[] waitingOrdinary = new boolean[parts.size()];
         List<String> pending = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) {
             EvaluationPart part = parts.get(i);
@@ -45,15 +43,10 @@ public class EvaluationCalculator {
             BigDecimal keptScore = keptScores == null ? null : keptScores.get(key);
             if (part.isKeepFromOrdinary() && !hasNumeric && keptScore != null) {
                 keptParts[i] = true;
-            } else if (part.isKeepFromOrdinary() && !hasNumeric && keptScore == null
-                    && ordinaryOutdated) {
-                waitingOrdinary[i] = true;
-                pending.add("La nota de " + part.getName()
-                        + " de la convocatoria ordinaria está desactualizada: vuelve a calcular antes la ordinaria.");
             }
         }
         for (int i = 0; i < parts.size(); i++) {
-            if (keptParts[i] || waitingOrdinary[i]) {
+            if (keptParts[i]) {
                 continue;
             }
             EvaluationPart part = parts.get(i);

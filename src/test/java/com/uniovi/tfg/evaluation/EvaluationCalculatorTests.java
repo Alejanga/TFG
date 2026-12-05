@@ -34,7 +34,7 @@ class EvaluationCalculatorTests {
         EvaluationResult result = calculator.calculate(a.criteria,
                 grades(grade(a.act1, "8"), absent(a.act2), grade(a.ex1, "6"),
                         grade(a.ex2, "5"), grade(a.proyecto, "7"), grade(a.asistencia, "10")),
-                new HashMap<>(), false, false);
+                new HashMap<>(), false);
 
         assertEquals(0, result.getPart("Teoría").getScore().compareTo(new BigDecimal("5.2")));
         assertEquals(0, result.getRawScore().compareTo(new BigDecimal("6.25")));
@@ -51,7 +51,7 @@ class EvaluationCalculatorTests {
         EvaluationResult result = calculator.calculate(a.criteria,
                 grades(grade(a.act1, "3"), grade(a.act2, "3"), grade(a.ex1, "3"),
                         grade(a.ex2, "3"), grade(a.proyecto, "9"), grade(a.asistencia, "10")),
-                new HashMap<>(), false, false);
+                new HashMap<>(), false);
 
         assertEquals(0, result.getPart("Teoría").getScore().compareTo(new BigDecimal("3")));
         assertEquals(0, result.getRawScore().compareTo(new BigDecimal("6.05")));
@@ -66,7 +66,7 @@ class EvaluationCalculatorTests {
         EvaluationResult result = calculator.calculate(a.criteria,
                 grades(grade(a.act1, "2"), grade(a.act2, "2"), grade(a.ex1, "2"),
                         grade(a.ex2, "2"), grade(a.proyecto, "5"), grade(a.asistencia, "0")),
-                new HashMap<>(), false, false);
+                new HashMap<>(), false);
 
         assertEquals(0, result.getRawScore().compareTo(new BigDecimal("3.25")));
         assertEquals(new BigDecimal("3.3"), result.getFinalScore());
@@ -79,7 +79,7 @@ class EvaluationCalculatorTests {
         EvaluationResult result = calculator.calculate(a.criteria,
                 grades(grade(a.act1, "8"), absent(a.act2), grade(a.ex1, "6"),
                         absent(a.ex2), absent(a.proyecto), grade(a.asistencia, "10")),
-                new HashMap<>(), false, false);
+                new HashMap<>(), false);
 
         assertEquals(0,
                 result.getPresentedPercentage().compareTo(new BigDecimal("30")));
@@ -94,7 +94,7 @@ class EvaluationCalculatorTests {
         EvaluationResult result = calculator.calculate(a.criteria,
                 grades(grade(a.act1, "10"), grade(a.act2, "10"), grade(a.ex1, "10"),
                         grade(a.ex2, "10"), absent(a.proyecto), absent(a.asistencia)),
-                new HashMap<>(), false, false);
+                new HashMap<>(), false);
 
         assertEquals(0,
                 result.getPresentedPercentage().compareTo(new BigDecimal("50")));
@@ -110,13 +110,13 @@ class EvaluationCalculatorTests {
                 grade(a.ex1, "6"), grade(a.proyecto, "7"), grade(a.asistencia, "10"));
 
         EvaluationResult pending = calculator.calculate(a.criteria, grades, new HashMap<>(),
-                false, false);
+                false);
         assertEquals(ResultStatus.PENDING, pending.getStatus());
         assertTrue(pending.getIssuesList().contains("Falta la nota de ex2."));
         assertTrue(pending.getParts().isEmpty());
 
         EvaluationResult calculated = calculator.calculate(a.criteria, grades,
-                new HashMap<>(), false, true);
+                new HashMap<>(), true);
         assertEquals(0,
                 calculated.getPart("Teoría").getScore().compareTo(new BigDecimal("3.2")));
         assertEquals(new BigDecimal("4.0"), calculated.getFinalScore());
@@ -137,13 +137,13 @@ class EvaluationCalculatorTests {
 
         assertEquals(new BigDecimal("4.6"),
                 calculator.calculate(b.criteria, grades(grade(b.examen, "4.55")),
-                        new HashMap<>(), false, false).getFinalScore());
+                        new HashMap<>(), false).getFinalScore());
         assertEquals(new BigDecimal("4.5"),
                 calculator.calculate(b.criteria, grades(grade(b.examen, "4.54")),
-                        new HashMap<>(), false, false).getFinalScore());
+                        new HashMap<>(), false).getFinalScore());
         assertEquals(new BigDecimal("4.5"),
                 calculator.calculate(b.criteria, grades(grade(b.examen, "4.549")),
-                        new HashMap<>(), false, false).getFinalScore());
+                        new HashMap<>(), false).getFinalScore());
     }
 
     @Test
@@ -152,7 +152,7 @@ class EvaluationCalculatorTests {
 
         EvaluationResult failed = calculator.calculate(c.criteria,
                 grades(grade(c.examen, "7"), grade(c.asistencia, "70")), new HashMap<>(),
-                false, false);
+                false);
         assertEquals(new BigDecimal("4.0"), failed.getFinalScore());
         assertFalse(failed.isMinimumsMet());
         assertTrue(failed.getIssuesList()
@@ -160,13 +160,13 @@ class EvaluationCalculatorTests {
 
         EvaluationResult passed = calculator.calculate(c.criteria,
                 grades(grade(c.examen, "7"), grade(c.asistencia, "85")), new HashMap<>(),
-                false, false);
+                false);
         assertEquals(new BigDecimal("7.0"), passed.getFinalScore());
         assertEquals(0,
                 passed.getPresentedPercentage().compareTo(new BigDecimal("100")));
 
         EvaluationResult pending = calculator.calculate(c.criteria,
-                grades(grade(c.examen, "7")), new HashMap<>(), false, false);
+                grades(grade(c.examen, "7")), new HashMap<>(), false);
         assertEquals(ResultStatus.PENDING, pending.getStatus());
         assertTrue(pending.getIssuesList().contains("Falta la nota de Asistencia a prácticas."));
     }
@@ -176,7 +176,7 @@ class EvaluationCalculatorTests {
         CriteriaD d = criteriaD();
 
         EvaluationResult result = calculator.calculate(d.criteria,
-                grades(grade(d.practica, "1.5")), new HashMap<>(), false, false);
+                grades(grade(d.practica, "1.5")), new HashMap<>(), false);
 
         assertEquals(0, result.getPart("Prácticas").getScore()
                 .compareTo(new BigDecimal("7.5")));
@@ -190,7 +190,7 @@ class EvaluationCalculatorTests {
         kept.put("teoría", new BigDecimal("6.5"));
 
         EvaluationResult result = calculator.calculate(e.criteria,
-                grades(grade(e.examenPractico, "7")), kept, false, false);
+                grades(grade(e.examenPractico, "7")), kept, false);
 
         assertTrue(result.getPart("Teoría").isKept());
         assertEquals(0,
@@ -209,22 +209,10 @@ class EvaluationCalculatorTests {
 
         EvaluationResult result = calculator.calculate(e.criteria,
                 grades(grade(e.examenTeoria, "5"), grade(e.examenPractico, "7")), kept,
-                false, false);
+                false);
 
         assertFalse(result.getPart("Teoría").isKept());
         assertEquals(new BigDecimal("6.0"), result.getFinalScore());
-    }
-
-    @Test
-    void outdatedOrdinaryGradeIsPending() {
-        CriteriaE e = criteriaE();
-
-        EvaluationResult result = calculator.calculate(e.criteria,
-                grades(grade(e.examenPractico, "7")), new HashMap<>(), true, false);
-
-        assertEquals(ResultStatus.PENDING, result.getStatus());
-        assertTrue(result.getIssuesList().contains(
-                "La nota de Teoría de la convocatoria ordinaria está desactualizada: vuelve a calcular antes la ordinaria."));
     }
 
     @Test
@@ -232,7 +220,7 @@ class EvaluationCalculatorTests {
         CriteriaE e = criteriaE();
 
         EvaluationResult result = calculator.calculate(e.criteria,
-                grades(grade(e.examenPractico, "7")), new HashMap<>(), false, false);
+                grades(grade(e.examenPractico, "7")), new HashMap<>(), false);
 
         assertEquals(ResultStatus.PENDING, result.getStatus());
         assertTrue(result.getIssuesList().contains("Falta la nota de examen de teoría."));
