@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
@@ -19,6 +20,7 @@ import com.uniovi.tfg.repositories.ActivitiesRepository;
 import com.uniovi.tfg.repositories.AttendanceSessionsRepository;
 import com.uniovi.tfg.repositories.ClassGroupsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.EvaluationCriteriaRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.ImportRecordsRepository;
 import com.uniovi.tfg.repositories.MaterialsRepository;
@@ -36,6 +38,7 @@ public class AcademicYearsService {
     private final MaterialsRepository materialsRepository;
     private final ActivitiesRepository activitiesRepository;
     private final ExamStatementsRepository examStatementsRepository;
+    private final EvaluationCriteriaRepository evaluationCriteriaRepository;
 
     public AcademicYearsService(AcademicYearsRepository academicYearsRepository,
             TeacherAssignmentsRepository teacherAssignmentsRepository,
@@ -45,7 +48,8 @@ public class AcademicYearsService {
             ImportRecordsRepository importRecordsRepository,
             MaterialsRepository materialsRepository,
             ActivitiesRepository activitiesRepository,
-            ExamStatementsRepository examStatementsRepository) {
+            ExamStatementsRepository examStatementsRepository,
+            EvaluationCriteriaRepository evaluationCriteriaRepository) {
         this.academicYearsRepository = academicYearsRepository;
         this.teacherAssignmentsRepository = teacherAssignmentsRepository;
         this.enrollmentsRepository = enrollmentsRepository;
@@ -55,6 +59,7 @@ public class AcademicYearsService {
         this.materialsRepository = materialsRepository;
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
+        this.evaluationCriteriaRepository = evaluationCriteriaRepository;
     }
 
     public AcademicYear getAcademicYear(Long id) {
@@ -168,6 +173,10 @@ public class AcademicYearsService {
         importRecordsRepository.deleteAll(importRecordsRepository.findByAcademicYear(academicYear));
         teacherAssignmentsRepository
                 .deleteAll(teacherAssignmentsRepository.findByAcademicYear(academicYear));
+        for (EvaluationCriteria criteria : evaluationCriteriaRepository
+                .findByAcademicYear(academicYear)) {
+            evaluationCriteriaRepository.delete(criteria);
+        }
         activitiesRepository.deleteAll(
                 activitiesRepository.findByAcademicYearOrderByExamCallAscNameAsc(academicYear));
         classGroupsRepository.deleteAll(

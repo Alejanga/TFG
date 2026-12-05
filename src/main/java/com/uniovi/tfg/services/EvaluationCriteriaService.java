@@ -1,0 +1,158 @@
+package com.uniovi.tfg.services;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaItem;
+import com.uniovi.tfg.entities.EvaluationCriteria;
+import com.uniovi.tfg.entities.EvaluationPart;
+import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.CriteriaForm;
+import com.uniovi.tfg.forms.ItemForm;
+import com.uniovi.tfg.forms.PartForm;
+import com.uniovi.tfg.repositories.AcademicYearsRepository;
+import com.uniovi.tfg.repositories.CriteriaItemsRepository;
+import com.uniovi.tfg.repositories.EvaluationCriteriaRepository;
+
+import jakarta.persistence.EntityManager;
+
+@Service
+public class EvaluationCriteriaService {
+
+    public static final int PART_ROWS = 6;
+
+    private final EvaluationCriteriaRepository evaluationCriteriaRepository;
+    private final CriteriaItemsRepository criteriaItemsRepository;
+    private final ActivitiesService activitiesService;
+    private final AcademicYearsRepository academicYearsRepository;
+    private final EntityManager entityManager;
+
+    public EvaluationCriteriaService(
+            EvaluationCriteriaRepository evaluationCriteriaRepository,
+            CriteriaItemsRepository criteriaItemsRepository,
+            ActivitiesService activitiesService,
+            AcademicYearsRepository academicYearsRepository, EntityManager entityManager) {
+        this.evaluationCriteriaRepository = evaluationCriteriaRepository;
+        this.criteriaItemsRepository = criteriaItemsRepository;
+        this.activitiesService = activitiesService;
+        this.academicYearsRepository = academicYearsRepository;
+        this.entityManager = entityManager;
+    }
+
+    public EvaluationCriteria getCriteria(AcademicYear academicYear, ExamCall examCall) {
+        return evaluationCriteriaRepository.findByAcademicYearAndExamCall(academicYear, examCall);
+    }
+
+    public long countUses(Activity activity) {
+        return criteriaItemsRepository.countByActivity(activity);
+    }
+
+    public CriteriaForm getForm(AcademicYear academicYear, ExamCall examCall) {
+        CriteriaForm form = new CriteriaForm();
+        form.setExamCall(examCall.name());
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        EvaluationCriteria criteria = getCriteria(academicYear, examCall);
+        if (criteria != null) {
+            form.setVersion(criteria.getVersion());
+            form.setFailedCap(criteria.getFailedCap());
+            form.setPresentedThreshold(criteria.getPresentedThreshold());
+        }
+        for (int i = 0; i < PART_ROWS; i++) {
+            PartForm partForm = new PartForm();
+            if (criteria != null) {
+                for (EvaluationPart part : criteria.getParts()) {
+                    if (part.getPosition() == i) {
+                        partForm.setName(part.getName());
+                        partForm.setWeight(part.getWeight());
+                        partForm.setMinimum(part.getMinimum());
+                        partForm.setKeepFromOrdinary(part.isKeepFromOrdinary());
+                        partForm.setKeepThreshold(part.getKeepThreshold());
+                        break;
+                    }
+                }
+            }
+            form.getParts().add(partForm);
+        }
+        for (Activity activity : activitiesService.getActivities(academicYear, examCall)) {
+            ItemForm itemForm = new ItemForm();
+            itemForm.setActivityId(activity.getId());
+            if (criteria != null) {
+                for (EvaluationPart part : criteria.getParts()) {
+                    for (CriteriaItem item : part.getItems()) {
+                        if (item.getActivity().getId().equals(activity.getId())) {
+                            itemForm.setPart(part.getPosition() + 1);
+                            itemForm.setWeight(item.getWeight());
+                            itemForm.setMinimum(item.getMinimum());
+                        }
+                    }
+                }
+            }
+            form.getItems().add(itemForm);
+        }
+        return form;
+    }
+
+    @Transactional
+    public boolean saveCriteria(AcademicYear academicYear, ExamCall examCall, CriteriaForm form,
+            boolean valid, User user) {
+        // Se bloquea el curso para que no se crucen con otros cambios de notas o criterios
+        academicYearsRepository.findByIdForUpdate(academicYear.getId());
+        EvaluationCriteria criteria = getCriteria(academicYear, examCall);
+        if (criteria != null) {
+            entityManager.refresh(criteria);
+            if (form.getVersion() == null || !form.getVersion().equals(criteria.getVersion())) {
+                return false;
+            }
+        } else if (form.getVersion() != null) {
+            return false;
+        }
+        if (criteria == null) {
+            criteria = new EvaluationCriteria(academicYear, examCall);
+            criteria.setCriteriaVersion(0);
+        }
+        criteria.getParts().clear();
+        int position = 0;
+        for (PartForm partForm : form.getParts()) {
+            String name = partForm.getName() == null ? "" : partForm.getName().trim();
+            if (!name.isEmpty()) {
+                EvaluationPart part = new EvaluationPart(criteria, position, name,
+                        partForm.getWeight(), partForm.getMinimum());
+                if (examCall == ExamCall.EXTRAORDINARY) {
+                    part.setKeepFromOrdinary(partForm.isKeepFromOrdinary());
+                    part.setKeepThreshold(partForm.getKeepThreshold());
+                } else {
+                    part.setKeepFromOrdinary(false);
+                    part.setKeepThreshold(null);
+                }
+                for (ItemForm itemForm : form.getItems()) {
+                    if (itemForm.getPart() != null && itemForm.getPart() == position + 1) {
+                        Activity activity = activitiesService
+                                .getActivity(itemForm.getActivityId());
+                        if (activity != null) {
+                            part.getItems().add(new CriteriaItem(part, activity,
+                                    itemForm.getWeight(), itemForm.getMinimum()));
+                        }
+                    }
+                }
+                criteria.getParts().add(part);
+            }
+            position++;
+        }
+        criteria.setFailedCap(form.getFailedCap());
+        criteria.setPresentedThreshold(form.getPresentedThreshold());
+        criteria.setValid(valid);
+        criteria.setCriteriaVersion(criteria.getCriteriaVersion() + 1);
+        criteria.setUpdatedAt(LocalDateTime.now());
+        criteria.setUpdatedBy(user);
+        evaluationCriteriaRepository.save(criteria);
+        return true;
+    }
+
+}

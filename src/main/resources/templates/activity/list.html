@@ -6,7 +6,11 @@
     <div class="container" id="main-container">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="mb-0">Actividades de evaluación</h2>
-            <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
+            <div>
+                <a class="btn btn-outline-primary mr-2"
+                    th:href="@{/criteria/edit}">Criterios de evaluación</a>
+                <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
+            </div>
         </div>
         <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
             Código y denominación</p>

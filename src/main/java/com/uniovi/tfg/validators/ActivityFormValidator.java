@@ -9,6 +9,7 @@ import org.springframework.validation.Validator;
 
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.services.ActivitiesService;
+import com.uniovi.tfg.services.EvaluationCriteriaService;
 import com.uniovi.tfg.services.GradesService;
 
 @Component
@@ -19,11 +20,14 @@ public class ActivityFormValidator implements Validator {
 
     private final ActivitiesService activitiesService;
     private final GradesService gradesService;
+    private final EvaluationCriteriaService evaluationCriteriaService;
 
     public ActivityFormValidator(ActivitiesService activitiesService,
-            GradesService gradesService) {
+            GradesService gradesService,
+            EvaluationCriteriaService evaluationCriteriaService) {
         this.activitiesService = activitiesService;
         this.gradesService = gradesService;
+        this.evaluationCriteriaService = evaluationCriteriaService;
     }
 
     @Override
@@ -68,6 +72,12 @@ public class ActivityFormValidator implements Validator {
         }
         if (activity.getId() != null) {
             Activity stored = activitiesService.getActivity(activity.getId());
+            if (stored != null && activity.getExamCall() != null
+                    && stored.getExamCall() != null
+                    && activity.getExamCall() != stored.getExamCall()
+                    && evaluationCriteriaService.countUses(stored) > 0) {
+                errors.rejectValue("examCall", "Error.activity.examCall.criteria");
+            }
             if (stored != null && gradesService.countGrades(stored) > 0) {
                 BigDecimal highest = gradesService.getHighestScore(stored);
                 if (!errors.hasFieldErrors("maxScore") && highest != null

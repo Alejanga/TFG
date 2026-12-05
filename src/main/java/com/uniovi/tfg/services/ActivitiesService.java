@@ -12,6 +12,7 @@ import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
+import com.uniovi.tfg.repositories.CriteriaItemsRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
@@ -26,19 +27,22 @@ public class ActivitiesService {
     private final ExamReassignmentsRepository examReassignmentsRepository;
     private final GradesRepository gradesRepository;
     private final AcademicYearsRepository academicYearsRepository;
+    private final CriteriaItemsRepository criteriaItemsRepository;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
             ExamStatementsRepository examStatementsRepository,
             ScannedExamsRepository scannedExamsRepository,
             ExamReassignmentsRepository examReassignmentsRepository,
             GradesRepository gradesRepository,
-            AcademicYearsRepository academicYearsRepository) {
+            AcademicYearsRepository academicYearsRepository,
+            CriteriaItemsRepository criteriaItemsRepository) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
         this.examReassignmentsRepository = examReassignmentsRepository;
         this.gradesRepository = gradesRepository;
         this.academicYearsRepository = academicYearsRepository;
+        this.criteriaItemsRepository = criteriaItemsRepository;
     }
 
     public Activity getActivity(Long id) {
@@ -120,6 +124,9 @@ public class ActivitiesService {
         if (grades > 0) {
             return "No se puede eliminar la actividad porque tiene " + grades
                     + " notas guardadas.";
+        }
+        if (criteriaItemsRepository.countByActivity(activity) > 0) {
+            return "No se puede eliminar la actividad porque se usa en los criterios de evaluación.";
         }
         long statements = examStatementsRepository.countByActivity(activity);
         if (statements > 0) {
