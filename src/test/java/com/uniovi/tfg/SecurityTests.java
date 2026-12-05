@@ -210,6 +210,39 @@ class SecurityTests {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void evaluationPagesWithoutActiveCourseRedirectToSubjectList() throws Exception {
+        for (String url : new String[] { "/grade/list", "/grade/edit", "/criteria/edit",
+                "/result/list", "/result/details/1" }) {
+            mockMvc.perform(get(url).with(user("admin")
+                    .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                    .andExpect(redirectedUrl("/subject/list"));
+        }
+    }
+
+    @Test
+    void evaluationPostsWithInvalidCsrfAreForbidden() throws Exception {
+        for (String url : new String[] { "/grade/edit", "/criteria/edit", "/result/calculate" }) {
+            mockMvc.perform(post(url).with(csrf().useInvalidToken()).with(user("admin")
+                    .authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    @Transactional
+    void resultThatDoesNotExistIsNotFound() throws Exception {
+        AcademicYear course = createCourse();
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc.perform(get("/course/select/" + course.getId()).session(session)
+                .with(user("admin").authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(redirectedUrl("/course/home"));
+        mockMvc.perform(get("/result/details/999999").session(session)
+                .with(user("admin").authorities(new SimpleGrantedAuthority(RolesService.ADMIN))))
+                .andExpect(status().isNotFound());
+    }
+
     private User createProfessor(String username) {
         User professor = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
         professor.setPassword("ClaveProfesorPrueba2026");
