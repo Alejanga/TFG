@@ -118,7 +118,27 @@
         </div>
         <div class="mb-3">
             <h3>Calificaciones</h3>
-            <p>Todavía no hay calificaciones de este alumno.</p>
+            <div th:if="${!gradesList.isEmpty()}">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th scope="col">Convocatoria</th>
+                            <th scope="col">Actividad</th>
+                            <th scope="col">Nota</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="g : ${gradesList}">
+                            <td th:text="${g.activity.examCall.name}"></td>
+                            <td th:text="${g.activity.name}"></td>
+                            <td th:text="${g.scoreText}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <a class="btn btn-outline-primary"
+                    th:href="@{/grade/student/{id}(id=${enrollment.id})}">Ver notas</a>
+            </div>
+            <p th:if="${gradesList.isEmpty()}">Todavía no hay calificaciones de este alumno.</p>
         </div>
         <div class="mb-3">
             <a class="btn btn-outline-danger"

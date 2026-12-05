@@ -21,9 +21,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
+import com.uniovi.tfg.entities.GroupType;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
@@ -45,6 +47,9 @@ class GradesServiceTests {
 
     @Autowired
     private EnrollmentsService enrollmentsService;
+
+    @Autowired
+    private ClassGroupsService classGroupsService;
 
     @Autowired
     private AcademicYearsService academicYearsService;
@@ -208,6 +213,47 @@ class GradesServiceTests {
 
         assertNotNull(enrollmentsService.getDeleteError(first));
         assertFalse(enrollmentsService.deleteEnrollment(first));
+    }
+
+    @Test
+    void getGradesTableReturnsOnlyTheRequestedCall() {
+        saveGrades("7,5", "NP");
+        Activity extraordinary = activitiesService.addActivity(new Activity(course,
+                "Examen extraordinario", ExamCall.EXTRAORDINARY, new BigDecimal("10")), course);
+        Map<Long, String> values = new HashMap<>();
+        values.put(first.getId(), "9");
+        assertTrue(gradesService.saveGrades(extraordinary, students, values,
+                new HashMap<Long, Long>(), professor).isEmpty());
+        entityManager.flush();
+
+        Map<Long, Map<Long, Grade>> ordinaryTable = gradesService.getGradesTable(course,
+                ExamCall.ORDINARY);
+        assertEquals("7,5",
+                ordinaryTable.get(first.getId()).get(activity.getId()).getScoreText());
+        assertNull(ordinaryTable.get(first.getId()).get(extraordinary.getId()));
+
+        Map<Long, Map<Long, Grade>> extraordinaryTable = gradesService.getGradesTable(course,
+                ExamCall.EXTRAORDINARY);
+        assertNull(extraordinaryTable.get(first.getId()).get(activity.getId()));
+        assertEquals("9",
+                extraordinaryTable.get(first.getId()).get(extraordinary.getId()).getScoreText());
+    }
+
+    @Test
+    void searchStudentsFiltersByGroupAndFindsAccents() {
+        ClassGroup group = classGroupsService.addGroup(new ClassGroup(course, "PL-01",
+                "Prácticas 1", GroupType.PRACTICE));
+        first.getGroups().add(group);
+        enrollmentsRepository.save(first);
+        entityManager.flush();
+
+        List<Enrollment> ofGroup = gradesService.searchStudents(course, group, null);
+        assertEquals(1, ofGroup.size());
+        assertEquals(first.getId(), ofGroup.get(0).getId());
+
+        List<Enrollment> found = gradesService.searchStudents(course, null, "garcia");
+        assertEquals(1, found.size());
+        assertEquals(first.getId(), found.get(0).getId());
     }
 
     private void saveGrades(String firstText, String secondText) {

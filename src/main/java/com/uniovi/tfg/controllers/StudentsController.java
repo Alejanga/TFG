@@ -25,6 +25,7 @@ import com.uniovi.tfg.services.AttendanceRecordsService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.EnrollmentsService;
+import com.uniovi.tfg.services.GradesService;
 import com.uniovi.tfg.services.ScannedExamsService;
 
 import jakarta.servlet.http.HttpSession;
@@ -37,17 +38,19 @@ public class StudentsController {
     private final CourseAccessService courseAccessService;
     private final AttendanceRecordsService attendanceRecordsService;
     private final ScannedExamsService scannedExamsService;
+    private final GradesService gradesService;
 
     public StudentsController(EnrollmentsService enrollmentsService,
             ClassGroupsService classGroupsService,
             CourseAccessService courseAccessService,
             AttendanceRecordsService attendanceRecordsService,
-            ScannedExamsService scannedExamsService) {
+            ScannedExamsService scannedExamsService, GradesService gradesService) {
         this.enrollmentsService = enrollmentsService;
         this.classGroupsService = classGroupsService;
         this.courseAccessService = courseAccessService;
         this.attendanceRecordsService = attendanceRecordsService;
         this.scannedExamsService = scannedExamsService;
+        this.gradesService = gradesService;
     }
 
     @GetMapping("/student/list")
@@ -110,6 +113,7 @@ public class StudentsController {
         model.addAttribute("enrollment", enrollment);
         model.addAttribute("attendanceList", attendanceList);
         model.addAttribute("scansList", scannedExamsService.getScannedExams(enrollment));
+        model.addAttribute("gradesList", gradesService.getGradesOfEnrollment(enrollment));
         model.addAttribute("presentCount",
                 attendanceRecordsService.count(attendanceList, AttendanceStatus.PRESENT));
         model.addAttribute("absentCount",

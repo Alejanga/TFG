@@ -52,6 +52,12 @@ class SearchTextTests {
     }
 
     @Test
+    void normalizeLowercasesTrimsAndRemovesAccents() {
+        assertEquals("garcia", SearchText.normalize("  García  "));
+        assertEquals("", SearchText.normalize(null));
+    }
+
+    @Test
     void searchUsersFindsLastNamesWithAccents() {
         User user = new User("profesor.tildes", "Marta", "García Núñez",
                 "profesor.tildes@uniovi.es");

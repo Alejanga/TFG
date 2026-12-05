@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,12 +21,14 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.forms.GradesForm;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
+import com.uniovi.tfg.services.EnrollmentsService;
 import com.uniovi.tfg.services.GradesService;
 
 import jakarta.servlet.http.HttpSession;
@@ -36,14 +39,87 @@ public class GradesController {
     private final GradesService gradesService;
     private final ActivitiesService activitiesService;
     private final ClassGroupsService classGroupsService;
+    private final EnrollmentsService enrollmentsService;
     private final CourseAccessService courseAccessService;
 
     public GradesController(GradesService gradesService, ActivitiesService activitiesService,
-            ClassGroupsService classGroupsService, CourseAccessService courseAccessService) {
+            ClassGroupsService classGroupsService, EnrollmentsService enrollmentsService,
+            CourseAccessService courseAccessService) {
         this.gradesService = gradesService;
         this.activitiesService = activitiesService;
         this.classGroupsService = classGroupsService;
+        this.enrollmentsService = enrollmentsService;
         this.courseAccessService = courseAccessService;
+    }
+
+    @GetMapping("/grade/list")
+    public String list(@RequestParam(required = false) String examCall,
+            @RequestParam(required = false) Long groupId,
+            @RequestParam(required = false) String searchText, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        ExamCall call = parseExamCall(examCall);
+        ClassGroup group = getGroupOfCourse(groupId, academicYear);
+        model.addAttribute("academicYear", academicYear);
+        model.addAttribute("callsList", ExamCall.values());
+        model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
+        model.addAttribute("examCall", call.name());
+        model.addAttribute("examCallName", call.getName());
+        model.addAttribute("groupId", groupId);
+        model.addAttribute("searchText", searchText);
+        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear, call));
+        model.addAttribute("studentsList",
+                gradesService.searchStudents(academicYear, group, searchText));
+        model.addAttribute("gradesTable", gradesService.getGradesTable(academicYear, call));
+        return "grade/list";
+    }
+
+    @GetMapping("/grade/student/{id}")
+    public String student(@PathVariable Long id,
+            @RequestParam(required = false) String examCall,
+            @RequestParam(required = false) Long groupId,
+            @RequestParam(required = false) String searchText, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        Enrollment enrollment = enrollmentsService.getEnrollment(id);
+        if (enrollment == null
+                || !enrollment.getAcademicYear().getId().equals(academicYear.getId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        ExamCall call = parseExamCall(examCall);
+        model.addAttribute("enrollment", enrollment);
+        model.addAttribute("ordinaryList",
+                activitiesService.getActivities(academicYear, ExamCall.ORDINARY));
+        model.addAttribute("extraordinaryList",
+                activitiesService.getActivities(academicYear, ExamCall.EXTRAORDINARY));
+        model.addAttribute("gradesMap", gradesService.getGradesByActivity(enrollment));
+        model.addAttribute("examCall", call.name());
+        model.addAttribute("groupId", groupId);
+        model.addAttribute("searchText", searchText);
+        return "grade/student";
+    }
+
+    private ExamCall parseExamCall(String examCall) {
+        if (examCall == null || examCall.isBlank()) {
+            return ExamCall.ORDINARY;
+        }
+        try {
+            return ExamCall.valueOf(examCall);
+        } catch (IllegalArgumentException e) {
+            return ExamCall.ORDINARY;
+        }
     }
 
     @GetMapping("/grade/edit")

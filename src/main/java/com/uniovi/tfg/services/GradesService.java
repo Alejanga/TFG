@@ -12,15 +12,19 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
+import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.util.GradeValue;
+import com.uniovi.tfg.util.SearchText;
 
 import jakarta.persistence.EntityManager;
 
@@ -47,6 +51,51 @@ public class GradesService {
             grades.put(grade.getEnrollment().getId(), grade);
         }
         return grades;
+    }
+
+    public Map<Long, Map<Long, Grade>> getGradesTable(AcademicYear academicYear,
+            ExamCall examCall) {
+        Map<Long, Map<Long, Grade>> table = new HashMap<>();
+        for (Grade grade : gradesRepository.findByAcademicYearAndExamCall(academicYear,
+                examCall)) {
+            table.computeIfAbsent(grade.getEnrollment().getId(), id -> new HashMap<>())
+                    .put(grade.getActivity().getId(), grade);
+        }
+        return table;
+    }
+
+    public List<Grade> getGradesOfEnrollment(Enrollment enrollment) {
+        return gradesRepository.findByEnrollmentOrdered(enrollment);
+    }
+
+    public Map<Long, Grade> getGradesByActivity(Enrollment enrollment) {
+        Map<Long, Grade> grades = new HashMap<>();
+        for (Grade grade : gradesRepository.findByEnrollmentOrdered(enrollment)) {
+            grades.put(grade.getActivity().getId(), grade);
+        }
+        return grades;
+    }
+
+    public List<Enrollment> searchStudents(AcademicYear academicYear, ClassGroup group,
+            String searchText) {
+        String text = SearchText.normalize(searchText);
+        List<Enrollment> enrollments = new ArrayList<>();
+        for (Enrollment enrollment : enrollmentsRepository.findByAcademicYear(academicYear)) {
+            if (group != null && !enrollment.getGroups().contains(group)) {
+                continue;
+            }
+            Student student = enrollment.getStudent();
+            if (!text.isEmpty() && !SearchText.normalize(student.getUo()).contains(text)
+                    && !SearchText.normalize(student.getName()).contains(text)
+                    && !SearchText.normalize(student.getLastName()).contains(text)) {
+                continue;
+            }
+            enrollments.add(enrollment);
+        }
+        enrollments.sort(Comparator
+                .comparing((Enrollment enrollment) -> enrollment.getStudent().getLastName())
+                .thenComparing(enrollment -> enrollment.getStudent().getName()));
+        return enrollments;
     }
 
     public BigDecimal getHighestScore(Activity activity) {
