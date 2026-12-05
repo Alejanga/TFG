@@ -16,6 +16,15 @@
                     th:errors="*{name}"></span>
             </div>
             <div class="form-group">
+                <label for="type">Tipo</label>
+                <select class="form-control" id="type" th:field="*{type}">
+                    <option value="">Elige el tipo</option>
+                    <option th:each="t : ${typesList}" th:value="${t}" th:text="${t.name}">Tipo</option>
+                </select>
+                <span class="text-danger" th:if="${#fields.hasErrors('type')}"
+                    th:errors="*{type}"></span>
+            </div>
+            <div class="form-group">
                 <label for="examCall">Convocatoria</label>
                 <select class="form-control" id="examCall" th:field="*{examCall}">
                     <option value="">Elige la convocatoria</option>

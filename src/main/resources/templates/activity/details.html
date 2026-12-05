@@ -6,7 +6,8 @@
     <div class="container" id="main-container">
         <h2 th:text="${activity.name}">Nombre</h2>
         <p>
-            <span th:text="${'Convocatoria ' + activity.examCall.name}">Convocatoria</span>
+            <span th:text="${activity.type.name}">Tipo</span>
+            <span th:text="${' - Convocatoria ' + activity.examCall.name}">Convocatoria</span>
             <span th:text="${' - Curso ' + activity.academicYear.name}"> - Curso</span>
         </p>
         <p th:text="${'Nota de 0 a ' + activity.maxScoreText}">Nota</p>
@@ -15,6 +16,10 @@
             th:text="${message}"></div>
         <div class="alert alert-danger" role="alert" th:if="${error}"
             th:text="${error}"></div>
+        <div class="mb-3">
+            <a class="btn btn-primary"
+                th:href="@{/grade/edit(activityId=${activity.id})}">Registrar notas</a>
+        </div>
         <h3>Enunciados</h3>
         <table class="table table-hover" th:if="${!statementsList.isEmpty()}">
             <thead>

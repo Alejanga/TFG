@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,11 +16,19 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.Grade;
+import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.GradesRepository;
+import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.services.AcademicYearsService;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.SubjectsService;
+import com.uniovi.tfg.services.UsersService;
 
 @SpringBootTest
 @Transactional
@@ -36,6 +45,18 @@ class ActivityFormValidatorTests {
 
     @Autowired
     private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private UsersService usersService;
+
+    @Autowired
+    private StudentsRepository studentsRepository;
+
+    @Autowired
+    private EnrollmentsRepository enrollmentsRepository;
+
+    @Autowired
+    private GradesRepository gradesRepository;
 
     private AcademicYear course;
 
@@ -121,6 +142,75 @@ class ActivityFormValidatorTests {
                 new Activity(course, "Examen final", ExamCall.ORDINARY, new BigDecimal("7.5")));
 
         assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void maxScoreBelowHighestGradeIsRejected() {
+        Activity activity = saveActivity();
+        saveGrade(activity, new BigDecimal("8"));
+
+        BeanPropertyBindingResult result = validate(editForm(activity, ExamCall.ORDINARY,
+                new BigDecimal("7")));
+
+        assertTrue(result.hasFieldErrors("maxScore"));
+    }
+
+    @Test
+    void maxScoreEqualToHighestGradeIsAccepted() {
+        Activity activity = saveActivity();
+        saveGrade(activity, new BigDecimal("8"));
+
+        BeanPropertyBindingResult result = validate(editForm(activity, ExamCall.ORDINARY,
+                new BigDecimal("8")));
+
+        assertFalse(result.hasErrors());
+    }
+
+    @Test
+    void changingExamCallWithGradesIsRejected() {
+        Activity activity = saveActivity();
+        saveGrade(activity, new BigDecimal("8"));
+
+        BeanPropertyBindingResult result = validate(editForm(activity,
+                ExamCall.EXTRAORDINARY, new BigDecimal("10")));
+
+        assertTrue(result.hasFieldErrors("examCall"));
+    }
+
+    @Test
+    void nullTypeIsRejected() {
+        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setType(null);
+
+        assertTrue(validate(activity).hasFieldErrors("type"));
+    }
+
+    private Activity saveActivity() {
+        return activitiesService.addActivity(new Activity(course, "Examen final",
+                ExamCall.ORDINARY, new BigDecimal("10")), course);
+    }
+
+    private Activity editForm(Activity activity, ExamCall examCall, BigDecimal maxScore) {
+        Activity form = new Activity(activity.getAcademicYear(), activity.getName(), examCall,
+                maxScore);
+        form.setId(activity.getId());
+        form.setVersion(activity.getVersion());
+        form.setType(activity.getType());
+        form.setDescription(activity.getDescription());
+        return form;
+    }
+
+    private void saveGrade(Activity activity, BigDecimal score) {
+        User professor = new User("profesor.validacion", "Profesor", "De Validación",
+                "profesor.validacion@uniovi.es");
+        professor.setPassword("ClaveValidacion2026");
+        professor = usersService.createProfessor(professor);
+        Student student = studentsRepository.save(new Student("UO280031", "DNI8031", "Ana",
+                "López Suárez", "uo280031@uniovi.es"));
+        Enrollment enrollment = enrollmentsRepository.save(new Enrollment(student, course));
+        gradesRepository.save(new Grade(enrollment, activity, score, false,
+                LocalDateTime.now(), professor));
     }
 
     private void save(String name, ExamCall examCall) {

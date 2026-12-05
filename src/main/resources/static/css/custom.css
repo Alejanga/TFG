@@ -39,3 +39,7 @@ footer {
 #main-container {
     margin-top: 20px;
 }
+
+.grade-input {
+    width: 6rem;
+}

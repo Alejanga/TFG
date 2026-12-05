@@ -186,7 +186,7 @@ class UsersServiceTests {
         User admin = usersService.getUserByUsername("admin");
 
         assertEquals(
-                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.",
+                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas, documentos subidos o notas guardadas. Puedes desactivarla para que no pueda entrar.",
                 usersService.getDeleteError(professor, admin));
         assertFalse(usersService.deleteUser(professor, admin));
         assertNotNull(usersService.getUser(professor.getId()));
@@ -206,7 +206,7 @@ class UsersServiceTests {
         User admin = usersService.getUserByUsername("admin");
 
         assertEquals(
-                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas o documentos subidos. Puedes desactivarla para que no pueda entrar.",
+                "No se puede eliminar la cuenta porque tiene cursos asignados, importaciones registradas, documentos subidos o notas guardadas. Puedes desactivarla para que no pueda entrar.",
                 usersService.getDeleteError(professor, admin));
         assertFalse(usersService.deleteUser(professor, admin));
         assertNotNull(usersService.getUser(professor.getId()));

@@ -37,6 +37,11 @@ public class Activity {
     @Column(name = "exam_call", nullable = false)
     private ExamCall examCall;
 
+    // Las actividades que ya existían quedan como otra actividad.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "activity_type", columnDefinition = "varchar(10) default 'OTHER' not null")
+    private ActivityType type = ActivityType.OTHER;
+
     @Column(nullable = false, precision = 6, scale = 2)
     private BigDecimal maxScore;
 
@@ -92,6 +97,14 @@ public class Activity {
 
     public void setExamCall(ExamCall examCall) {
         this.examCall = examCall;
+    }
+
+    public ActivityType getType() {
+        return type;
+    }
+
+    public void setType(ActivityType type) {
+        this.type = type;
     }
 
     public BigDecimal getMaxScore() {

@@ -1,5 +1,6 @@
 package com.uniovi.tfg.services;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,9 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
+import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 
 @Service
@@ -21,15 +24,21 @@ public class ActivitiesService {
     private final ExamStatementsRepository examStatementsRepository;
     private final ScannedExamsRepository scannedExamsRepository;
     private final ExamReassignmentsRepository examReassignmentsRepository;
+    private final GradesRepository gradesRepository;
+    private final AcademicYearsRepository academicYearsRepository;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
             ExamStatementsRepository examStatementsRepository,
             ScannedExamsRepository scannedExamsRepository,
-            ExamReassignmentsRepository examReassignmentsRepository) {
+            ExamReassignmentsRepository examReassignmentsRepository,
+            GradesRepository gradesRepository,
+            AcademicYearsRepository academicYearsRepository) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
         this.examReassignmentsRepository = examReassignmentsRepository;
+        this.gradesRepository = gradesRepository;
+        this.academicYearsRepository = academicYearsRepository;
     }
 
     public Activity getActivity(Long id) {
@@ -79,6 +88,17 @@ public class ActivitiesService {
                 || !form.getVersion().equals(stored.getVersion())) {
             return false;
         }
+        academicYearsRepository.findByIdForUpdate(stored.getAcademicYear().getId());
+        if (gradesRepository.countByActivity(stored) > 0) {
+            BigDecimal highest = gradesRepository.findHighestScore(stored);
+            if (highest != null && form.getMaxScore() != null
+                    && highest.compareTo(form.getMaxScore()) > 0) {
+                return false;
+            }
+            if (form.getExamCall() != stored.getExamCall()) {
+                return false;
+            }
+        }
         if (form.getName() != null) {
             stored.setName(form.getName().trim());
         }
@@ -89,12 +109,18 @@ public class ActivitiesService {
             stored.setDescription(description.isEmpty() ? null : description);
         }
         stored.setExamCall(form.getExamCall());
+        stored.setType(form.getType());
         stored.setMaxScore(form.getMaxScore());
         activitiesRepository.save(stored);
         return true;
     }
 
     public String getDeleteError(Activity activity) {
+        long grades = gradesRepository.countByActivity(activity);
+        if (grades > 0) {
+            return "No se puede eliminar la actividad porque tiene " + grades
+                    + " notas guardadas.";
+        }
         long statements = examStatementsRepository.countByActivity(activity);
         if (statements > 0) {
             return "No se puede eliminar la actividad porque tiene " + statements
@@ -108,7 +134,6 @@ public class ActivitiesService {
         if (examReassignmentsRepository.countByActivity(activity) > 0) {
             return "No se puede eliminar la actividad porque aparece en el historial de correcciones de exámenes.";
         }
-        // Más adelante también las notas.
         return null;
     }
 

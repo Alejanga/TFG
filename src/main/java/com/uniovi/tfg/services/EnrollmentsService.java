@@ -17,6 +17,7 @@ import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.repositories.AttendanceRecordsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
+import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.util.SearchText;
@@ -29,17 +30,20 @@ public class EnrollmentsService {
     private final AttendanceRecordsRepository attendanceRecordsRepository;
     private final ScannedExamsRepository scannedExamsRepository;
     private final ExamReassignmentsRepository examReassignmentsRepository;
+    private final GradesRepository gradesRepository;
 
     public EnrollmentsService(EnrollmentsRepository enrollmentsRepository,
             StudentsRepository studentsRepository,
             AttendanceRecordsRepository attendanceRecordsRepository,
             ScannedExamsRepository scannedExamsRepository,
-            ExamReassignmentsRepository examReassignmentsRepository) {
+            ExamReassignmentsRepository examReassignmentsRepository,
+            GradesRepository gradesRepository) {
         this.enrollmentsRepository = enrollmentsRepository;
         this.studentsRepository = studentsRepository;
         this.attendanceRecordsRepository = attendanceRecordsRepository;
         this.scannedExamsRepository = scannedExamsRepository;
         this.examReassignmentsRepository = examReassignmentsRepository;
+        this.gradesRepository = gradesRepository;
     }
 
     public Enrollment getEnrollment(Long id) {
@@ -75,6 +79,9 @@ public class EnrollmentsService {
     }
 
     public String getDeleteError(Enrollment enrollment) {
+        if (gradesRepository.countByEnrollment(enrollment) > 0) {
+            return "No se puede quitar al alumno porque tiene notas en este curso.";
+        }
         if (attendanceRecordsRepository.countByEnrollment(enrollment) > 0) {
             return "No se puede quitar al alumno porque tiene asistencia registrada en este curso.";
         }

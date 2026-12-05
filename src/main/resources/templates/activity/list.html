@@ -22,6 +22,7 @@
             <thead>
                 <tr>
                     <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
                     <th scope="col">Nota máxima</th>
                     <th scope="col">Descripción</th>
                     <th scope="col"></th>
@@ -30,6 +31,7 @@
             <tbody>
                 <tr th:each="a : ${ordinaryList}">
                     <td th:text="${a.name}"></td>
+                    <td th:text="${a.type.name}"></td>
                     <td th:text="${a.maxScoreText}"></td>
                     <td th:text="${a.description != null ? a.description : '-'}"></td>
                     <td>
@@ -45,6 +47,7 @@
             <thead>
                 <tr>
                     <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
                     <th scope="col">Nota máxima</th>
                     <th scope="col">Descripción</th>
                     <th scope="col"></th>
@@ -53,6 +56,7 @@
             <tbody>
                 <tr th:each="a : ${extraordinaryList}">
                     <td th:text="${a.name}"></td>
+                    <td th:text="${a.type.name}"></td>
                     <td th:text="${a.maxScoreText}"></td>
                     <td th:text="${a.description != null ? a.description : '-'}"></td>
                     <td>

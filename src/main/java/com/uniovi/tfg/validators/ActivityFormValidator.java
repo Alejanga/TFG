@@ -9,6 +9,7 @@ import org.springframework.validation.Validator;
 
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.services.ActivitiesService;
+import com.uniovi.tfg.services.GradesService;
 
 @Component
 public class ActivityFormValidator implements Validator {
@@ -17,9 +18,12 @@ public class ActivityFormValidator implements Validator {
     private static final BigDecimal MAX_SCORE = new BigDecimal("1000");
 
     private final ActivitiesService activitiesService;
+    private final GradesService gradesService;
 
-    public ActivityFormValidator(ActivitiesService activitiesService) {
+    public ActivityFormValidator(ActivitiesService activitiesService,
+            GradesService gradesService) {
         this.activitiesService = activitiesService;
+        this.gradesService = gradesService;
     }
 
     @Override
@@ -49,6 +53,9 @@ public class ActivityFormValidator implements Validator {
         if (activity.getExamCall() == null) {
             errors.rejectValue("examCall", "Error.activity.examCall.empty");
         }
+        if (activity.getType() == null) {
+            errors.rejectValue("type", "Error.activity.type.empty");
+        }
         if (activity.getMaxScore() == null) {
             if (!errors.hasFieldErrors("maxScore")) {
                 errors.rejectValue("maxScore", "Error.empty");
@@ -58,6 +65,23 @@ public class ActivityFormValidator implements Validator {
             errors.rejectValue("maxScore", "Error.activity.maxScore.range");
         } else if (activity.getMaxScore().stripTrailingZeros().scale() > 2) {
             errors.rejectValue("maxScore", "Error.activity.maxScore.decimals");
+        }
+        if (activity.getId() != null) {
+            Activity stored = activitiesService.getActivity(activity.getId());
+            if (stored != null && gradesService.countGrades(stored) > 0) {
+                BigDecimal highest = gradesService.getHighestScore(stored);
+                if (!errors.hasFieldErrors("maxScore") && highest != null
+                        && activity.getMaxScore() != null
+                        && highest.compareTo(activity.getMaxScore()) > 0) {
+                    errors.rejectValue("maxScore", "Error.activity.maxScore.grades",
+                            new Object[] { highest.stripTrailingZeros().toPlainString()
+                                    .replace(".", ",") },
+                            null);
+                }
+                if (activity.getExamCall() != stored.getExamCall()) {
+                    errors.rejectValue("examCall", "Error.activity.examCall.grades");
+                }
+            }
         }
         if (activity.getDescription() != null
                 && activity.getDescription().trim().length() > 2000) {

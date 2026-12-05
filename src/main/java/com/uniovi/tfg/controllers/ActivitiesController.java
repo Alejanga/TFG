@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.ActivitiesService;
@@ -79,6 +80,7 @@ public class ActivitiesController {
         model.addAttribute("activity", new Activity(academicYear, null, ExamCall.ORDINARY,
                 new BigDecimal("10")));
         model.addAttribute("callsList", ExamCall.values());
+        model.addAttribute("typesList", ActivityType.values());
         return "activity/add";
     }
 
@@ -98,6 +100,7 @@ public class ActivitiesController {
         if (result.hasErrors()) {
             model.addAttribute("academicYear", academicYear);
             model.addAttribute("callsList", ExamCall.values());
+            model.addAttribute("typesList", ActivityType.values());
             return "activity/add";
         }
         Activity saved = activitiesService.addActivity(activity, academicYear);
@@ -143,6 +146,7 @@ public class ActivitiesController {
         }
         model.addAttribute("activity", activity);
         model.addAttribute("callsList", ExamCall.values());
+        model.addAttribute("typesList", ActivityType.values());
         return "activity/edit";
     }
 
@@ -167,6 +171,7 @@ public class ActivitiesController {
         activityFormValidator.validate(activity, result);
         if (result.hasErrors()) {
             model.addAttribute("callsList", ExamCall.values());
+            model.addAttribute("typesList", ActivityType.values());
             return "activity/edit";
         }
         if (!activitiesService.updateActivity(id, activity)) {
