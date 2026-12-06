@@ -95,6 +95,40 @@ class CourseAccessServiceTests {
     }
 
     @Test
+    void professorAssignedToAnotherCourseCanViewMaterials() {
+        teacherAssignmentsService.assignProfessor(professor, course2026);
+
+        assertTrue(courseAccessService.canViewMaterials(professor, course2025));
+    }
+
+    @Test
+    void professorOfAnotherSubjectCannotViewMaterials() {
+        Subject otherSubject = subjectsService
+                .addSubject(new Subject("PRUEBA-02", "Otra asignatura", null));
+        AcademicYear otherCourse = academicYearsService.addAcademicYear(
+                new AcademicYear(otherSubject, 2026, 2027, LocalDate.of(2026, 9, 7),
+                        LocalDate.of(2027, 7, 9)));
+        teacherAssignmentsService.assignProfessor(professor, otherCourse);
+
+        assertFalse(courseAccessService.canViewMaterials(professor, course2026));
+    }
+
+    @Test
+    void deactivatedProfessorCannotViewMaterials() {
+        teacherAssignmentsService.assignProfessor(professor, course2026);
+        usersService.setActive(professor, false);
+
+        assertFalse(courseAccessService.canViewMaterials(professor, course2025));
+    }
+
+    @Test
+    void adminCanViewMaterialsOfAnyCourse() {
+        User admin = usersService.getUserByUsername("admin");
+
+        assertTrue(courseAccessService.canViewMaterials(admin, course2025));
+    }
+
+    @Test
     void removedAssignmentNoLongerGivesAccess() {
         teacherAssignmentsService.assignProfessor(professor, course2026);
         TeacherAssignment assignment = teacherAssignmentsService

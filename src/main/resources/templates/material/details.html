@@ -9,6 +9,9 @@
             <span th:text="${material.type.name}">Tipo</span>
             <span th:text="${' - Curso ' + material.academicYear.name}"> - Curso</span>
         </p>
+        <div class="alert alert-info" role="alert" th:if="${readOnly}"
+            th:text="${'Este material es del curso ' + sourceCourse.name + '. Puedes verlo y descargarlo, pero no cambiarlo.'}">
+            Material de otro curso</div>
         <p
             th:text="${'Incorporado el ' + #temporals.format(material.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + material.createdBy.fullName}">
             Incorporado</p>
@@ -27,13 +30,16 @@
             <a class="btn btn-primary"
                 th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${material.lastVersion})}"
                 th:text="${'Descargar la última versión (v' + material.lastVersion + ')'}">Descargar</a>
-            <a class="btn btn-outline-primary"
+            <a class="btn btn-outline-primary" th:if="${!readOnly}"
                 th:href="@{/material/version/{id}(id=${material.id})}">Añadir versión</a>
-            <a class="btn btn-outline-primary"
+            <a class="btn btn-outline-primary" th:if="${!readOnly}"
                 th:href="@{/material/edit/{id}(id=${material.id})}">Editar</a>
-            <a class="btn btn-outline-danger"
+            <a class="btn btn-outline-danger" th:if="${!readOnly}"
                 th:href="@{/material/delete/{id}(id=${material.id})}">Eliminar</a>
-            <a class="btn btn-secondary" th:href="@{/material/list}">Volver al listado</a>
+            <a class="btn btn-secondary" th:if="${!readOnly}"
+                th:href="@{/material/list}">Volver al listado</a>
+            <a class="btn btn-secondary" th:if="${readOnly}"
+                th:href="@{/material/other(courseId=${sourceCourse.id})}">Volver a los materiales de ese curso</a>
         </div>
         <h3>Historial de versiones</h3>
         <table class="table table-hover">
@@ -63,6 +69,7 @@
                             th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${v.number})}"
                             th:text="${'Descargar v' + v.number}">Descargar</a>
                         <a class="btn btn-sm btn-outline-secondary"
+                            th:if="${!readOnly}"
                             th:href="@{/material/reuse/{id}/{number}(id=${material.id}, number=${v.number})}">Reutilizar</a>
                     </td>
                 </tr>

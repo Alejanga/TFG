@@ -1,5 +1,7 @@
 package com.uniovi.tfg.repositories;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
@@ -26,6 +28,8 @@ public interface MaterialsRepository extends CrudRepository<Material, Long> {
             MaterialType type, Pageable pageable);
 
     long countByAcademicYear(AcademicYear academicYear);
+
+    List<Material> findByAcademicYearOrderByTitle(AcademicYear academicYear);
 
     long countByCreatedBy(User createdBy);
 

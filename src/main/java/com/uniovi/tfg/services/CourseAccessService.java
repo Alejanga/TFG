@@ -51,6 +51,15 @@ public class CourseAccessService {
         return teacherAssignmentsRepository.existsByProfessorAndAcademicYear(user, academicYear);
     }
 
+    // Un profesor de la asignatura puede ver y descargar los materiales de todos sus cursos, pero solo cambia los de los cursos que tiene asignados
+    public boolean canViewMaterials(User user, AcademicYear academicYear) {
+        if (user == null || academicYear == null || !user.isActive()) {
+            return false;
+        }
+        return canAccessCourse(user, academicYear)
+                || canAccessSubject(user, academicYear.getSubject());
+    }
+
     public boolean canAccessSubject(User user, Subject subject) {
         if (user == null || subject == null || !user.isActive()) {
             return false;

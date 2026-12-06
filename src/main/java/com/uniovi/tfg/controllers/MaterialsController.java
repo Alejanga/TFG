@@ -84,6 +84,32 @@ public class MaterialsController {
         return "material/list";
     }
 
+    @GetMapping("/material/other")
+    public String other(@RequestParam(required = false) Long courseId, HttpSession session,
+            Principal principal, Model model, RedirectAttributes redirectAttributes) {
+        User user = courseAccessService.getCurrentUser(principal);
+        AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
+        if (academicYear == null) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Selecciona primero una asignatura y un curso.");
+            return "redirect:/subject/list";
+        }
+        List<AcademicYear> otherCourses = academicYearsService
+                .getOtherAcademicYears(academicYear);
+        AcademicYear sourceCourse = null;
+        if (courseId != null) {
+            sourceCourse = academicYearsService.getAcademicYear(courseId);
+            if (sourceCourse == null || !otherCourses.contains(sourceCourse)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+            model.addAttribute("materialsList", materialsService.getMaterials(sourceCourse));
+        }
+        model.addAttribute("academicYear", academicYear);
+        model.addAttribute("coursesList", otherCourses);
+        model.addAttribute("sourceCourse", sourceCourse);
+        return "material/other";
+    }
+
     @GetMapping("/material/add")
     public String add(HttpSession session, Principal principal, Model model,
             RedirectAttributes redirectAttributes) {
@@ -143,13 +169,26 @@ public class MaterialsController {
             return "redirect:/subject/list";
         }
         Material material = materialsService.getMaterial(id);
-        if (material == null
-                || !material.getAcademicYear().getId().equals(academicYear.getId())) {
+        if (material == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        boolean readOnly = false;
+        AcademicYear sourceCourse = null;
+        if (!material.getAcademicYear().getId().equals(academicYear.getId())) {
+            if (!material.getAcademicYear().getSubject().getId()
+                    .equals(academicYear.getSubject().getId())
+                    || !courseAccessService.canViewMaterials(user,
+                            material.getAcademicYear())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+            readOnly = true;
+            sourceCourse = material.getAcademicYear();
         }
         model.addAttribute("material", material);
         model.addAttribute("versionsList", materialsService.getVersions(material));
         model.addAttribute("unavailable", unavailable);
+        model.addAttribute("readOnly", readOnly);
+        model.addAttribute("sourceCourse", sourceCourse);
         return "material/details";
     }
 
@@ -159,7 +198,7 @@ public class MaterialsController {
         User user = courseAccessService.getCurrentUser(principal);
         Material material = materialsService.getMaterial(id);
         if (material == null
-                || !courseAccessService.canAccessCourse(user, material.getAcademicYear())) {
+                || !courseAccessService.canViewMaterials(user, material.getAcademicYear())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         MaterialVersion version = materialsService.getVersion(material, number);

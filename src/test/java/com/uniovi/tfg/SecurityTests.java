@@ -1,13 +1,17 @@
 package com.uniovi.tfg;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
@@ -15,14 +19,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Material;
+import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.services.AcademicYearsService;
+import com.uniovi.tfg.services.MaterialsService;
 import com.uniovi.tfg.services.RolesService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.services.TeacherAssignmentsService;
@@ -46,6 +54,9 @@ class SecurityTests {
 
     @Autowired
     private TeacherAssignmentsService teacherAssignmentsService;
+
+    @Autowired
+    private MaterialsService materialsService;
 
     // Se comprueban las reglas de acceso de las cuentas de usuario
 
@@ -243,6 +254,63 @@ class SecurityTests {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    @Transactional
+    void professorCanSeeAndDownloadMaterialsOfAnotherCourseOfTheSubject() throws Exception {
+        User professor = createProfessor("profesor.materiales.otro.curso");
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-06", "Materiales", null));
+        AcademicYear activeCourse = createCourse(subject, 2026);
+        AcademicYear otherCourse = createCourse(subject, 2025);
+        teacherAssignmentsService.assignProfessor(professor, activeCourse);
+        Material material = createMaterial(otherCourse, "Tema de otro curso");
+        MockHttpSession session = new MockHttpSession();
+        selectCourse(activeCourse, session, professor.getUsername());
+
+        mockMvc.perform(get("/material/details/" + material.getId()).session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        not(containsString("/material/edit/" + material.getId()))));
+
+        mockMvc.perform(get("/material/download/" + material.getId() + "/1").session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/material/edit/" + material.getId()).session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    void materialsOfAnotherSubjectAreNotFound() throws Exception {
+        User professor = createProfessor("profesor.materiales.otra.asignatura");
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-06", "Materiales", null));
+        AcademicYear activeCourse = createCourse(subject, 2026);
+        teacherAssignmentsService.assignProfessor(professor, activeCourse);
+        Subject otherSubject = subjectsService
+                .addSubject(new Subject("PRUEBA-07", "Otra asignatura", null));
+        AcademicYear otherCourse = createCourse(otherSubject, 2026);
+        Material material = createMaterial(otherCourse, "Tema ajeno");
+        MockHttpSession session = new MockHttpSession();
+        selectCourse(activeCourse, session, professor.getUsername());
+
+        mockMvc.perform(get("/material/details/" + material.getId()).session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/material/download/" + material.getId() + "/1").session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isNotFound());
+    }
+
     private User createProfessor(String username) {
         User professor = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
         professor.setPassword("ClaveProfesorPrueba2026");
@@ -251,8 +319,29 @@ class SecurityTests {
 
     private AcademicYear createCourse() {
         Subject subject = subjectsService.addSubject(new Subject("PRUEBA-05", "Seguridad", null));
-        return academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
-                LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
+        return createCourse(subject, 2026);
+    }
+
+    private AcademicYear createCourse(Subject subject, int startYear) {
+        return academicYearsService.addAcademicYear(new AcademicYear(subject, startYear,
+                startYear + 1, LocalDate.of(startYear, 9, 7),
+                LocalDate.of(startYear + 1, 7, 9)));
+    }
+
+    private Material createMaterial(AcademicYear course, String title) {
+        return materialsService.addMaterial(
+                new Material(course, title, MaterialType.SLIDES, null), course,
+                new MockMultipartFile("file", "material.pdf", "application/pdf",
+                        "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
+                usersService.getUserByUsername("admin"));
+    }
+
+    private void selectCourse(AcademicYear course, MockHttpSession session, String username)
+            throws Exception {
+        mockMvc.perform(get("/course/select/" + course.getId()).session(session)
+                .with(user(username)
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(redirectedUrl("/course/home"));
     }
 
 }

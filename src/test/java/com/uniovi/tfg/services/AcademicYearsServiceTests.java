@@ -1,5 +1,6 @@
 package com.uniovi.tfg.services;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -7,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,6 +103,22 @@ class AcademicYearsServiceTests {
 
         assertFalse(academicYearsService.deleteAcademicYear(course));
         assertNotNull(academicYearsService.getAcademicYear(course.getId()));
+    }
+
+    @Test
+    void otherAcademicYearsOnlyIncludeTheSubjectAndExcludeTheCourse() {
+        AcademicYear previousCourse = academicYearsService.addAcademicYear(
+                new AcademicYear(course.getSubject(), 2025, 2026, LocalDate.of(2025, 9, 8),
+                        LocalDate.of(2026, 7, 10)));
+        Subject otherSubject = subjectsService
+                .addSubject(new Subject("PRUEBA-22", "Otra asignatura", null));
+        academicYearsService.addAcademicYear(new AcademicYear(otherSubject, 2026, 2027,
+                LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
+
+        List<AcademicYear> otherCourses = academicYearsService.getOtherAcademicYears(course);
+
+        assertEquals(1, otherCourses.size());
+        assertEquals(previousCourse.getId(), otherCourses.get(0).getId());
     }
 
     private User createProfessor(String username) {

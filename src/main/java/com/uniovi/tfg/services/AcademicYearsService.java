@@ -77,6 +77,17 @@ public class AcademicYearsService {
         return teacherAssignmentsRepository.findAcademicYearsOfProfessorAndSubject(user, subject);
     }
 
+    public List<AcademicYear> getOtherAcademicYears(AcademicYear academicYear) {
+        List<AcademicYear> result = new ArrayList<>();
+        for (AcademicYear other : academicYearsRepository
+                .findBySubjectOrderByStartYearDesc(academicYear.getSubject())) {
+            if (!other.getId().equals(academicYear.getId())) {
+                result.add(other);
+            }
+        }
+        return result;
+    }
+
     public Map<Long, List<AcademicYear>> getAcademicYearsBySubject(List<Subject> subjects, User user) {
         Map<Long, List<AcademicYear>> result = new LinkedHashMap<>();
         if (subjects == null || subjects.isEmpty() || user == null) {

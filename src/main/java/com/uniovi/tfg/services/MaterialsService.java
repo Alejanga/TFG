@@ -60,6 +60,10 @@ public class MaterialsService {
         return materialsRepository.countByAcademicYear(academicYear);
     }
 
+    public List<Material> getMaterials(AcademicYear academicYear) {
+        return materialsRepository.findByAcademicYearOrderByTitle(academicYear);
+    }
+
     public Material getMaterialByTitle(AcademicYear academicYear, String title) {
         if (title == null) {
             return null;
