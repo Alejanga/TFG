@@ -60,6 +60,9 @@ public class ActivityFormValidator implements Validator {
         if (activity.getType() == null) {
             errors.rejectValue("type", "Error.activity.type.empty");
         }
+        if (activity.getPart() == null) {
+            errors.rejectValue("part", "Error.activity.part.empty");
+        }
         if (activity.getMaxScore() == null) {
             if (!errors.hasFieldErrors("maxScore")) {
                 errors.rejectValue("maxScore", "Error.empty");

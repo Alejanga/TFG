@@ -33,16 +33,22 @@
                 </tr>
             </thead>
             <tbody>
-                <tr th:each="a : ${ordinaryList}">
-                    <td th:text="${a.name}"></td>
-                    <td th:text="${a.type.name}"></td>
-                    <td th:text="${a.maxScoreText}"></td>
-                    <td th:text="${a.description != null ? a.description : '-'}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
-                    </td>
-                </tr>
+                <th:block th:each="a, iter : ${ordinaryList}">
+                    <tr class="table-light"
+                        th:if="${a.part != null and (iter.index == 0 or ordinaryList[iter.index - 1].part != a.part)}">
+                        <th colspan="5" th:text="${a.part.name}">Parte</th>
+                    </tr>
+                    <tr>
+                        <td th:text="${a.name}"></td>
+                        <td th:text="${a.type.name}"></td>
+                        <td th:text="${a.maxScoreText}"></td>
+                        <td th:text="${a.description != null ? a.description : '-'}"></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                                th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
+                        </td>
+                    </tr>
+                </th:block>
             </tbody>
         </table>
         <p th:if="${ordinaryList.isEmpty()}">No hay actividades en esta convocatoria.</p>
@@ -58,16 +64,22 @@
                 </tr>
             </thead>
             <tbody>
-                <tr th:each="a : ${extraordinaryList}">
-                    <td th:text="${a.name}"></td>
-                    <td th:text="${a.type.name}"></td>
-                    <td th:text="${a.maxScoreText}"></td>
-                    <td th:text="${a.description != null ? a.description : '-'}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
-                    </td>
-                </tr>
+                <th:block th:each="a, iter : ${extraordinaryList}">
+                    <tr class="table-light"
+                        th:if="${a.part != null and (iter.index == 0 or extraordinaryList[iter.index - 1].part != a.part)}">
+                        <th colspan="5" th:text="${a.part.name}">Parte</th>
+                    </tr>
+                    <tr>
+                        <td th:text="${a.name}"></td>
+                        <td th:text="${a.type.name}"></td>
+                        <td th:text="${a.maxScoreText}"></td>
+                        <td th:text="${a.description != null ? a.description : '-'}"></td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary"
+                                th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
+                        </td>
+                    </tr>
+                </th:block>
             </tbody>
         </table>
         <p th:if="${extraordinaryList.isEmpty()}">No hay actividades en esta convocatoria.</p>

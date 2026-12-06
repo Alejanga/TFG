@@ -16,6 +16,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
@@ -73,14 +74,14 @@ class ActivityFormValidatorTests {
     @Test
     void emptyNameIsRejected() {
         BeanPropertyBindingResult result = validate(
-                new Activity(course, "   ", ExamCall.ORDINARY, new BigDecimal("10")));
+                createActivity("   ", ExamCall.ORDINARY, new BigDecimal("10")));
 
         assertTrue(result.hasFieldErrors("name"));
     }
 
     @Test
     void nameWithOneHundredFiftyOneCharactersIsRejected() {
-        BeanPropertyBindingResult result = validate(new Activity(course, "A".repeat(151),
+        BeanPropertyBindingResult result = validate(createActivity("A".repeat(151),
                 ExamCall.ORDINARY, new BigDecimal("10")));
 
         assertTrue(result.hasFieldErrors("name"));
@@ -89,7 +90,7 @@ class ActivityFormValidatorTests {
     @Test
     void nullExamCallIsRejected() {
         BeanPropertyBindingResult result = validate(
-                new Activity(course, "Examen final", null, new BigDecimal("10")));
+                createActivity("Examen final", null, new BigDecimal("10")));
 
         assertTrue(result.hasFieldErrors("examCall"));
     }
@@ -97,14 +98,14 @@ class ActivityFormValidatorTests {
     @Test
     void scoreOfZeroIsRejected() {
         BeanPropertyBindingResult result = validate(
-                new Activity(course, "Examen final", ExamCall.ORDINARY, BigDecimal.ZERO));
+                createActivity("Examen final", ExamCall.ORDINARY, BigDecimal.ZERO));
 
         assertTrue(result.hasFieldErrors("maxScore"));
     }
 
     @Test
     void scoreOverOneThousandIsRejected() {
-        BeanPropertyBindingResult result = validate(new Activity(course, "Examen final",
+        BeanPropertyBindingResult result = validate(createActivity("Examen final",
                 ExamCall.ORDINARY, new BigDecimal("1000.01")));
 
         assertTrue(result.hasFieldErrors("maxScore"));
@@ -112,7 +113,7 @@ class ActivityFormValidatorTests {
 
     @Test
     void scoreWithThreeDecimalsIsRejected() {
-        BeanPropertyBindingResult result = validate(new Activity(course, "Examen final",
+        BeanPropertyBindingResult result = validate(createActivity("Examen final",
                 ExamCall.ORDINARY, new BigDecimal("7.125")));
 
         assertTrue(result.hasFieldErrors("maxScore"));
@@ -122,7 +123,7 @@ class ActivityFormValidatorTests {
     void existingNameInSameCallInAnotherCaseIsRejected() {
         save("Examen final", ExamCall.ORDINARY);
         BeanPropertyBindingResult result = validate(
-                new Activity(course, " examen final ", ExamCall.ORDINARY, new BigDecimal("10")));
+                createActivity(" examen final ", ExamCall.ORDINARY, new BigDecimal("10")));
 
         assertTrue(result.hasFieldErrors("name"));
     }
@@ -130,7 +131,7 @@ class ActivityFormValidatorTests {
     @Test
     void sameNameInAnotherCallIsAccepted() {
         save("Examen final", ExamCall.ORDINARY);
-        BeanPropertyBindingResult result = validate(new Activity(course, "Examen final",
+        BeanPropertyBindingResult result = validate(createActivity("Examen final",
                 ExamCall.EXTRAORDINARY, new BigDecimal("10")));
 
         assertFalse(result.hasErrors());
@@ -139,7 +140,7 @@ class ActivityFormValidatorTests {
     @Test
     void scoreWithTwoDecimalsIsAccepted() {
         BeanPropertyBindingResult result = validate(
-                new Activity(course, "Examen final", ExamCall.ORDINARY, new BigDecimal("7.5")));
+                createActivity("Examen final", ExamCall.ORDINARY, new BigDecimal("7.5")));
 
         assertFalse(result.hasErrors());
     }
@@ -179,16 +180,31 @@ class ActivityFormValidatorTests {
 
     @Test
     void nullTypeIsRejected() {
-        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
                 new BigDecimal("10"));
         activity.setType(null);
 
         assertTrue(validate(activity).hasFieldErrors("type"));
     }
 
+    @Test
+    void nullPartIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setPart(null);
+
+        assertTrue(validate(activity).hasFieldErrors("part"));
+    }
+
     private Activity saveActivity() {
-        return activitiesService.addActivity(new Activity(course, "Examen final",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
+        return activitiesService.addActivity(
+                createActivity("Examen final", ExamCall.ORDINARY, new BigDecimal("10")), course);
+    }
+
+    private Activity createActivity(String name, ExamCall examCall, BigDecimal maxScore) {
+        Activity activity = new Activity(course, name, examCall, maxScore);
+        activity.setPart(ActivityPart.THEORY);
+        return activity;
     }
 
     private Activity editForm(Activity activity, ExamCall examCall, BigDecimal maxScore) {
@@ -197,6 +213,7 @@ class ActivityFormValidatorTests {
         form.setId(activity.getId());
         form.setVersion(activity.getVersion());
         form.setType(activity.getType());
+        form.setPart(activity.getPart());
         form.setDescription(activity.getDescription());
         return form;
     }
@@ -214,8 +231,8 @@ class ActivityFormValidatorTests {
     }
 
     private void save(String name, ExamCall examCall) {
-        activitiesService.addActivity(new Activity(course, name, examCall,
-                new BigDecimal("10")), course);
+        activitiesService.addActivity(createActivity(name, examCall, new BigDecimal("10")),
+                course);
     }
 
     private BeanPropertyBindingResult validate(Activity activity) {

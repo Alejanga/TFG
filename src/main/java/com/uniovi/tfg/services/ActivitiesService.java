@@ -2,13 +2,18 @@ package com.uniovi.tfg.services;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
+import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
@@ -54,7 +59,13 @@ public class ActivitiesService {
     }
 
     public List<Activity> getActivities(AcademicYear academicYear) {
-        return activitiesRepository.findByAcademicYearOrderByExamCallAscNameAsc(academicYear);
+        List<Activity> activities = new ArrayList<>(
+                activitiesRepository.findByAcademicYearOrderByExamCallAscNameAsc(academicYear));
+        // Orden estable por convocatoria y parte para no perder el orden por nombre de la consulta
+        activities.sort(Comparator.comparing(Activity::getExamCall)
+                .thenComparing(Activity::getPart,
+                        Comparator.nullsLast(Comparator.<ActivityPart> naturalOrder())));
+        return activities;
     }
 
     public List<Activity> getActivities(AcademicYear academicYear, ExamCall examCall) {
@@ -73,6 +84,14 @@ public class ActivitiesService {
         }
         return activitiesRepository.findFirstByAcademicYearAndExamCallAndNameIgnoreCase(
                 academicYear, examCall, name.trim());
+    }
+
+    @Transactional
+    @EventListener(ApplicationReadyEvent.class)
+    public void fillMissingParts() {
+        // Las actividades creadas antes de tener parte: los exámenes pasan a teoría y las demás a prácticas
+        activitiesRepository.fillMissingParts(ActivityPart.THEORY, ActivityType.EXAM);
+        activitiesRepository.fillMissingParts(ActivityPart.PRACTICE, ActivityType.OTHER);
     }
 
     @Transactional
@@ -119,6 +138,7 @@ public class ActivitiesService {
         BigDecimal oldMaxScore = stored.getMaxScore();
         stored.setExamCall(form.getExamCall());
         stored.setType(form.getType());
+        stored.setPart(form.getPart());
         stored.setMaxScore(form.getMaxScore());
         activitiesRepository.save(stored);
         // Si cambia la nota máxima, los resultados calculados dejan de valer

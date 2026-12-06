@@ -27,6 +27,17 @@
                     th:errors="*{type}"></span>
             </div>
             <div class="form-group">
+                <label for="part">Parte</label>
+                <select class="form-control" id="part" th:field="*{part}">
+                    <option value="">Elige una parte</option>
+                    <option th:each="p : ${partsList}" th:value="${p}" th:text="${p.name}">Parte</option>
+                </select>
+                <small class="form-text text-muted">Indica si la actividad cuenta para la nota de
+                    teoría o para la de prácticas.</small>
+                <span class="text-danger" th:if="${#fields.hasErrors('part')}"
+                    th:errors="*{part}"></span>
+            </div>
+            <div class="form-group">
                 <label for="examCall">Convocatoria</label>
                 <select class="form-control" id="examCall" th:field="*{examCall}">
                     <option value="">Elige la convocatoria</option>

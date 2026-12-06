@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
+import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
@@ -162,10 +165,79 @@ class ActivitiesServiceTests {
         assertNull(activitiesService.getActivity(activity.getId()));
     }
 
+    @Test
+    void activitiesAreOrderedByCallThenPartAndName() {
+        createActivity("B teoría", ExamCall.ORDINARY, ActivityType.OTHER, ActivityPart.THEORY);
+        createActivity("A práctica", ExamCall.ORDINARY, ActivityType.OTHER,
+                ActivityPart.PRACTICE);
+        createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER, ActivityPart.THEORY);
+        createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY, ActivityType.EXAM,
+                ActivityPart.PRACTICE);
+
+        List<Activity> activities = activitiesService.getActivities(course);
+        assertEquals(4, activities.size());
+        assertEquals("A teoría", activities.get(0).getName());
+        assertEquals("B teoría", activities.get(1).getName());
+        assertEquals("A práctica", activities.get(2).getName());
+        assertEquals("Examen extraordinario", activities.get(3).getName());
+
+        List<Activity> ordinary = activitiesService.getActivities(course, ExamCall.ORDINARY);
+        assertEquals(3, ordinary.size());
+        assertEquals("A teoría", ordinary.get(0).getName());
+        assertEquals("B teoría", ordinary.get(1).getName());
+        assertEquals("A práctica", ordinary.get(2).getName());
+    }
+
+    @Test
+    void fillMissingPartsCompletesTheActivitiesCreatedBeforeThePartExisted() {
+        Activity exam = createActivity("Examen final", ExamCall.ORDINARY, ActivityType.EXAM,
+                null);
+        Activity other = createActivity("Trabajo", ExamCall.ORDINARY, ActivityType.OTHER,
+                null);
+        Activity practice = createActivity("Prácticas", ExamCall.ORDINARY, ActivityType.EXAM,
+                ActivityPart.PRACTICE);
+        entityManager.flush();
+        entityManager.clear();
+
+        activitiesService.fillMissingParts();
+        entityManager.clear();
+
+        assertEquals(ActivityPart.THEORY,
+                activitiesService.getActivity(exam.getId()).getPart());
+        assertEquals(ActivityPart.PRACTICE,
+                activitiesService.getActivity(other.getId()).getPart());
+        assertEquals(ActivityPart.PRACTICE,
+                activitiesService.getActivity(practice.getId()).getPart());
+    }
+
+    @Test
+    void updateActivityChangesThePart() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                ActivityType.EXAM, ActivityPart.THEORY);
+        Activity form = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        form.setId(activity.getId());
+        form.setVersion(activity.getVersion());
+        form.setPart(ActivityPart.PRACTICE);
+
+        assertTrue(activitiesService.updateActivity(activity.getId(), form));
+
+        assertEquals(ActivityPart.PRACTICE,
+                activitiesService.getActivity(activity.getId()).getPart());
+    }
+
     private AcademicYear createCourse(int startYear) {
         return academicYearsService.addAcademicYear(new AcademicYear(course.getSubject(),
                 startYear, startYear + 1, LocalDate.of(startYear, 9, 7),
                 LocalDate.of(startYear + 1, 7, 9)));
+    }
+
+    private Activity createActivity(String name, ExamCall examCall, ActivityType type,
+            ActivityPart part) {
+        Activity activity = new Activity(course, name, examCall, new BigDecimal("10"));
+        activity.setType(type);
+        activity.setPart(part);
+        return activitiesService.addActivity(activity, course);
     }
 
 }
