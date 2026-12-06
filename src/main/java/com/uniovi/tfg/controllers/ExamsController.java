@@ -80,6 +80,7 @@ public class ExamsController {
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
+        model.addAttribute("activityGroups", activitiesService.getActivityGroups(academicYear));
         model.addAttribute("examCall", call == null ? null : call.name());
         model.addAttribute("activityId", activityId);
         model.addAttribute("enrollmentId", enrollmentId);

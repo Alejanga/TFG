@@ -58,8 +58,17 @@
             <table class="table table-hover table-sm">
                 <thead>
                     <tr>
-                        <th scope="col">UO</th>
-                        <th scope="col">Alumno</th>
+                        <th scope="col" rowspan="2">UO</th>
+                        <th scope="col" rowspan="2">Alumno</th>
+                        <th scope="col" class="text-center" th:if="${theoryCount > 0}"
+                            th:attr="colspan=${theoryCount}">Teoría</th>
+                        <th scope="col" class="text-center" th:if="${practiceCount > 0}"
+                            th:attr="colspan=${practiceCount}">Prácticas</th>
+                        <th scope="col" class="text-center" th:if="${noPartCount > 0}"
+                            th:attr="colspan=${noPartCount}">Sin parte</th>
+                        <th scope="col" rowspan="2">Nota final</th>
+                    </tr>
+                    <tr>
                         <th scope="col" th:each="a : ${activitiesList}">
                             <span th:text="${a.name}"></span>
                             <br>
@@ -67,7 +76,6 @@
                                 th:text="${a.type.name() == 'EXAM' ? 'Examen, sobre ' + a.maxScoreText : 'sobre ' + a.maxScoreText}">
                                 sobre 10</small>
                         </th>
-                        <th scope="col">Nota final</th>
                     </tr>
                 </thead>
                 <tbody>

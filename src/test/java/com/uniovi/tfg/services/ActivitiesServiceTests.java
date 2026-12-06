@@ -8,7 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -224,6 +226,35 @@ class ActivitiesServiceTests {
 
         assertEquals(ActivityPart.PRACTICE,
                 activitiesService.getActivity(activity.getId()).getPart());
+    }
+
+    @Test
+    void activityGroupsAreOrderedByCallThenPart() {
+        Activity theory = createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER,
+                ActivityPart.THEORY);
+        Activity practice = createActivity("A práctica", ExamCall.ORDINARY,
+                ActivityType.OTHER, ActivityPart.PRACTICE);
+        Activity extraordinary = createActivity("Examen extraordinario",
+                ExamCall.EXTRAORDINARY, ActivityType.EXAM, ActivityPart.THEORY);
+
+        Map<String, List<Activity>> groups = activitiesService.getActivityGroups(course);
+
+        assertEquals(List.of("Ordinaria - Teoría", "Ordinaria - Prácticas",
+                "Extraordinaria - Teoría"), new ArrayList<>(groups.keySet()));
+        assertEquals(List.of(theory), groups.get("Ordinaria - Teoría"));
+        assertEquals(List.of(practice), groups.get("Ordinaria - Prácticas"));
+        assertEquals(List.of(extraordinary), groups.get("Extraordinaria - Teoría"));
+    }
+
+    @Test
+    void activityWithoutPartIsGroupedAsNoPart() {
+        Activity activity = createActivity("Actividad antigua", ExamCall.ORDINARY,
+                ActivityType.OTHER, null);
+
+        Map<String, List<Activity>> groups = activitiesService.getActivityGroups(course);
+
+        assertEquals(List.of("Ordinaria - Sin parte"), new ArrayList<>(groups.keySet()));
+        assertEquals(List.of(activity), groups.get("Ordinaria - Sin parte"));
     }
 
     private AcademicYear createCourse(int startYear) {

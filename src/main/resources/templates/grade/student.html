@@ -29,6 +29,7 @@
             <thead>
                 <tr>
                     <th scope="col">Actividad</th>
+                    <th scope="col">Parte</th>
                     <th scope="col">Tipo</th>
                     <th scope="col">Nota máxima</th>
                     <th scope="col">Nota</th>
@@ -38,6 +39,7 @@
             <tbody>
                 <tr th:each="a : ${ordinaryList}" th:with="grade=${gradesMap[a.id]}">
                     <td th:text="${a.name}"></td>
+                    <td th:text="${a.part != null ? a.part.name : '-'}"></td>
                     <td th:text="${a.type.name}"></td>
                     <td th:text="${a.maxScoreText}"></td>
                     <td>
@@ -66,6 +68,7 @@
             <thead>
                 <tr>
                     <th scope="col">Actividad</th>
+                    <th scope="col">Parte</th>
                     <th scope="col">Tipo</th>
                     <th scope="col">Nota máxima</th>
                     <th scope="col">Nota</th>
@@ -75,6 +78,7 @@
             <tbody>
                 <tr th:each="a : ${extraordinaryList}" th:with="grade=${gradesMap[a.id]}">
                     <td th:text="${a.name}"></td>
+                    <td th:text="${a.part != null ? a.part.name : '-'}"></td>
                     <td th:text="${a.type.name}"></td>
                     <td th:text="${a.maxScoreText}"></td>
                     <td>

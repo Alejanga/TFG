@@ -87,6 +87,7 @@
                 <thead>
                     <tr>
                         <th scope="col">Actividad</th>
+                        <th scope="col">Parte</th>
                         <th scope="col">Convocatoria</th>
                         <th scope="col">Versión</th>
                         <th scope="col">Fecha</th>
@@ -96,6 +97,7 @@
                 <tbody>
                     <tr th:each="s : ${scansList}">
                         <td th:text="${s.activity.name}"></td>
+                        <td th:text="${s.activity.part != null ? s.activity.part.name : '-'}"></td>
                         <td th:text="${s.activity.examCall.name}"></td>
                         <td th:text="${'v' + s.lastVersion}"></td>
                         <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
@@ -124,6 +126,7 @@
                         <tr>
                             <th scope="col">Convocatoria</th>
                             <th scope="col">Actividad</th>
+                            <th scope="col">Parte</th>
                             <th scope="col">Nota</th>
                         </tr>
                     </thead>
@@ -131,6 +134,7 @@
                         <tr th:each="g : ${gradesList}">
                             <td th:text="${g.activity.examCall.name}"></td>
                             <td th:text="${g.activity.name}"></td>
+                            <td th:text="${g.activity.part != null ? g.activity.part.name : '-'}"></td>
                             <td th:text="${g.scoreText}"></td>
                         </tr>
                     </tbody>

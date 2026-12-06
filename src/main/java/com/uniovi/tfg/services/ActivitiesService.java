@@ -3,7 +3,9 @@ package com.uniovi.tfg.services;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -76,6 +78,17 @@ public class ActivitiesService {
             }
         }
         return activities;
+    }
+
+    public Map<String, List<Activity>> getActivityGroups(AcademicYear academicYear) {
+        Map<String, List<Activity>> groups = new LinkedHashMap<>();
+        for (Activity activity : getActivities(academicYear)) {
+            ActivityPart part = activity.getPart();
+            String groupName = activity.getExamCall().getName() + " - "
+                    + (part == null ? "Sin parte" : part.getName());
+            groups.computeIfAbsent(groupName, key -> new ArrayList<>()).add(activity);
+        }
+        return groups;
     }
 
     public Activity getActivityByName(AcademicYear academicYear, ExamCall examCall, String name) {

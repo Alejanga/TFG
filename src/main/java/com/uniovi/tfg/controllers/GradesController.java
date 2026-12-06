@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationResult;
@@ -71,6 +72,19 @@ public class GradesController {
         }
         ExamCall call = parseExamCall(examCall);
         ClassGroup group = getGroupOfCourse(groupId, academicYear);
+        List<Activity> activitiesList = activitiesService.getActivities(academicYear, call);
+        int theoryCount = 0;
+        int practiceCount = 0;
+        int noPartCount = 0;
+        for (Activity activity : activitiesList) {
+            if (activity.getPart() == ActivityPart.THEORY) {
+                theoryCount++;
+            } else if (activity.getPart() == ActivityPart.PRACTICE) {
+                practiceCount++;
+            } else {
+                noPartCount++;
+            }
+        }
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
@@ -78,7 +92,10 @@ public class GradesController {
         model.addAttribute("examCallName", call.getName());
         model.addAttribute("groupId", groupId);
         model.addAttribute("searchText", searchText);
-        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear, call));
+        model.addAttribute("activitiesList", activitiesList);
+        model.addAttribute("theoryCount", theoryCount);
+        model.addAttribute("practiceCount", practiceCount);
+        model.addAttribute("noPartCount", noPartCount);
         model.addAttribute("studentsList",
                 gradesService.searchStudents(academicYear, group, searchText));
         model.addAttribute("gradesTable", gradesService.getGradesTable(academicYear, call));
@@ -153,6 +170,7 @@ public class GradesController {
         }
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
+        model.addAttribute("activityGroups", activitiesService.getActivityGroups(academicYear));
         model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
         model.addAttribute("activityId", activityId);
         model.addAttribute("groupId", groupId);
@@ -243,6 +261,7 @@ public class GradesController {
             Map<Long, String> errorsMap, List<Enrollment> removalsList) {
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
+        model.addAttribute("activityGroups", activitiesService.getActivityGroups(academicYear));
         model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
         model.addAttribute("activityId", gradesForm.getActivityId());
         model.addAttribute("groupId", gradesForm.getGroupId());
