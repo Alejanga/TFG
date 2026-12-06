@@ -16,7 +16,6 @@ import com.uniovi.tfg.entities.MaterialType;
 import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.StoredFile;
 import com.uniovi.tfg.entities.User;
-import com.uniovi.tfg.forms.MaterialReuseForm;
 import com.uniovi.tfg.repositories.MaterialVersionsRepository;
 import com.uniovi.tfg.repositories.MaterialsRepository;
 import com.uniovi.tfg.util.SearchText;
@@ -29,17 +28,14 @@ public class MaterialsService {
     private final MaterialsRepository materialsRepository;
     private final MaterialVersionsRepository materialVersionsRepository;
     private final FileStorageService fileStorageService;
-    private final AcademicYearsService academicYearsService;
     private final EntityManager entityManager;
 
     public MaterialsService(MaterialsRepository materialsRepository,
             MaterialVersionsRepository materialVersionsRepository,
-            FileStorageService fileStorageService, AcademicYearsService academicYearsService,
-            EntityManager entityManager) {
+            FileStorageService fileStorageService, EntityManager entityManager) {
         this.materialsRepository = materialsRepository;
         this.materialVersionsRepository = materialVersionsRepository;
         this.fileStorageService = fileStorageService;
-        this.academicYearsService = academicYearsService;
         this.entityManager = entityManager;
     }
 
@@ -150,43 +146,28 @@ public class MaterialsService {
         return version;
     }
 
-    public List<AcademicYear> getReuseTargets(Material material, User user) {
-        List<AcademicYear> targets = new ArrayList<>();
-        for (AcademicYear academicYear : academicYearsService
-                .getAcademicYears(material.getAcademicYear().getSubject(), user)) {
-            if (!academicYear.getId().equals(material.getAcademicYear().getId())) {
-                targets.add(academicYear);
-            }
-        }
-        return targets;
-    }
-
-    public boolean isAlreadyReused(MaterialVersion version, AcademicYear target) {
-        return materialsRepository.existsBySourceVersionAndAcademicYear(version, target);
-    }
-
     @Transactional
-    public Material reuseVersion(MaterialVersion version, AcademicYear target,
-            MaterialReuseForm form, User user) {
+    public List<Material> reuseMaterials(List<Material> materials, AcademicYear target, User user) {
+        List<Material> created = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
-        Material material = new Material(target, form.getTitle().trim(), form.getType(), null);
-        if (form.getDescription() != null) {
-            String description = form.getDescription().trim();
-            material.setDescription(description.isEmpty() ? null : description);
+        for (Material source : materials) {
+            MaterialVersion sourceVersion = getVersion(source, source.getLastVersion());
+            Material material = new Material(target, source.getTitle(), source.getType(),
+                    source.getDescription());
+            material.setCreatedDate(now);
+            material.setCreatedBy(user);
+            material.setLastVersion(1);
+            material.setLastVersionDate(now);
+            material.setSourceVersion(sourceVersion);
+            Material saved = materialsRepository.save(material);
+            String comment = "Reutilizado del curso " + source.getAcademicYear().getName()
+                    + ", versión " + sourceVersion.getNumber();
+            materialVersionsRepository.save(
+                    new MaterialVersion(saved, 1, sourceVersion.getFile(), comment, now, user));
+            created.add(saved);
         }
-        material.setCreatedDate(now);
-        material.setCreatedBy(user);
-        material.setLastVersion(1);
-        material.setLastVersionDate(now);
-        material.setSourceVersion(version);
-        Material saved = materialsRepository.save(material);
-        String comment = "Reutilizado del curso "
-                + version.getMaterial().getAcademicYear().getName() + ", versión "
-                + version.getNumber();
-        materialVersionsRepository.save(
-                new MaterialVersion(saved, 1, version.getFile(), comment, now, user));
-        // El destino es independiente: sus versiones nuevas no tocan el material de origen
-        return saved;
+        // Cada material traído es independiente: sus versiones nuevas no tocan el de origen
+        return created;
     }
 
     public String getDeleteError(Material material) {

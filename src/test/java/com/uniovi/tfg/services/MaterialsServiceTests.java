@@ -27,7 +27,6 @@ import com.uniovi.tfg.entities.MaterialVersion;
 import com.uniovi.tfg.entities.StoredFile;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
-import com.uniovi.tfg.forms.MaterialReuseForm;
 import com.uniovi.tfg.repositories.MaterialsRepository;
 import com.uniovi.tfg.repositories.StoredFilesRepository;
 
@@ -59,9 +58,6 @@ class MaterialsServiceTests {
 
     @Autowired
     private StoredFilesRepository storedFilesRepository;
-
-    @Autowired
-    private TeacherAssignmentsService teacherAssignmentsService;
 
     @Autowired
     private EntityManager entityManager;
@@ -187,22 +183,20 @@ class MaterialsServiceTests {
     }
 
     @Test
-    void reusedVersionCreatesIndependentMaterialInAnotherCourse() {
+    void reuseMaterialsCreatesIndependentMaterialInAnotherCourse() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 6",
-                MaterialType.SLIDES, null), course, pdfFile("tema6.pdf"), professor);
+                MaterialType.SLIDES, "  Apuntes  "), course, pdfFile("tema6.pdf"), professor);
         MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = createCourse(2027);
-        MaterialReuseForm form = new MaterialReuseForm();
-        form.setTitle("  Tema 6  ");
-        form.setType(MaterialType.SCRIPT);
-        form.setDescription("  Apuntes  ");
 
-        Material reused = materialsService.reuseVersion(sourceVersion, otherCourse, form,
+        List<Material> created = materialsService.reuseMaterials(List.of(source), otherCourse,
                 professor);
 
+        assertEquals(1, created.size());
+        Material reused = created.get(0);
         assertEquals(otherCourse.getId(), reused.getAcademicYear().getId());
         assertEquals("Tema 6", reused.getTitle());
-        assertEquals(MaterialType.SCRIPT, reused.getType());
+        assertEquals(MaterialType.SLIDES, reused.getType());
         assertEquals("Apuntes", reused.getDescription());
         assertEquals(1, reused.getLastVersion());
         assertEquals(sourceVersion.getId(), reused.getSourceVersion().getId());
@@ -215,11 +209,9 @@ class MaterialsServiceTests {
     void addingVersionToReusedMaterialDoesNotChangeSource() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 7",
                 MaterialType.SLIDES, null), course, pdfFile("tema7.pdf"), professor);
-        MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = createCourse(2027);
-        MaterialReuseForm form = reuseForm("Tema 7");
-        Material reused = materialsService.reuseVersion(sourceVersion, otherCourse, form,
-                professor);
+        Material reused = materialsService.reuseMaterials(List.of(source), otherCourse,
+                professor).get(0);
 
         materialsService.addVersion(reused, pdfFile("tema7-v2.pdf"), null, professor);
 
@@ -228,29 +220,13 @@ class MaterialsServiceTests {
     }
 
     @Test
-    void isAlreadyReusedOnlyForTheTargetCourse() {
-        Material source = materialsService.addMaterial(new Material(course, "Tema 8",
-                MaterialType.SLIDES, null), course, pdfFile("tema8.pdf"), professor);
-        MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
-        AcademicYear otherCourse = createCourse(2027);
-        AcademicYear thirdCourse = createCourse(2028);
-        assertFalse(materialsService.isAlreadyReused(sourceVersion, otherCourse));
-
-        materialsService.reuseVersion(sourceVersion, otherCourse, reuseForm("Tema 8"),
-                professor);
-
-        assertTrue(materialsService.isAlreadyReused(sourceVersion, otherCourse));
-        assertFalse(materialsService.isAlreadyReused(sourceVersion, thirdCourse));
-    }
-
-    @Test
     void sourceCannotBeDeletedButReusedMaterialCanAndKeepsSharedFile() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 9",
                 MaterialType.SLIDES, null), course, pdfFile("tema9.pdf"), professor);
         MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = createCourse(2027);
-        Material reused = materialsService.reuseVersion(sourceVersion, otherCourse,
-                reuseForm("Tema 9"), professor);
+        Material reused = materialsService.reuseMaterials(List.of(source), otherCourse,
+                professor).get(0);
         Long fileId = sourceVersion.getFile().getId();
 
         assertNotNull(materialsService.getDeleteError(source));
@@ -264,32 +240,33 @@ class MaterialsServiceTests {
     }
 
     @Test
-    void reuseTargetsOnlyIncludeAssignedCourses() {
-        Material source = materialsService.addMaterial(new Material(course, "Tema 10",
-                MaterialType.SLIDES, null), course, pdfFile("tema10.pdf"), professor);
+    void reuseMaterialsCopiesTheLastVersionOfEachMaterial() {
+        Material first = materialsService.addMaterial(new Material(course, "Tema 11",
+                MaterialType.SLIDES, null), course, pdfFile("tema11.pdf"), professor);
+        Material second = materialsService.addMaterial(new Material(course, "Tema 12",
+                MaterialType.SLIDES, null), course, pdfFile("tema12.pdf"), professor);
+        materialsService.addVersion(first, pdfFile("tema11-v2.pdf"), null, professor);
+        materialsService.addVersion(first, pdfFile("tema11-v3.pdf"), null, professor);
         AcademicYear otherCourse = createCourse(2027);
-        teacherAssignmentsService.assignProfessor(professor, course);
 
-        assertTrue(materialsService.getReuseTargets(source, professor).isEmpty());
+        List<Material> created = materialsService.reuseMaterials(
+                List.of(materialsService.getMaterial(first.getId()), second), otherCourse,
+                professor);
 
-        teacherAssignmentsService.assignProfessor(professor, otherCourse);
-
-        List<AcademicYear> targets = materialsService.getReuseTargets(source, professor);
-        assertEquals(1, targets.size());
-        assertEquals(otherCourse.getId(), targets.get(0).getId());
+        assertEquals(2, created.size());
+        assertEquals("Tema 11", created.get(0).getTitle());
+        assertEquals(3, created.get(0).getSourceVersion().getNumber());
+        MaterialVersion firstVersion = materialsService.getVersion(created.get(0), 1);
+        assertEquals("tema11-v3.pdf", firstVersion.getFile().getOriginalName());
+        assertTrue(firstVersion.getComment().endsWith("versión 3"));
+        assertEquals("Tema 12", created.get(1).getTitle());
+        assertEquals(1, created.get(1).getSourceVersion().getNumber());
     }
 
     private AcademicYear createCourse(int startYear) {
         return academicYearsService.addAcademicYear(new AcademicYear(course.getSubject(),
                 startYear, startYear + 1, LocalDate.of(startYear, 9, 7),
                 LocalDate.of(startYear + 1, 7, 9)));
-    }
-
-    private MaterialReuseForm reuseForm(String title) {
-        MaterialReuseForm form = new MaterialReuseForm();
-        form.setTitle(title);
-        form.setType(MaterialType.SLIDES);
-        return form;
     }
 
     private MockMultipartFile pdfFile(String name) {

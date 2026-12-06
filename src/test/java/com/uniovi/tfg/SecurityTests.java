@@ -2,6 +2,7 @@ package com.uniovi.tfg;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -306,6 +307,80 @@ class SecurityTests {
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(get("/material/download/" + material.getId() + "/1").session(session)
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    void professorCanBringSeveralMaterialsFromAnotherCourseAtOnce() throws Exception {
+        User professor = createProfessor("profesor.trae.varios.materiales");
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-08", "Materiales", null));
+        AcademicYear activeCourse = createCourse(subject, 2026);
+        AcademicYear sourceCourse = createCourse(subject, 2025);
+        teacherAssignmentsService.assignProfessor(professor, activeCourse);
+        Material first = createMaterial(sourceCourse, "Tema 1");
+        Material second = createMaterial(sourceCourse, "Tema 2");
+        MockHttpSession session = new MockHttpSession();
+        selectCourse(activeCourse, session, professor.getUsername());
+
+        mockMvc.perform(post("/material/other").session(session).with(csrf())
+                .param("courseId", sourceCourse.getId().toString())
+                .param("materialIds", first.getId().toString(), second.getId().toString())
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(redirectedUrl("/material/list"));
+
+        assertEquals(2, materialsService.countMaterials(activeCourse));
+    }
+
+    @Test
+    @Transactional
+    void materialAlreadyInTheCourseIsNotBroughtAgain() throws Exception {
+        User professor = createProfessor("profesor.trae.titulo.repetido");
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-09", "Materiales", null));
+        AcademicYear activeCourse = createCourse(subject, 2026);
+        AcademicYear sourceCourse = createCourse(subject, 2025);
+        teacherAssignmentsService.assignProfessor(professor, activeCourse);
+        Material first = createMaterial(sourceCourse, "Tema 1");
+        Material second = createMaterial(sourceCourse, "Tema 2");
+        createMaterial(activeCourse, "Tema 1");
+        MockHttpSession session = new MockHttpSession();
+        selectCourse(activeCourse, session, professor.getUsername());
+
+        mockMvc.perform(post("/material/other").session(session).with(csrf())
+                .param("courseId", sourceCourse.getId().toString())
+                .param("materialIds", first.getId().toString(), second.getId().toString())
+                .with(user(professor.getUsername())
+                        .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No se ha tra")));
+
+        assertEquals(1, materialsService.countMaterials(activeCourse));
+    }
+
+    @Test
+    @Transactional
+    void materialFromAnotherSubjectCannotBeBrought() throws Exception {
+        User professor = createProfessor("profesor.trae.otra.asignatura");
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-10", "Materiales", null));
+        AcademicYear activeCourse = createCourse(subject, 2026);
+        AcademicYear sourceCourse = createCourse(subject, 2025);
+        teacherAssignmentsService.assignProfessor(professor, activeCourse);
+        Subject otherSubject = subjectsService
+                .addSubject(new Subject("PRUEBA-11", "Otra asignatura", null));
+        AcademicYear otherCourse = createCourse(otherSubject, 2025);
+        Material material = createMaterial(otherCourse, "Tema ajeno");
+        MockHttpSession session = new MockHttpSession();
+        selectCourse(activeCourse, session, professor.getUsername());
+
+        mockMvc.perform(post("/material/other").session(session).with(csrf())
+                .param("courseId", sourceCourse.getId().toString())
+                .param("materialIds", material.getId().toString())
                 .with(user(professor.getUsername())
                         .authorities(new SimpleGrantedAuthority(RolesService.PROFESSOR))))
                 .andExpect(status().isNotFound());

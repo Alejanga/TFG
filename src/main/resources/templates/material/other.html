@@ -26,26 +26,45 @@
             </div>
             <button type="submit" class="btn btn-primary mb-2">Mostrar</button>
         </form>
-        <table class="table table-hover"
+        <p class="text-muted" th:if="${sourceCourse != null and !#lists.isEmpty(materialsList)}">
+            Marca los materiales que quieras usar en tu curso y pulsa «Traer a mi curso». De cada
+            uno se copia la última versión, y lo que cambies después en tu curso no afecta al
+            original.
+        </p>
+        <form method="post" th:action="@{/material/other}"
             th:if="${sourceCourse != null and !#lists.isEmpty(materialsList)}">
-            <thead>
-                <tr>
-                    <th scope="col">Título</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Versión</th>
-                    <th scope="col">Última versión</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="m : ${materialsList}">
-                    <td><a th:href="@{/material/details/{id}(id=${m.id})}"
-                        th:text="${m.title}">Título</a></td>
-                    <td th:text="${m.type.name}"></td>
-                    <td th:text="${'v' + m.lastVersion}"></td>
-                    <td th:text="${#temporals.format(m.lastVersionDate, 'dd/MM/yyyy')}"></td>
-                </tr>
-            </tbody>
-        </table>
+            <input type="hidden" name="courseId" th:value="${sourceCourse.id}">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th scope="col"><input type="checkbox" id="markAll"></th>
+                        <th scope="col">Título</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Versión</th>
+                        <th scope="col">Última versión</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="m : ${materialsList}">
+                        <td>
+                            <input type="checkbox" name="materialIds" th:value="${m.id}"
+                                th:disabled="${inCourseIds.contains(m.id)}"
+                                th:checked="${markedIds.contains(m.id)}">
+                        </td>
+                        <td>
+                            <a th:href="@{/material/details/{id}(id=${m.id})}"
+                                th:text="${m.title}">Título</a>
+                            <span class="badge badge-secondary"
+                                th:if="${inCourseIds.contains(m.id)}">Ya está en tu curso</span>
+                        </td>
+                        <td th:text="${m.type.name}"></td>
+                        <td th:text="${'v' + m.lastVersion}"></td>
+                        <td th:text="${#temporals.format(m.lastVersionDate, 'dd/MM/yyyy')}"></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button type="submit" class="btn btn-primary">Traer a mi curso</button>
+        </form>
         <p th:if="${sourceCourse != null and #lists.isEmpty(materialsList)}">
             Ese curso no tiene materiales.
         </p>
@@ -54,5 +73,12 @@
         </div>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script>
+        $(function () {
+            $('#markAll').click(function () {
+                $('input[name="materialIds"]:not(:disabled)').prop('checked', this.checked);
+            });
+        });
+    </script>
 </body>
 </html>
