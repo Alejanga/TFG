@@ -1,5 +1,7 @@
 package com.uniovi.tfg.evaluation;
 
+import com.uniovi.tfg.util.CountText;
+
 public class CalculationSummary {
 
     private int calculated;
@@ -60,15 +62,23 @@ public class CalculationSummary {
     public String getText() {
         int total = calculated + notPresented + pending;
         StringBuilder text = new StringBuilder();
-        text.append("Resultados calculados para ").append(total).append(" alumnos: ")
-                .append(calculated).append(" con nota (").append(passed)
-                .append(" aprobados y ").append(failedMinimums)
-                .append(" que no cumplen algún mínimo), ").append(notPresented)
-                .append(" no presentados y ").append(pending)
-                .append(" pendientes de alguna nota.");
+        text.append("Resultados calculados para ")
+                .append(CountText.of(total, "alumno", "alumnos")).append(": ")
+                .append(calculated).append(" con nota (")
+                .append(CountText.of(passed, "aprobado", "aprobados")).append(" y ")
+                .append(CountText.of(failedMinimums, "que no cumple algún mínimo",
+                        "que no cumplen algún mínimo"))
+                .append("), ")
+                .append(CountText.of(notPresented, "no presentado", "no presentados"))
+                .append(" y ")
+                .append(CountText.of(pending, "pendiente de alguna nota",
+                        "pendientes de alguna nota"))
+                .append(".");
         if (skipped > 0) {
-            text.append(" No se calculan ").append(skipped)
-                    .append(" alumnos que aprobaron en la convocatoria ordinaria.");
+            text.append(skipped == 1 ? " No se calcula " : " No se calculan ")
+                    .append(CountText.of(skipped, "alumno", "alumnos"))
+                    .append(skipped == 1 ? " que aprobó en la convocatoria ordinaria."
+                            : " que aprobaron en la convocatoria ordinaria.");
         }
         return text.toString();
     }

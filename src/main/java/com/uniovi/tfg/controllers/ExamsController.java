@@ -83,6 +83,8 @@ public class ExamsController {
         model.addAttribute("examCall", call == null ? null : call.name());
         model.addAttribute("activityId", activityId);
         model.addAttribute("enrollmentId", enrollmentId);
+        model.addAttribute("filtered",
+                call != null || activityId != null || enrollmentId != null);
         model.addAttribute("enrollment", enrollment);
         model.addAttribute("enrollmentsList",
                 enrollmentsService.getEnrollmentsOfAcademicYear(academicYear));

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,8 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
+import com.uniovi.tfg.entities.Grade;
+import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
+import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.repositories.EnrollmentsRepository;
+import com.uniovi.tfg.repositories.GradesRepository;
+import com.uniovi.tfg.repositories.StudentsRepository;
 
 import jakarta.persistence.EntityManager;
 
@@ -33,6 +41,18 @@ class ActivitiesServiceTests {
 
     @Autowired
     private AcademicYearsService academicYearsService;
+
+    @Autowired
+    private UsersService usersService;
+
+    @Autowired
+    private StudentsRepository studentsRepository;
+
+    @Autowired
+    private EnrollmentsRepository enrollmentsRepository;
+
+    @Autowired
+    private GradesRepository gradesRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -111,6 +131,24 @@ class ActivitiesServiceTests {
         assertTrue(activitiesService.deleteActivity(activity));
 
         assertNull(activitiesService.getActivity(activity.getId()));
+    }
+
+    @Test
+    void deleteErrorWithOneGradeUsesTheSingular() {
+        Activity activity = activitiesService.addActivity(new Activity(course, "Examen final",
+                ExamCall.ORDINARY, new BigDecimal("10")), course);
+        Student student = studentsRepository.save(new Student("UO280044", "DNI8044", "Nuria",
+                "Suárez Blanco", "uo280044@uniovi.es"));
+        Enrollment enrollment = enrollmentsRepository.save(new Enrollment(student, course));
+        User user = new User("profesor.actividades", "Profesor", "De Actividades",
+                "profesor.actividades@uniovi.es");
+        user.setPassword("ClaveActividades2026");
+        User professor = usersService.createProfessor(user);
+        gradesRepository.save(new Grade(enrollment, activity, new BigDecimal("7"), false,
+                LocalDateTime.now(), professor));
+
+        assertEquals("No se puede eliminar la actividad porque tiene 1 nota guardada.",
+                activitiesService.getDeleteError(activity));
     }
 
     @Test

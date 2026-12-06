@@ -13,7 +13,11 @@
         </dl>
         <div class="alert alert-danger" role="alert" th:if="${deleteError}"
             th:text="${deleteError}"></div>
-        <div class="alert alert-warning" role="alert" th:if="${deleteError == null}"
+        <div class="alert alert-warning" role="alert"
+            th:if="${deleteError == null and versionsCount == 1}"
+            th:text="${'Se va a eliminar el material con su única versión y su archivo. Esta operación no se puede deshacer.'}"></div>
+        <div class="alert alert-warning" role="alert"
+            th:if="${deleteError == null and versionsCount != 1}"
             th:text="${'Se va a eliminar el material con sus ' + versionsCount + ' versiones y sus archivos. Esta operación no se puede deshacer.'}"></div>
         <form th:action="@{/material/delete/{id}(id=${material.id})}" method="post"
             th:if="${deleteError == null}">

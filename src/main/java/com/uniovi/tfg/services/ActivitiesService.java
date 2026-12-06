@@ -17,6 +17,7 @@ import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
+import com.uniovi.tfg.util.CountText;
 
 @Service
 public class ActivitiesService {
@@ -131,21 +132,23 @@ public class ActivitiesService {
     public String getDeleteError(Activity activity) {
         long grades = gradesRepository.countByActivity(activity);
         if (grades > 0) {
-            return "No se puede eliminar la actividad porque tiene " + grades
-                    + " notas guardadas.";
+            return "No se puede eliminar la actividad porque tiene "
+                    + CountText.of(grades, "nota guardada", "notas guardadas") + ".";
         }
         if (criteriaItemsRepository.countByActivity(activity) > 0) {
             return "No se puede eliminar la actividad porque se usa en los criterios de evaluación.";
         }
         long statements = examStatementsRepository.countByActivity(activity);
         if (statements > 0) {
-            return "No se puede eliminar la actividad porque tiene " + statements
-                    + " enunciados archivados.";
+            return "No se puede eliminar la actividad porque tiene "
+                    + CountText.of(statements, "enunciado archivado",
+                            "enunciados archivados")
+                    + ".";
         }
         long scans = scannedExamsRepository.countByActivity(activity);
         if (scans > 0) {
-            return "No se puede eliminar la actividad porque tiene " + scans
-                    + " exámenes escaneados.";
+            return "No se puede eliminar la actividad porque tiene "
+                    + CountText.of(scans, "examen escaneado", "exámenes escaneados") + ".";
         }
         if (examReassignmentsRepository.countByActivity(activity) > 0) {
             return "No se puede eliminar la actividad porque aparece en el historial de correcciones de exámenes.";

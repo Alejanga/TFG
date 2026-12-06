@@ -136,7 +136,7 @@ class ExtraordinaryResultsTests {
         assertEquals(1, summary.getCalculated());
         assertEquals(1, summary.getPending());
         assertTrue(summary.getText().endsWith(
-                "No se calculan 1 alumnos que aprobaron en la convocatoria ordinaria."));
+                "No se calcula 1 alumno que aprobó en la convocatoria ordinaria."));
         assertNull(result(b, ExamCall.EXTRAORDINARY));
 
         EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY);

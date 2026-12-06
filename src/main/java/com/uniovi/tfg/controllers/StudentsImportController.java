@@ -24,6 +24,7 @@ import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.FileStorageService;
 import com.uniovi.tfg.services.SiesStudentsReader;
 import com.uniovi.tfg.services.StudentsImportService;
+import com.uniovi.tfg.util.CountText;
 
 import jakarta.servlet.http.HttpSession;
 
@@ -149,8 +150,9 @@ public class StudentsImportController {
         }
         session.removeAttribute(IMPORT_PREVIEW);
         redirectAttributes.addFlashAttribute("message",
-                "Importación terminada: " + record.getNewCount() + " altas, "
-                        + record.getChangedCount() + " cambios y "
+                "Importación terminada: "
+                        + CountText.of(record.getNewCount(), "alta", "altas") + ", "
+                        + CountText.of(record.getChangedCount(), "cambio", "cambios") + " y "
                         + record.getUnchangedCount() + " sin cambios.");
         return "redirect:/student/list";
     }

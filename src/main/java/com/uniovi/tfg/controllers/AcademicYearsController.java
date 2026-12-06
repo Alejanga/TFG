@@ -1,6 +1,8 @@
 package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,6 +25,7 @@ import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.services.TeacherAssignmentsService;
+import com.uniovi.tfg.util.CountText;
 import com.uniovi.tfg.validators.AcademicYearFormValidator;
 
 import jakarta.servlet.http.HttpSession;
@@ -166,18 +169,22 @@ public class AcademicYearsController {
         if (academicYear == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        long enrollments = academicYearsService.countEnrollments(academicYear);
+        long sessions = academicYearsService.countSessions(academicYear);
+        long materials = academicYearsService.countMaterials(academicYear);
+        long statements = academicYearsService.countStatements(academicYear);
         model.addAttribute("academicYear", academicYear);
-        model.addAttribute("enrollmentsCount", academicYearsService.countEnrollments(academicYear));
-        model.addAttribute("sessionsCount", academicYearsService.countSessions(academicYear));
-        model.addAttribute("materialsCount",
-                academicYearsService.countMaterials(academicYear));
-        model.addAttribute("statementsCount",
-                academicYearsService.countStatements(academicYear));
-        model.addAttribute("activitiesCount",
-                academicYearsService.countActivities(academicYear));
-        model.addAttribute("groupsCount", academicYearsService.countGroups(academicYear));
-        model.addAttribute("assignmentsCount",
-                academicYearsService.countAssignments(academicYear));
+        model.addAttribute("enrollmentsCount", enrollments);
+        model.addAttribute("sessionsCount", sessions);
+        model.addAttribute("materialsCount", materials);
+        model.addAttribute("statementsCount", statements);
+        model.addAttribute("deleteWarning", getDeleteWarning(academicYear));
+        if (enrollments == 0 && sessions == 0 && (materials > 0 || statements > 0)) {
+            model.addAttribute("materialsError", getDeleteMaterialsError(academicYear));
+        }
+        if (enrollments > 0 || sessions > 0) {
+            model.addAttribute("studentsError", getDeleteStudentsError(academicYear));
+        }
         return "course/delete";
     }
 
@@ -191,20 +198,84 @@ public class AcademicYearsController {
         if (!academicYearsService.deleteAcademicYear(academicYear)) {
             String error;
             if (academicYearsService.countEnrollments(academicYear) == 0
-                    && academicYearsService.countSessions(academicYear) == 0
-                    && (academicYearsService.countMaterials(academicYear) > 0
-                            || academicYearsService.countStatements(academicYear) > 0)) {
-                error = "No se puede eliminar el curso porque tiene materiales o enunciados.";
+                    && academicYearsService.countSessions(academicYear) == 0) {
+                error = getDeleteMaterialsError(academicYear);
             } else {
-                error = attendanceEnabled
-                        ? "No se puede eliminar el curso porque tiene alumnos o sesiones de asistencia."
-                        : "No se puede eliminar el curso porque tiene alumnos.";
+                error = getDeleteStudentsError(academicYear);
             }
             redirectAttributes.addFlashAttribute("error", error);
             return "redirect:/subject/details/" + subjectId;
         }
         redirectAttributes.addFlashAttribute("message", "Curso eliminado.");
         return "redirect:/subject/details/" + subjectId;
+    }
+
+    private String getDeleteWarning(AcademicYear academicYear) {
+        List<String> parts = new ArrayList<>();
+        long groups = academicYearsService.countGroups(academicYear);
+        long activities = academicYearsService.countActivities(academicYear);
+        long assignments = academicYearsService.countAssignments(academicYear);
+        if (groups > 0) {
+            parts.add(CountText.of(groups, "grupo", "grupos"));
+        }
+        if (activities > 0) {
+            parts.add(CountText.of(activities, "actividad", "actividades"));
+        }
+        if (assignments > 0) {
+            parts.add(CountText.of(assignments, "asignación de profesores",
+                    "asignaciones de profesores"));
+        }
+        if (parts.isEmpty()) {
+            return "Se va a eliminar el curso y su historial de importaciones. Esta operación no se puede deshacer.";
+        }
+        return "Se va a eliminar el curso. También se eliminan: " + String.join(", ", parts)
+                + " y el historial de importaciones. Esta operación no se puede deshacer.";
+    }
+
+    private String getDeleteMaterialsError(AcademicYear academicYear) {
+        List<String> parts = new ArrayList<>();
+        long materials = academicYearsService.countMaterials(academicYear);
+        long statements = academicYearsService.countStatements(academicYear);
+        if (materials > 0) {
+            parts.add(CountText.of(materials, "material", "materiales"));
+        }
+        if (statements > 0) {
+            parts.add(CountText.of(statements, "enunciado", "enunciados"));
+        }
+        String ending = parts.size() == 1
+                ? ". Antes hay que eliminarlo."
+                : ". Antes hay que eliminarlos.";
+        return "No se puede eliminar este curso: tiene " + joinWithAnd(parts) + ending;
+    }
+
+    private String getDeleteStudentsError(AcademicYear academicYear) {
+        long enrollments = academicYearsService.countEnrollments(academicYear);
+        if (attendanceEnabled) {
+            List<String> parts = new ArrayList<>();
+            long sessions = academicYearsService.countSessions(academicYear);
+            if (enrollments > 0) {
+                parts.add(CountText.of(enrollments, "alumno", "alumnos"));
+            }
+            if (sessions > 0) {
+                parts.add(CountText.of(sessions, "sesión de asistencia",
+                        "sesiones de asistencia"));
+            }
+            return "No se puede eliminar este curso: tiene " + joinWithAnd(parts)
+                    + ". Antes hay que quitarlos del curso.";
+        }
+        String students = CountText.of(enrollments, "alumno", "alumnos");
+        String ending = enrollments == 1
+                ? ". Antes hay que quitarlo del curso."
+                : ". Antes hay que quitarlos del curso.";
+        return "No se puede eliminar este curso: tiene " + students + ending;
+    }
+
+    private String joinWithAnd(List<String> parts) {
+        if (parts.size() == 1) {
+            return parts.get(0);
+        }
+        return String.join(", ", parts.subList(0, parts.size() - 1)) + " y "
+                + parts.get(parts.size() - 1);
     }
 
 }

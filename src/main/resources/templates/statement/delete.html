@@ -13,7 +13,9 @@
             <dt class="col-sm-3">Convocatoria</dt>
             <dd class="col-sm-9" th:text="${statement.activity.examCall.name}"></dd>
         </dl>
-        <div class="alert alert-warning" role="alert"
+        <div class="alert alert-warning" role="alert" th:if="${versionsCount == 1}"
+            th:text="${'Se va a eliminar el enunciado con su única versión y su archivo. Esta operación no se puede deshacer.'}"></div>
+        <div class="alert alert-warning" role="alert" th:if="${versionsCount != 1}"
             th:text="${'Se va a eliminar el enunciado con sus ' + versionsCount + ' versiones y sus archivos. Esta operación no se puede deshacer.'}"></div>
         <form th:action="@{/statement/delete/{id}(id=${statement.id})}" method="post">
             <button type="submit" class="btn btn-danger">Confirmar</button>
