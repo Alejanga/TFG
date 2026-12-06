@@ -114,7 +114,7 @@ public class ExamStatementsController {
             return addForm(model, academicYear, activityId, title);
         }
         if (version.getNumber() == 1) {
-            redirectAttributes.addFlashAttribute("message", "Enunciado archivado.");
+            redirectAttributes.addFlashAttribute("message", "Enunciado subido.");
         } else {
             redirectAttributes.addFlashAttribute("message",
                     "Ya había un enunciado con ese título: se ha guardado como versión "

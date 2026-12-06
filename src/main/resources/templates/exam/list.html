@@ -7,8 +7,8 @@
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="mb-0">Archivo de exámenes</h2>
             <div>
-                <a class="btn btn-primary" th:href="@{/statement/add}">Archivar enunciado</a>
-                <a class="btn btn-primary" th:href="@{/scan/add}">Archivar examen escaneado</a>
+                <a class="btn btn-primary" th:href="@{/statement/add}">Subir enunciado</a>
+                <a class="btn btn-primary" th:href="@{/scan/add}">Subir examen escaneado</a>
             </div>
         </div>
         <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
@@ -79,7 +79,7 @@
             </tbody>
         </table>
         <p th:if="${statementsList.isEmpty()}"
-            th:text="${filtered ? 'No hay enunciados con estos filtros.' : 'Todavía no hay enunciados archivados.'}">No hay enunciados.</p>
+            th:text="${filtered ? 'No hay enunciados con estos filtros.' : 'Todavía no hay enunciados subidos.'}">No hay enunciados.</p>
         <h3>Exámenes individuales <span class="badge badge-info">Individual</span></h3>
         <table class="table table-hover" th:if="${!scansList.isEmpty()}">
             <thead>
@@ -112,7 +112,7 @@
             </tbody>
         </table>
         <p th:if="${scansList.isEmpty()}"
-            th:text="${filtered ? 'No hay exámenes individuales con estos filtros.' : 'Todavía no hay exámenes individuales archivados.'}">No hay exámenes individuales.</p>
+            th:text="${filtered ? 'No hay exámenes individuales con estos filtros.' : 'Todavía no hay exámenes individuales subidos.'}">No hay exámenes individuales.</p>
         <nav th:replace="~{fragments/pagination :: pagination}"></nav>
         <div class="mt-3">
             <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>

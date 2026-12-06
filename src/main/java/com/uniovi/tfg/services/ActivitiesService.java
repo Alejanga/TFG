@@ -141,8 +141,8 @@ public class ActivitiesService {
         long statements = examStatementsRepository.countByActivity(activity);
         if (statements > 0) {
             return "No se puede eliminar la actividad porque tiene "
-                    + CountText.of(statements, "enunciado archivado",
-                            "enunciados archivados")
+                    + CountText.of(statements, "enunciado subido",
+                            "enunciados subidos")
                     + ".";
         }
         long scans = scannedExamsRepository.countByActivity(activity);

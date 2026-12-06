@@ -92,7 +92,7 @@ public class ScannedExamsService {
         ScannedExam existing = scannedExamsRepository.findByActivityAndEnrollment(activity,
                 enrollment);
         if (existing != null && !existing.getId().equals(scannedExam.getId())) {
-            return "Ya hay un examen archivado de ese alumno en esa actividad. No se puede sustituir: corrige antes ese otro examen si también está mal.";
+            return "Ya hay un examen subido de ese alumno en esa actividad. No se puede sustituir: corrige antes ese otro examen si también está mal.";
         }
         return null;
     }

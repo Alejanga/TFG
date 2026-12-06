@@ -88,12 +88,12 @@ public class EnrollmentsService {
         }
         if (scannedExamsRepository.countByEnrollment(enrollment) > 0) {
             if (examReassignmentsRepository.countByEnrollment(enrollment) > 0) {
-                return "No se puede quitar al alumno porque tiene exámenes archivados o correcciones de exámenes en este curso.";
+                return "No se puede quitar al alumno porque tiene exámenes subidos o correcciones de exámenes en este curso.";
             }
-            return "No se puede quitar al alumno porque tiene exámenes archivados en este curso.";
+            return "No se puede quitar al alumno porque tiene exámenes subidos en este curso.";
         }
         if (examReassignmentsRepository.countByEnrollment(enrollment) > 0) {
-            return "No se puede quitar al alumno porque tiene exámenes archivados o correcciones de exámenes en este curso.";
+            return "No se puede quitar al alumno porque tiene exámenes subidos o correcciones de exámenes en este curso.";
         }
         return null;
     }

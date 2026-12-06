@@ -46,10 +46,10 @@
                 </tr>
             </tbody>
         </table>
-        <p th:if="${statementsList.isEmpty()}">Todavía no hay enunciados archivados.</p>
+        <p th:if="${statementsList.isEmpty()}">Todavía no hay enunciados subidos.</p>
         <div class="mb-3">
             <a class="btn btn-outline-primary"
-                th:href="@{/statement/add(activityId=${activity.id})}">Archivar enunciado</a>
+                th:href="@{/statement/add(activityId=${activity.id})}">Subir enunciado</a>
         </div>
         <h3>Exámenes individuales</h3>
         <table class="table table-hover" th:if="${!scansList.isEmpty()}">
@@ -75,11 +75,11 @@
                 </tr>
             </tbody>
         </table>
-        <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes archivados de esta
+        <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes subidos de esta
             actividad.</p>
         <div class="mb-3">
             <a class="btn btn-outline-primary"
-                th:href="@{/scan/add(activityId=${activity.id})}">Archivar examen escaneado</a>
+                th:href="@{/scan/add(activityId=${activity.id})}">Subir examen escaneado</a>
         </div>
         <div class="mb-3">
             <a class="btn btn-outline-primary"

@@ -222,7 +222,7 @@ class ScannedExamsServiceTests {
         entityManager.flush();
 
         assertTrue(scannedExamsService.getMoveError(scannedExam, otherActivity, other)
-                .contains("Ya hay un examen archivado"));
+                .contains("Ya hay un examen subido"));
         assertFalse(scannedExamsService.moveScannedExam(scannedExam.getId(),
                 scannedExam.getVersion(), otherActivity, other, professor));
 

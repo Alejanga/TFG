@@ -82,7 +82,7 @@
             </div>
         </div>
         <div class="mb-3">
-            <h3>Exámenes archivados</h3>
+            <h3>Exámenes subidos</h3>
             <table class="table table-hover" th:if="${!scansList.isEmpty()}">
                 <thead>
                     <tr>
@@ -106,11 +106,11 @@
                     </tr>
                 </tbody>
             </table>
-            <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes archivados de este
+            <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes subidos de este
                 alumno.</p>
             <div class="mb-3">
                 <a class="btn btn-outline-primary"
-                    th:href="@{/scan/add(enrollmentId=${enrollment.id})}">Archivar examen escaneado</a>
+                    th:href="@{/scan/add(enrollmentId=${enrollment.id})}">Subir examen escaneado</a>
                 <a class="btn btn-outline-secondary"
                     th:href="@{/exam/list(enrollmentId=${enrollment.id})}">Ver en el archivo de
                     exámenes</a>

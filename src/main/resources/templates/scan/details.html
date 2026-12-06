@@ -18,8 +18,8 @@
                 th:text="${' - Convocatoria ' + scannedExam.activity.examCall.name}">Convocatoria</span>
         </p>
         <p
-            th:text="${'Archivado el ' + #temporals.format(scannedExam.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + scannedExam.createdBy.fullName}">
-            Archivado</p>
+            th:text="${'Subido el ' + #temporals.format(scannedExam.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + scannedExam.createdBy.fullName}">
+            Subido</p>
         <div class="alert alert-success" role="alert" th:if="${message}"
             th:text="${message}"></div>
         <div class="alert alert-danger" role="alert" th:if="${error}"

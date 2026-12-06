@@ -109,7 +109,7 @@ public class ScannedExamsController {
             return addForm(model, academicYear, activity, enrollment, e.getMessage());
         }
         redirectAttributes.addFlashAttribute("message",
-                "Examen archivado (versión " + version.getNumber() + ").");
+                "Examen subido (versión " + version.getNumber() + ").");
         return "redirect:/scan/details/" + version.getScannedExam().getId();
     }
 
