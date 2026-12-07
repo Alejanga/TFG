@@ -1,0 +1,21 @@
+<nav th:fragment="course(current)" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security" aria-label="Migas de pan">
+    <ol class="breadcrumb app-breadcrumb">
+        <li class="breadcrumb-item">
+            <a th:href="@{/subject/list}" sec:authorize="hasAuthority('ROLE_ADMIN')">Asignaturas</a>
+            <a th:href="@{/subject/list}" sec:authorize="!hasAuthority('ROLE_ADMIN')">Mis asignaturas</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a th:href="@{/subject/details/{id}(id=${activeCourse.subject.id})}"
+                th:text="${activeCourse.subject.name}">Asignatura</a>
+        </li>
+        <li class="breadcrumb-item" th:classappend="${#strings.isEmpty(current)} ? 'active'"
+            th:attr="aria-current=${#strings.isEmpty(current)} ? 'page'">
+            <span th:if="${#strings.isEmpty(current)}" th:text="${activeCourse.name}">Curso</span>
+            <a th:if="${!#strings.isEmpty(current)}" th:href="@{/course/home}"
+                th:text="${activeCourse.name}">Curso</a>
+        </li>
+        <li class="breadcrumb-item active" th:if="${!#strings.isEmpty(current)}"
+            aria-current="page" th:text="${current}">Página</li>
+    </ol>
+</nav>

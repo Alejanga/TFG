@@ -1,7 +1,7 @@
 <nav th:fragment="nav" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
-    class="navbar navbar-expand-xl navbar-dark app-navbar">
-    <div class="container">
+    class="navbar navbar-expand-lg navbar-dark app-navbar">
+    <div class="container-fluid">
         <a class="navbar-brand" th:href="@{/home}">
             <i class="fas fa-book"></i> Gestión de asignaturas
         </a>
@@ -32,19 +32,19 @@
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null}">
+                    th:if="${activeCourse != null and sidebar != true}">
                     <a class="nav-link" th:href="@{/student/list}">
                         <i class="fas fa-user-graduate"></i> Alumnado
                     </a>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null}">
+                    th:if="${activeCourse != null and sidebar != true}">
                     <a class="nav-link" th:href="@{/material/list}">
                         <i class="fas fa-folder-open"></i> Materiales
                     </a>
                 </li>
                 <li class="nav-item dropdown" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null}">
+                    th:if="${activeCourse != null and sidebar != true}">
                     <a class="nav-link dropdown-toggle" href="#" id="assessmentDropdown"
                         role="button" data-toggle="dropdown" aria-haspopup="true"
                         aria-expanded="false">
@@ -60,7 +60,7 @@
                     </div>
                 </li>
                 <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null and attendanceEnabled}">
+                    th:if="${activeCourse != null and attendanceEnabled and sidebar != true}">
                     <a class="nav-link" th:href="@{/attendance/list}">
                         <i class="fas fa-clipboard-check"></i> Asistencia
                     </a>

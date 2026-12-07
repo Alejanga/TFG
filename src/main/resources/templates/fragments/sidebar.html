@@ -1,0 +1,84 @@
+<aside class="app-sidebar" th:fragment="sidebar" xmlns:th="http://www.thymeleaf.org"
+    xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:if="${activeCourse != null}">
+    <button class="btn btn-light btn-block d-lg-none text-left" type="button"
+        data-toggle="collapse" data-target="#courseMenu" aria-expanded="false"
+        aria-controls="courseMenu">
+        <i class="fas fa-bars mr-2"></i> Secciones del curso
+    </button>
+    <div class="collapse d-lg-block" id="courseMenu">
+        <div class="app-sidebar-course">
+            <div class="app-sidebar-subject" th:text="${activeCourse.subject.name}">Asignatura</div>
+            <small class="text-muted d-block"
+                th:text="${activeCourse.subject.code + ' (' + activeCourse.name + ')'}">Código (curso)</small>
+        </div>
+        <nav class="nav flex-column" aria-label="Secciones del curso">
+            <a class="nav-link" th:classappend="${currentPath == '/course/home'} ? 'active'"
+                th:attr="aria-current=${currentPath == '/course/home'} ? 'page'"
+                th:href="@{/course/home}">
+                <i class="fas fa-home fa-fw"></i> Portada del curso
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/student')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/student')} ? 'page'"
+                th:href="@{/student/list}">
+                <i class="fas fa-user-graduate fa-fw"></i> Alumnado
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/material')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/material')} ? 'page'"
+                th:href="@{/material/list}">
+                <i class="fas fa-folder-open fa-fw"></i> Materiales
+            </a>
+            <div class="app-sidebar-heading">Evaluación</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/activity')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/activity')} ? 'page'"
+                th:href="@{/activity/list}">
+                <i class="fas fa-tasks fa-fw"></i> Actividades
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/grade/edit')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/grade/edit')} ? 'page'"
+                th:href="@{/grade/edit}">
+                <i class="fas fa-pen fa-fw"></i> Registrar notas
+            </a>
+            <a class="nav-link"
+                th:classappend="${#strings.startsWith(currentPath, '/grade/list') or #strings.startsWith(currentPath, '/grade/student')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/grade/list') or #strings.startsWith(currentPath, '/grade/student')} ? 'page'"
+                th:href="@{/grade/list}">
+                <i class="fas fa-table fa-fw"></i> Consultar notas
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/criteria')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/criteria')} ? 'page'"
+                th:href="@{/criteria/edit}">
+                <i class="fas fa-balance-scale fa-fw"></i> Criterios de evaluación
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/result')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/result')} ? 'page'"
+                th:href="@{/result/list}">
+                <i class="fas fa-chart-bar fa-fw"></i> Resultados
+            </a>
+            <a class="nav-link"
+                th:classappend="${#strings.startsWith(currentPath, '/exam') or #strings.startsWith(currentPath, '/statement') or #strings.startsWith(currentPath, '/scan')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/exam') or #strings.startsWith(currentPath, '/statement') or #strings.startsWith(currentPath, '/scan')} ? 'page'"
+                th:href="@{/exam/list}">
+                <i class="fas fa-file-alt fa-fw"></i> Exámenes
+            </a>
+            <a class="nav-link" th:if="${attendanceEnabled}"
+                th:classappend="${#strings.startsWith(currentPath, '/attendance')} ? 'active'"
+                th:attr="aria-current=${#strings.startsWith(currentPath, '/attendance')} ? 'page'"
+                th:href="@{/attendance/list}">
+                <i class="fas fa-clipboard-check fa-fw"></i> Asistencia
+            </a>
+            <div sec:authorize="hasAuthority('ROLE_ADMIN')">
+                <div class="app-sidebar-heading">Administración del curso</div>
+                <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/group')} ? 'active'"
+                    th:attr="aria-current=${#strings.startsWith(currentPath, '/group')} ? 'page'"
+                    th:href="@{/group/list}">
+                    <i class="fas fa-users fa-fw"></i> Grupos
+                </a>
+                <a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/assignment')} ? 'active'"
+                    th:attr="aria-current=${#strings.startsWith(currentPath, '/assignment')} ? 'page'"
+                    th:href="@{/assignment/list}">
+                    <i class="fas fa-chalkboard-teacher fa-fw"></i> Profesorado
+                </a>
+            </div>
+        </nav>
+    </div>
+</aside>

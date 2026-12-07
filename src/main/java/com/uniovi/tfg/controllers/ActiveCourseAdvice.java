@@ -29,6 +29,16 @@ public class ActiveCourseAdvice {
         return attendanceEnabled;
     }
 
+    @ModelAttribute("currentPath")
+    public String currentPath(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        return path;
+    }
+
     @ModelAttribute("activeCourse")
     public AcademicYear activeCourse(HttpServletRequest request, Principal principal) {
         if (principal == null) {

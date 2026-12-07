@@ -2,85 +2,192 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</h2>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-            <span class="badge badge-secondary" th:if="${academicYear.finished}">Anterior</span>
-            <span class="badge badge-info" th:if="${academicYear.upcoming}">Próximo</span>
-            <span class="badge badge-success"
-                th:if="${!academicYear.finished and !academicYear.upcoming}">En curso</span>
-        </p>
-        <div class="alert alert-info" role="alert" th:if="${academicYear.finished}">
-            Estás consultando un curso anterior. Sus datos se conservan tal y como quedaron.
-        </div>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <p>
-            <span>Comienzo: </span>
-            <span th:text="${#temporals.format(academicYear.startDate, 'dd/MM/yyyy')}"></span>
-        </p>
-        <p>
-            <span>Finalización: </span>
-            <span th:text="${#temporals.format(academicYear.endDate, 'dd/MM/yyyy')}"></span>
-        </p>
-        <div class="mb-3" th:if="${coursesList.size() > 1}">
-            <h3>Cambiar de curso</h3>
-            <a th:each="c : ${coursesList}" class="btn btn-sm"
-                th:classappend="${c.id == academicYear.id} ? 'btn-primary' : 'btn-outline-primary'"
-                th:href="@{/course/select/{id}(id=${c.id})}" th:text="${c.name}"></a>
-        </div>
-        <div class="mb-3">
-            <a class="btn btn-primary" th:href="@{/student/list}">Alumnado</a>
-            <a class="btn btn-primary" th:href="@{/material/list}">Materiales</a>
-            <a class="btn btn-primary" th:href="@{/activity/list}">Actividades</a>
-            <a class="btn btn-primary" th:href="@{/grade/list}">Notas</a>
-            <a class="btn btn-primary" th:if="${attendanceEnabled}"
-                th:href="@{/attendance/list}">Asistencia</a>
-        </div>
-        <div class="mb-3">
-            <h3>Grupos</h3>
-            <table class="table table-sm" th:if="${!groupsList.isEmpty()}">
-                <thead>
-                    <tr>
-                        <th scope="col">Código</th>
-                        <th scope="col">Denominación</th>
-                        <th scope="col">Tipo</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="g : ${groupsList}">
-                        <td th:text="${g.code}"></td>
-                        <td th:text="${g.name}"></td>
-                        <td th:text="${g.type.name}"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <p th:if="${groupsList.isEmpty()}">Este curso todavía no tiene grupos.</p>
-            <a class="btn btn-sm btn-outline-primary" th:href="@{/group/list}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar grupos</a>
-        </div>
-        <div class="mb-3">
-            <h3>Profesorado</h3>
-            <ul th:if="${!assignmentsList.isEmpty()}">
-                <li th:each="a : ${assignmentsList}" th:text="${a.professor.fullName}"></li>
-            </ul>
-            <p th:if="${assignmentsList.isEmpty()}">Este curso todavía no tiene profesores asignados.</p>
-            <a class="btn btn-sm btn-outline-primary" th:href="@{/assignment/list}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar profesorado</a>
-        </div>
-        <div class="mb-3">
-            <a class="btn btn-outline-primary"
-                th:href="@{/course/edit/{id}(id=${academicYear.id})}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Editar curso</a>
-            <a class="btn btn-secondary"
-                th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Volver a la asignatura</a>
-        </div>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${academicYear.subject.name}">Asignatura</h1>
+                    <p class="page-subtitle">
+                        <span th:text="${academicYear.subject.code + ', curso ' + academicYear.name}">Código, curso</span>
+                        <span class="badge badge-secondary" th:if="${academicYear.finished}">Anterior</span>
+                        <span class="badge badge-info" th:if="${academicYear.upcoming}">Próximo</span>
+                        <span class="badge badge-success"
+                            th:if="${!academicYear.finished and !academicYear.upcoming}">En curso</span>
+                        <br>
+                        <span
+                            th:text="${'Del ' + #temporals.format(academicYear.startDate, 'dd/MM/yyyy') + ' al ' + #temporals.format(academicYear.endDate, 'dd/MM/yyyy')}">Fechas</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <div class="dropdown d-inline-block" th:if="${coursesList.size() > 1}">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                            id="courseDropdown" data-toggle="dropdown" aria-haspopup="true"
+                            aria-expanded="false">
+                            Cambiar de curso
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-right" aria-labelledby="courseDropdown">
+                            <a class="dropdown-item" th:each="c : ${coursesList}"
+                                th:href="@{/course/select/{id}(id=${c.id})}"
+                                th:classappend="${c.id == academicYear.id} ? 'active'"
+                                th:attr="aria-current=${c.id == academicYear.id} ? 'true'"
+                                th:text="${c.name}">Curso</a>
+                        </div>
+                    </div>
+                    <a class="btn btn-outline-primary"
+                        th:href="@{/course/edit/{id}(id=${academicYear.id})}"
+                        sec:authorize="hasAuthority('ROLE_ADMIN')">Editar curso</a>
+                </div>
+            </div>
+            <div class="alert alert-info" role="alert" th:if="${academicYear.finished}">
+                <i class="fas fa-info-circle mr-2"></i> Estás consultando un curso anterior. Sus
+                datos se conservan tal y como quedaron.
+            </div>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="row">
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/student/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-user-graduate"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Alumnado</h2>
+                                <p class="small text-muted mb-0">Alumnos matriculados, grupos e
+                                    importación desde SIES</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/material/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-folder-open"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Materiales</h2>
+                                <p class="small text-muted mb-0">Apuntes y documentos del curso con
+                                    sus versiones</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/activity/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-tasks"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Actividades</h2>
+                                <p class="small text-muted mb-0">Exámenes y otras actividades de
+                                    evaluación</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/grade/edit}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-pen"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Registrar notas</h2>
+                                <p class="small text-muted mb-0">Poner o corregir las notas de una
+                                    actividad</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/grade/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-table"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Consultar notas</h2>
+                                <p class="small text-muted mb-0">Todas las notas del curso por
+                                    convocatoria</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/result/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-chart-bar"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Resultados</h2>
+                                <p class="small text-muted mb-0">Notas finales calculadas con los
+                                    criterios</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3" th:if="${attendanceEnabled}">
+                    <a class="card section-card h-100" th:href="@{/attendance/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-clipboard-check"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Asistencia</h2>
+                                <p class="small text-muted mb-0">Pasar lista y consultar la
+                                    asistencia</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-lg-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h2 class="h5">Grupos</h2>
+                            <div class="table-responsive" th:if="${!groupsList.isEmpty()}">
+                                <table class="table table-sm mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Código</th>
+                                            <th scope="col">Denominación</th>
+                                            <th scope="col">Tipo</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="g : ${groupsList}">
+                                            <td th:text="${g.code}"></td>
+                                            <td th:text="${g.name}"></td>
+                                            <td th:text="${g.type.name}"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="mb-0" th:if="${groupsList.isEmpty()}">Este curso todavía no
+                                tiene grupos.</p>
+                            <a class="btn btn-sm btn-outline-primary mt-3" th:href="@{/group/list}"
+                                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar grupos</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h2 class="h5">Profesorado</h2>
+                            <ul class="list-unstyled mb-0" th:if="${!assignmentsList.isEmpty()}">
+                                <li th:each="a : ${assignmentsList}">
+                                    <i class="fas fa-user text-muted mr-2"></i><span
+                                        th:text="${a.professor.fullName}">Profesor</span>
+                                </li>
+                            </ul>
+                            <p class="mb-0" th:if="${assignmentsList.isEmpty()}">Este curso todavía no
+                                tiene profesores asignados.</p>
+                            <a class="btn btn-sm btn-outline-primary mt-3"
+                                th:href="@{/assignment/list}"
+                                sec:authorize="hasAuthority('ROLE_ADMIN')">Gestionar profesorado</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

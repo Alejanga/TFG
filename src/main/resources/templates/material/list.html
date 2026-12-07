@@ -1,78 +1,136 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="mb-0">Materiales</h2>
-            <div>
-                <a class="btn btn-outline-primary" th:href="@{/material/other}">Traer de otros cursos</a>
-                <a class="btn btn-primary" th:href="@{/material/add}">Incorporar material</a>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Materiales')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Materiales</h1>
+                    <p class="page-subtitle">Documentos del curso con todas sus versiones</p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-secondary" th:href="@{/material/other}">
+                        <i class="fas fa-file-import mr-1"></i> Traer de otros cursos
+                    </a>
+                    <a class="btn btn-primary" th:href="@{/material/add}">
+                        <i class="fas fa-plus mr-1"></i> Incorporar material
+                    </a>
+                </div>
             </div>
-        </div>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/material/list}">
-            <div class="form-group mr-2 mb-2">
-                <input type="text" class="form-control" id="searchText" name="searchText"
-                    placeholder="Buscar por título" th:value="${searchText}">
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="type">Tipo</label>
-                <select class="form-control" id="type" name="type">
-                    <option value="" th:selected="${type == null or type == ''}">Todos los tipos</option>
-                    <option th:each="t : ${typesList}" th:value="${t.name()}"
-                        th:text="${t.name}" th:selected="${t.name() == type}">Tipo</option>
-                </select>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Buscar</button>
-        </form>
-        <table class="table table-hover" th:if="${!materialsList.isEmpty()}">
-            <thead>
-                <tr>
-                    <th scope="col">Título</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Versión</th>
-                    <th scope="col">Última versión</th>
-                    <th scope="col">Incorporado</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="m : ${materialsList}">
-                    <td th:text="${m.title}"></td>
-                    <td th:text="${m.type.name}"></td>
-                    <td th:text="${'v' + m.lastVersion}"></td>
-                    <td th:text="${#temporals.format(m.lastVersionDate, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${#temporals.format(m.createdDate, 'dd/MM/yyyy')}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/material/details/{id}(id=${m.id}, searchText=${searchText}, type=${type}, page=${page.number})}">Ver</a>
-                        <a class="btn btn-sm btn-outline-secondary"
-                            th:href="@{/material/download/{id}/{number}(id=${m.id}, number=${m.lastVersion})}"
-                            th:text="${'Descargar v' + m.lastVersion}">Descargar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${totalMaterials == 0}">
-            Todavía no hay materiales en este curso.
-        </p>
-        <p th:if="${totalMaterials > 0 and materialsList.isEmpty()}">
-            No hay materiales que coincidan con la búsqueda.
-        </p>
-        <nav th:replace="~{fragments/pagination :: pagination}"></nav>
-        <div class="mt-3">
-            <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>
-        </div>
+            <div class="card" th:if="${totalMaterials == 0}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-folder-open"></i>
+                        <p class="mb-3">Todavía no hay materiales en este curso.</p>
+                        <a class="btn btn-primary" th:href="@{/material/add}">Incorporar material</a>
+                        <a class="btn btn-outline-secondary" th:href="@{/material/other}">Traer de
+                            otros cursos</a>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${totalMaterials > 0}">
+                <div class="card mb-3">
+                    <div class="card-body py-3">
+                        <form method="get" th:action="@{/material/list}">
+                            <div class="form-row align-items-end">
+                                <div class="col-md-6 mb-2">
+                                    <label for="searchText">Título</label>
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i
+                                                    class="fas fa-search"></i></span>
+                                        </div>
+                                        <input type="text" class="form-control" id="searchText"
+                                            name="searchText" placeholder="Buscar por título"
+                                            th:value="${searchText}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label for="type">Tipo</label>
+                                    <select class="form-control" id="type" name="type">
+                                        <option value=""
+                                            th:selected="${type == null or type == ''}">Todos los tipos</option>
+                                        <option th:each="t : ${typesList}" th:value="${t.name()}"
+                                            th:text="${t.name}" th:selected="${t.name() == type}">Tipo</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-auto mb-2">
+                                    <button type="submit" class="btn btn-primary">Buscar</button>
+                                    <a class="btn btn-link"
+                                        th:if="${!#strings.isEmpty(searchText) or !#strings.isEmpty(type)}"
+                                        th:href="@{/material/list}">Quitar filtros</a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card" th:if="${!materialsList.isEmpty()}">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">Título</th>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col">Versión</th>
+                                    <th scope="col">Última versión</th>
+                                    <th scope="col">Incorporado</th>
+                                    <th scope="col" class="text-right"><span
+                                            class="sr-only">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="m : ${materialsList}">
+                                    <td>
+                                        <a class="font-weight-bold"
+                                            th:href="@{/material/details/{id}(id=${m.id}, searchText=${searchText}, type=${type}, page=${page.number})}"
+                                            th:text="${m.title}">Título</a>
+                                    </td>
+                                    <td><span class="badge badge-light" th:text="${m.type.name}">Tipo</span></td>
+                                    <td th:text="${'v' + m.lastVersion}">Versión</td>
+                                    <td th:text="${#temporals.format(m.lastVersionDate, 'dd/MM/yyyy')}">
+                                        Fecha</td>
+                                    <td th:text="${#temporals.format(m.createdDate, 'dd/MM/yyyy')}">Fecha</td>
+                                    <td class="text-right">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            th:href="@{/material/details/{id}(id=${m.id}, searchText=${searchText}, type=${type}, page=${page.number})}">Ver</a>
+                                        <a class="btn btn-sm btn-outline-secondary"
+                                            th:href="@{/material/download/{id}/{number}(id=${m.id}, number=${m.lastVersion})}"
+                                            th:title="${'Descargar la versión ' + m.lastVersion}"
+                                            th:attr="aria-label=${'Descargar la versión ' + m.lastVersion}">
+                                            <i class="fas fa-download mr-1"></i><span
+                                                th:text="${'v' + m.lastVersion}">v1</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card" th:if="${materialsList.isEmpty()}">
+                    <div class="card-body">
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i>
+                            <p class="mb-3">No hay materiales que coincidan con la búsqueda.</p>
+                            <a class="btn btn-outline-secondary" th:href="@{/material/list}">Quitar
+                                filtros</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <nav th:replace="~{fragments/pagination :: pagination}"></nav>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
