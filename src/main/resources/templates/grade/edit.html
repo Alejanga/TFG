@@ -1,119 +1,131 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Registrar notas</h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form th:action="@{/grade/edit}" method="get">
-            <div class="form-row">
-                <div class="form-group col-md-5">
-                    <label for="activityId">Actividad</label>
-                    <select class="form-control" id="activityId" name="activityId">
-                        <option value="">Elige una actividad</option>
-                        <optgroup th:each="group : ${activityGroups}" th:label="${group.key}">
-                            <option th:each="a : ${group.value}" th:value="${a.id}"
-                                th:text="${a.name + ' (sobre ' + a.maxScoreText + ')'}"
-                                th:selected="${activityId != null and a.id == activityId}">Actividad</option>
-                        </optgroup>
-                    </select>
-                </div>
-                <div class="form-group col-md-5">
-                    <label for="groupId">Grupo</label>
-                    <select class="form-control" id="groupId" name="groupId">
-                        <option value="">Todo el curso</option>
-                        <option th:each="g : ${groupsList}" th:value="${g.id}"
-                            th:text="${g.code + ' - ' + g.name}"
-                            th:selected="${groupId != null and g.id == groupId}">Grupo</option>
-                    </select>
-                </div>
-                <div class="form-group col-md-2">
-                    <label>&nbsp;</label>
-                    <button type="submit" class="btn btn-primary btn-block">Mostrar</button>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Registrar notas')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Registrar notas</h1>
                 </div>
             </div>
-        </form>
-        <div th:if="${activity != null}">
-            <h3 th:text="${activity.name}">Nombre</h3>
-            <p
-                th:text="${'Convocatoria ' + activity.examCall.name + ' - Nota de 0 a ' + activity.maxScoreText}">
-                Convocatoria</p>
-            <p class="text-muted">Escribe la nota con coma o punto, NP si el alumno no se
-                presentó, o deja la casilla vacía si todavía no tiene nota. Una casilla vacía
-                no es un cero.</p>
-            <div class="alert alert-warning" role="alert" th:if="${!removalsList.isEmpty()}">
-                <p>Vas a quitar la nota de estos alumnos:</p>
-                <ul>
-                    <li th:each="e : ${removalsList}"
-                        th:text="${e.student.uo + ' - ' + e.student.lastName + ', ' + e.student.name}">
-                        Alumno</li>
-                </ul>
-                <p class="mb-0">Si es correcto, pulsa «Confirmar y guardar». Si no, corrige las
-                    casillas.</p>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <form th:action="@{/grade/edit}" th:object="${gradesForm}" method="post">
-                <input type="hidden" name="activityId"
-                    th:value="${gradesForm.activityId}">
-                <input type="hidden" name="groupId" th:value="${gradesForm.groupId}">
-                <input type="hidden" th:if="${!removalsList.isEmpty()}" name="confirmRemovals"
-                    value="true">
-                <table class="table table-hover" th:if="${!studentsList.isEmpty()}">
-                    <thead>
-                        <tr>
-                            <th scope="col">UO</th>
-                            <th scope="col">Alumno</th>
-                            <th scope="col">Grupos</th>
-                            <th scope="col">Nota</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="e : ${studentsList}">
-                            <td th:text="${e.student.uo}"></td>
-                            <td
-                                th:text="${e.student.lastName + ', ' + e.student.name}"></td>
-                            <td th:text="${e.groupCodes.isEmpty() ? '-' : e.groupCodes}"></td>
-                            <td>
-                                <input type="text"
-                                    class="form-control form-control-sm grade-input"
-                                    th:name="|values[${e.id}]|"
-                                    th:value="${gradesForm.values[e.id]}" autocomplete="off">
-                                <small class="text-danger"
-                                    th:if="${errorsMap.containsKey(e.id)}"
-                                    th:text="${errorsMap[e.id]}"></small>
-                                <input type="hidden"
-                                    th:if="${gradesForm.versions.containsKey(e.id)}"
-                                    th:name="|versions[${e.id}]|"
-                                    th:value="${gradesForm.versions[e.id]}">
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <p th:if="${studentsList.isEmpty()}">No hay alumnos en este grupo.</p>
-                <div class="mt-3" th:if="${!studentsList.isEmpty()}">
-                    <button type="submit" class="btn btn-primary"
-                        th:text="${!removalsList.isEmpty() ? 'Confirmar y guardar' : 'Guardar notas'}">Guardar notas</button>
-                    <a class="btn btn-secondary"
-                        th:href="@{/activity/details/{id}(id=${activity.id})}">Volver a la actividad</a>
-                    <a class="btn btn-outline-secondary"
-                        th:href="@{/grade/list(examCall=${activity.examCall.name()}, groupId=${groupId})}">Consultar notas</a>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form th:action="@{/grade/edit}" method="get">
+                        <div class="form-row align-items-end">
+                            <div class="form-group col-md-5 mb-2">
+                                <label for="activityId">Actividad</label>
+                                <select class="form-control" id="activityId" name="activityId">
+                                    <option value="">Elige una actividad</option>
+                                    <optgroup th:each="group : ${activityGroups}"
+                                        th:label="${group.key}">
+                                        <option th:each="a : ${group.value}" th:value="${a.id}"
+                                            th:text="${a.name + ' (sobre ' + a.maxScoreText + ')'}"
+                                            th:selected="${activityId != null and a.id == activityId}">Actividad</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-5 mb-2">
+                                <label for="groupId">Grupo</label>
+                                <select class="form-control" id="groupId" name="groupId">
+                                    <option value="">Todo el curso</option>
+                                    <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                        th:text="${g.code + ' - ' + g.name}"
+                                        th:selected="${groupId != null and g.id == groupId}">Grupo</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-2 mb-2">
+                                <button type="submit" class="btn btn-primary btn-block">Mostrar</button>
+                            </div>
+                        </div>
+                    </form>
                 </div>
-                <div class="mt-3" th:if="${studentsList.isEmpty()}">
-                    <a class="btn btn-secondary"
-                        th:href="@{/activity/details/{id}(id=${activity.id})}">Volver a la actividad</a>
-                    <a class="btn btn-outline-secondary"
-                        th:href="@{/grade/list(examCall=${activity.examCall.name()}, groupId=${groupId})}">Consultar notas</a>
+            </div>
+            <div th:if="${activity != null}">
+                <h2 class="h5" th:text="${activity.name}">Nombre</h2>
+                <p class="text-muted"
+                    th:text="${'Convocatoria ' + activity.examCall.name + ' - Nota de 0 a ' + activity.maxScoreText}">
+                    Convocatoria</p>
+                <p class="text-muted">Escribe la nota con coma o punto, NP si el alumno no se
+                    presentó, o deja la casilla vacía si todavía no tiene nota. Una casilla vacía
+                    no es un cero.</p>
+                <div class="alert alert-warning" role="alert" th:if="${!removalsList.isEmpty()}">
+                    <p><i class="fas fa-exclamation-circle mr-2"></i>Vas a quitar la nota de estos
+                        alumnos:</p>
+                    <ul>
+                        <li th:each="e : ${removalsList}"
+                            th:text="${e.student.uo + ' - ' + e.student.lastName + ', ' + e.student.name}">
+                            Alumno</li>
+                    </ul>
+                    <p class="mb-0">Si es correcto, pulsa «Confirmar y guardar». Si no, corrige las
+                        casillas.</p>
                 </div>
-            </form>
-        </div>
+                <form th:action="@{/grade/edit}" th:object="${gradesForm}" method="post">
+                    <input type="hidden" name="activityId"
+                        th:value="${gradesForm.activityId}">
+                    <input type="hidden" name="groupId" th:value="${gradesForm.groupId}">
+                    <input type="hidden" th:if="${!removalsList.isEmpty()}"
+                        name="confirmRemovals" value="true">
+                    <div class="card mb-3" th:if="${!studentsList.isEmpty()}">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th scope="col">UO</th>
+                                        <th scope="col">Alumno</th>
+                                        <th scope="col">Grupos</th>
+                                        <th scope="col">Nota</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="e : ${studentsList}">
+                                        <td th:text="${e.student.uo}"></td>
+                                        <td
+                                            th:text="${e.student.lastName + ', ' + e.student.name}"></td>
+                                        <td th:text="${e.groupCodes.isEmpty() ? '-' : e.groupCodes}"></td>
+                                        <td>
+                                            <input type="text"
+                                                class="form-control form-control-sm grade-input"
+                                                th:name="|values[${e.id}]|"
+                                                th:value="${gradesForm.values[e.id]}"
+                                                autocomplete="off">
+                                            <small class="text-danger"
+                                                th:if="${errorsMap.containsKey(e.id)}"
+                                                th:text="${errorsMap[e.id]}"></small>
+                                            <input type="hidden"
+                                                th:if="${gradesForm.versions.containsKey(e.id)}"
+                                                th:name="|versions[${e.id}]|"
+                                                th:value="${gradesForm.versions[e.id]}">
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="alert alert-info" role="alert" th:if="${studentsList.isEmpty()}">
+                        <i class="fas fa-info-circle mr-2"></i>No hay alumnos en este grupo.
+                    </div>
+                    <div class="form-actions mt-3">
+                        <button type="submit" class="btn btn-primary"
+                            th:if="${!studentsList.isEmpty()}"
+                            th:text="${!removalsList.isEmpty() ? 'Confirmar y guardar' : 'Guardar notas'}">Guardar notas</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/grade/list(examCall=${activity.examCall.name()}, groupId=${groupId})}">Consultar notas</a>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/activity/details/{id}(id=${activity.id})}">Volver a la actividad</a>
+                    </div>
+                </form>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

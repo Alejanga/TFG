@@ -1,124 +1,160 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2
-            th:text="${'Resultado de ' + result.enrollment.student.lastName + ', ' + result.enrollment.student.name}">
-            Resultado</h2>
-        <p>
-            <span th:text="${result.enrollment.student.uo}">UO</span>
-        </p>
-        <p>
-            <span th:text="${'Convocatoria ' + result.examCall.name}">Convocatoria</span>
-            <span class="badge ml-2"
-                th:classappend="${result.status.name() == 'PENDING' ? 'badge-warning' : (result.status.name() == 'OUTDATED' ? 'badge-secondary' : (result.notPresented ? 'badge-light' : (result.minimumsMet ? (result.passed ? 'badge-success' : 'badge-danger') : 'badge-danger')))}"
-                th:text="${result.status.name() == 'PENDING' ? 'Pendiente' : (result.status.name() == 'OUTDATED' ? 'Desactualizado' : (result.notPresented ? 'No presentado' : (result.minimumsMet ? (result.passed ? 'Aprobado' : 'Suspenso') : 'Suspenso por mínimos')))}">Estado</span>
-        </p>
-        <h3 th:if="${result.status.name() != 'PENDING'}" th:text="${result.finalText}">Nota</h3>
-        <h3 th:if="${result.status.name() == 'PENDING'}">Pendiente</h3>
-        <dl class="row">
-            <dt class="col-sm-3" th:if="${result.rawScore != null}">Nota sin redondear</dt>
-            <dd class="col-sm-9" th:if="${result.rawScore != null}"
-                th:text="${result.rawScore.stripTrailingZeros().toPlainString().replace('.', ',')}">
-                Nota</dd>
-            <dt class="col-sm-3" th:if="${result.presentedPercentage != null}">Presentado a</dt>
-            <dd class="col-sm-9" th:if="${result.presentedPercentage != null}"
-                th:text="${result.presentedPercentage.setScale(2, T(java.math.RoundingMode).HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',') + ' % de la nota final'}">
-                Porcentaje</dd>
-            <dt class="col-sm-3" th:if="${result.calculatedAt != null}">Calculado</dt>
-            <dd class="col-sm-9" th:if="${result.calculatedAt != null}">
-                <span th:text="${#temporals.format(result.calculatedAt, 'dd/MM/yyyy HH:mm')}"></span>
-                <span th:if="${result.calculatedBy != null}"
-                    th:text="${' por ' + result.calculatedBy.fullName}"></span>
-                <span th:text="${' con la versión ' + result.criteriaVersion + ' de los criterios'}"></span>
-            </dd>
-        </dl>
-        <div class="alert alert-warning" role="alert"
-            th:if="${result.status.name() == 'OUTDATED'}">Este resultado está desactualizado:
-            han cambiado notas o criterios después de calcularlo. Vuelve a calcular los
-            resultados.</div>
-        <div class="alert alert-info" role="alert" th:if="${!result.issuesList.isEmpty()}">
-            <p class="mb-0" th:each="issue : ${result.issuesList}" th:text="${issue}"></p>
-        </div>
-        <h3 th:if="${!result.parts.isEmpty()}">Partes</h3>
-        <div class="table-responsive" th:if="${!result.parts.isEmpty()}">
-            <table class="table table-hover table-sm">
-                <thead>
-                    <tr>
-                        <th scope="col">Parte</th>
-                        <th scope="col">Peso (%)</th>
-                        <th scope="col">Nota sobre 10</th>
-                        <th scope="col">Mínimo</th>
-                        <th scope="col">Cumple el mínimo</th>
-                        <th scope="col">Conservada de la ordinaria</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="p : ${result.parts}">
-                        <td th:text="${p.name}"></td>
-                        <td
-                            th:text="${p.weight.stripTrailingZeros().toPlainString().replace('.', ',')}">
-                            Peso</td>
-                        <td th:text="${p.scoreText}"></td>
-                        <td th:if="${p.minimum != null}"
-                            th:text="${p.minimum.stripTrailingZeros().toPlainString().replace('.', ',')}">
-                            Mínimo</td>
-                        <td th:if="${p.minimum == null}">-</td>
-                        <td
-                            th:text="${p.minimum == null ? '-' : (p.minimumMet ? 'Sí' : 'No')}">
-                            Cumple</td>
-                        <td th:text="${p.kept ? 'Sí' : ''}"></td>
-                    </tr>
-                </tbody>
-            </table>
-            <small class="text-muted" th:if="${result.hasKeptParts()}">Las partes conservadas
-                toman la nota del resultado de la convocatoria ordinaria.</small>
-        </div>
-        <h3 th:if="${!result.details.isEmpty()}">Desglose</h3>
-        <div class="table-responsive" th:if="${!result.details.isEmpty()}">
-            <table class="table table-hover table-sm">
-                <thead>
-                    <tr>
-                        <th scope="col">Parte</th>
-                        <th scope="col">Actividad</th>
-                        <th scope="col">Nota</th>
-                        <th scope="col">Peso en la parte (%)</th>
-                        <th scope="col">Peso en la nota final (%)</th>
-                        <th scope="col">Aporta</th>
-                        <th scope="col">Mínimo</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="d : ${result.details}">
-                        <td th:text="${d.partName}"></td>
-                        <td th:text="${d.activityName}"></td>
-                        <td th:text="${d.gradeLabel}">Nota</td>
-                        <td
-                            th:text="${d.weightInPart.stripTrailingZeros().toPlainString().replace('.', ',')}">
-                            Peso</td>
-                        <td th:text="${d.weightInFinalText}"></td>
-                        <td th:text="${d.contributionText}"></td>
-                        <td>
-                            <span th:if="${d.minimum != null}"
-                                th:classappend="${!d.minimumMet ? 'text-danger' : ''}"
-                                th:text="${d.minimum.stripTrailingZeros().toPlainString().replace('.', ',')}">
-                                Mínimo</span>
-                            <span th:if="${d.minimum == null}">-</span>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-3">
-            <a class="btn btn-secondary"
-                th:href="@{/result/list(examCall=${examCall}, groupId=${groupId})}">Volver a los
-                resultados</a>
-            <a class="btn btn-outline-primary"
-                th:href="@{/grade/student/{id}(id=${result.enrollment.id})}">Ver notas del
-                alumno</a>
-        </div>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Resultados', url=@{/result/list}, current=${result.enrollment.student.lastName + ', ' + result.enrollment.student.name})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title"
+                        th:text="${'Resultado de ' + result.enrollment.student.lastName + ', ' + result.enrollment.student.name}">
+                        Resultado</h1>
+                    <p class="page-subtitle">
+                        <span th:text="${result.enrollment.student.uo}">UO</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/result/list(examCall=${examCall}, groupId=${groupId})}">Volver a
+                        los resultados</a>
+                    <a class="btn btn-outline-primary"
+                        th:href="@{/grade/student/{id}(id=${result.enrollment.id})}">Ver notas del
+                        alumno</a>
+                </div>
+            </div>
+            <div class="alert alert-warning" role="alert"
+                th:if="${result.status.name() == 'OUTDATED'}">
+                <i class="fas fa-exclamation-circle mr-2"></i>Este resultado está desactualizado:
+                han cambiado notas o criterios después de calcularlo. Vuelve a calcular los
+                resultados.</div>
+            <div class="alert alert-info" role="alert" th:if="${!result.issuesList.isEmpty()}">
+                <p class="mb-0" th:each="issue, i : ${result.issuesList}">
+                    <i class="fas fa-info-circle mr-2" th:if="${i.first}"></i><span
+                        th:text="${issue}">Aviso</span>
+                </p>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Convocatoria</dt>
+                        <dd class="col-sm-8 col-lg-9">
+                            <span th:text="${result.examCall.name}">Convocatoria</span>
+                            <span class="badge ml-2"
+                                th:classappend="${result.status.name() == 'PENDING' ? 'badge-warning' : (result.status.name() == 'OUTDATED' ? 'badge-secondary' : (result.notPresented ? 'badge-light' : (result.minimumsMet ? (result.passed ? 'badge-success' : 'badge-danger') : 'badge-danger')))}"
+                                th:text="${result.status.name() == 'PENDING' ? 'Pendiente' : (result.status.name() == 'OUTDATED' ? 'Desactualizado' : (result.notPresented ? 'No presentado' : (result.minimumsMet ? (result.passed ? 'Aprobado' : 'Suspenso') : 'Suspenso por mínimos')))}">Estado</span>
+                        </dd>
+                        <dt class="col-sm-4 col-lg-3">Nota final</dt>
+                        <dd class="col-sm-8 col-lg-9">
+                            <span th:if="${result.status.name() != 'PENDING'}"
+                                th:text="${result.finalText}">Nota</span>
+                            <span th:if="${result.status.name() == 'PENDING'}">Pendiente</span>
+                        </dd>
+                        <dt class="col-sm-4 col-lg-3" th:if="${result.rawScore != null}">Nota sin
+                            redondear</dt>
+                        <dd class="col-sm-8 col-lg-9" th:if="${result.rawScore != null}"
+                            th:text="${result.rawScore.stripTrailingZeros().toPlainString().replace('.', ',')}">
+                            Nota</dd>
+                        <dt class="col-sm-4 col-lg-3" th:if="${result.presentedPercentage != null}">
+                            Presentado a</dt>
+                        <dd class="col-sm-8 col-lg-9" th:if="${result.presentedPercentage != null}"
+                            th:text="${result.presentedPercentage.setScale(2, T(java.math.RoundingMode).HALF_UP).stripTrailingZeros().toPlainString().replace('.', ',') + ' % de la nota final'}">
+                            Porcentaje</dd>
+                        <dt class="col-sm-4 col-lg-3" th:if="${result.calculatedAt != null}">
+                            Calculado</dt>
+                        <dd class="col-sm-8 col-lg-9" th:if="${result.calculatedAt != null}">
+                            <span
+                                th:text="${#temporals.format(result.calculatedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                            <span th:if="${result.calculatedBy != null}"
+                                th:text="${' por ' + result.calculatedBy.fullName}"></span>
+                            <span
+                                th:text="${' con la versión ' + result.criteriaVersion + ' de los criterios'}"></span>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!result.parts.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">Partes</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">Parte</th>
+                                    <th scope="col">Peso (%)</th>
+                                    <th scope="col">Nota sobre 10</th>
+                                    <th scope="col">Mínimo</th>
+                                    <th scope="col">Cumple el mínimo</th>
+                                    <th scope="col">Conservada de la ordinaria</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${result.parts}">
+                                    <td th:text="${p.name}"></td>
+                                    <td
+                                        th:text="${p.weight.stripTrailingZeros().toPlainString().replace('.', ',')}">
+                                        Peso</td>
+                                    <td th:text="${p.scoreText}"></td>
+                                    <td th:if="${p.minimum != null}"
+                                        th:text="${p.minimum.stripTrailingZeros().toPlainString().replace('.', ',')}">
+                                        Mínimo</td>
+                                    <td th:if="${p.minimum == null}">-</td>
+                                    <td
+                                        th:text="${p.minimum == null ? '-' : (p.minimumMet ? 'Sí' : 'No')}">
+                                        Cumple</td>
+                                    <td th:text="${p.kept ? 'Sí' : ''}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted d-block mt-2"
+                        th:if="${result.hasKeptParts()}">Las partes conservadas toman la nota del
+                        resultado de la convocatoria ordinaria.</small>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!result.details.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">Desglose</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">Parte</th>
+                                    <th scope="col">Actividad</th>
+                                    <th scope="col">Nota</th>
+                                    <th scope="col">Peso en la parte (%)</th>
+                                    <th scope="col">Peso en la nota final (%)</th>
+                                    <th scope="col">Aporta</th>
+                                    <th scope="col">Mínimo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="d : ${result.details}">
+                                    <td th:text="${d.partName}"></td>
+                                    <td th:text="${d.activityName}"></td>
+                                    <td th:text="${d.gradeLabel}">Nota</td>
+                                    <td
+                                        th:text="${d.weightInPart.stripTrailingZeros().toPlainString().replace('.', ',')}">
+                                        Peso</td>
+                                    <td th:text="${d.weightInFinalText}"></td>
+                                    <td th:text="${d.contributionText}"></td>
+                                    <td>
+                                        <span th:if="${d.minimum != null}"
+                                            th:classappend="${!d.minimumMet ? 'text-danger' : ''}"
+                                            th:text="${d.minimum.stripTrailingZeros().toPlainString().replace('.', ',')}">
+                                            Mínimo</span>
+                                        <span th:if="${d.minimum == null}">-</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

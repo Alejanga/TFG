@@ -1,109 +1,145 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="mb-0">Notas</h2>
-            <div>
-                <a class="btn btn-outline-primary mr-2"
-                    th:href="@{/criteria/edit(examCall=${examCall})}">Criterios de evaluación</a>
-                <a class="btn btn-outline-primary mr-2"
-                    th:href="@{/result/list(examCall=${examCall})}">Resultados</a>
-                <a class="btn btn-primary" th:href="@{/grade/edit}">Registrar notas</a>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Consultar notas')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Notas</h1>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/criteria/edit(examCall=${examCall})}">Criterios de evaluación</a>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/result/list(examCall=${examCall})}">Resultados</a>
+                    <a class="btn btn-primary" th:href="@{/grade/edit}">Registrar notas</a>
+                </div>
             </div>
-        </div>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/grade/list}">
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="examCall">Convocatoria</label>
-                <select class="form-control" id="examCall" name="examCall">
-                    <option th:each="c : ${callsList}" th:value="${c.name()}"
-                        th:text="${c.name}" th:selected="${c.name() == examCall}">Convocatoria</option>
-                </select>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="groupId">Grupo</label>
-                <select class="form-control" id="groupId" name="groupId">
-                    <option value="" th:selected="${groupId == null}">Todos los grupos</option>
-                    <option th:each="g : ${groupsList}" th:value="${g.id}"
-                        th:text="${g.code + ' - ' + g.name}" th:selected="${g.id == groupId}">Grupo</option>
-                </select>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="searchText">Alumno</label>
-                <input type="text" class="form-control" id="searchText" name="searchText"
-                    placeholder="UO, nombre o apellidos" th:value="${searchText}">
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form method="get" th:action="@{/grade/list}">
+                        <div class="form-row align-items-end">
+                            <div class="col-md-3 mb-2">
+                                <label for="examCall">Convocatoria</label>
+                                <select class="form-control" id="examCall" name="examCall">
+                                    <option th:each="c : ${callsList}" th:value="${c.name()}"
+                                        th:text="${c.name}"
+                                        th:selected="${c.name() == examCall}">Convocatoria</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="groupId">Grupo</label>
+                                <select class="form-control" id="groupId" name="groupId">
+                                    <option value="" th:selected="${groupId == null}">Todos los
+                                        grupos</option>
+                                    <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                        th:text="${g.code + ' - ' + g.name}"
+                                        th:selected="${g.id == groupId}">Grupo</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label for="searchText">Alumno</label>
+                                <input type="text" class="form-control" id="searchText"
+                                    name="searchText" placeholder="UO, nombre o apellidos"
+                                    th:value="${searchText}">
+                            </div>
+                            <div class="col-md-auto mb-2">
+                                <button type="submit" class="btn btn-primary">Filtrar</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Filtrar</button>
-        </form>
-        <h3 th:text="${'Convocatoria ' + examCallName}">Convocatoria</h3>
-        <div th:if="${activitiesList.isEmpty()}">
-            <p>No hay actividades en esta convocatoria.</p>
-            <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
-        </div>
-        <p th:if="${!activitiesList.isEmpty() and studentsList.isEmpty()}">No hay alumnos que
-            cumplan el filtro.</p>
-        <div class="table-responsive"
-            th:if="${!activitiesList.isEmpty() and !studentsList.isEmpty()}">
-            <table class="table table-hover table-sm">
-                <thead>
-                    <tr>
-                        <th scope="col" rowspan="2">UO</th>
-                        <th scope="col" rowspan="2">Alumno</th>
-                        <th scope="col" class="text-center" th:if="${theoryCount > 0}"
-                            th:attr="colspan=${theoryCount}">Teoría</th>
-                        <th scope="col" class="text-center" th:if="${practiceCount > 0}"
-                            th:attr="colspan=${practiceCount}">Prácticas</th>
-                        <th scope="col" class="text-center" th:if="${noPartCount > 0}"
-                            th:attr="colspan=${noPartCount}">Sin parte</th>
-                        <th scope="col" rowspan="2">Nota final</th>
-                    </tr>
-                    <tr>
-                        <th scope="col" th:each="a : ${activitiesList}">
-                            <span th:text="${a.name}"></span>
-                            <br>
-                            <small class="text-muted"
-                                th:text="${a.type.name() == 'EXAM' ? 'Examen, sobre ' + a.maxScoreText : 'sobre ' + a.maxScoreText}">
-                                sobre 10</small>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="e : ${studentsList}" th:with="studentGrades=${gradesTable[e.id]}, result=${resultsTable[e.id]}">
-                        <td th:text="${e.student.uo}"></td>
-                        <td>
-                            <a th:href="@{/grade/student/{id}(id=${e.id}, examCall=${examCall}, groupId=${groupId}, searchText=${searchText})}"
-                                th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</a>
-                        </td>
-                        <td class="grade-cell" th:each="a : ${activitiesList}"
-                            th:with="grade=${studentGrades != null ? studentGrades[a.id] : null}">
-                            <span th:if="${grade != null}" th:text="${grade.scoreText}"></span>
-                            <span class="text-muted" th:if="${grade == null}"
-                                title="Sin nota">-</span>
-                        </td>
-                        <td>
-                            <span th:if="${result != null}" th:text="${result.finalText}"></span>
-                            <small class="text-muted"
-                                th:if="${result != null and result.status.name() == 'PENDING'}">(pendiente)</small>
-                            <small class="text-muted"
-                                th:if="${result != null and result.status.name() == 'OUTDATED'}">(desactualizada)</small>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <small class="text-muted" th:if="${!activitiesList.isEmpty() and !studentsList.isEmpty()}">NP:
-            no presentado. -: todavía sin nota.</small>
+            <div class="card mb-3" th:if="${activitiesList.isEmpty()}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-tasks"></i>
+                        <p class="mb-3">No hay actividades en esta convocatoria.</p>
+                        <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3"
+                th:if="${!activitiesList.isEmpty() and studentsList.isEmpty()}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p class="mb-0">No hay alumnos que cumplan el filtro.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3"
+                th:if="${!activitiesList.isEmpty() and !studentsList.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5" th:text="${'Convocatoria ' + examCallName}">Convocatoria</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col" rowspan="2">UO</th>
+                                    <th scope="col" rowspan="2">Alumno</th>
+                                    <th scope="col" class="text-center"
+                                        th:if="${theoryCount > 0}"
+                                        th:attr="colspan=${theoryCount}">Teoría</th>
+                                    <th scope="col" class="text-center"
+                                        th:if="${practiceCount > 0}"
+                                        th:attr="colspan=${practiceCount}">Prácticas</th>
+                                    <th scope="col" class="text-center"
+                                        th:if="${noPartCount > 0}"
+                                        th:attr="colspan=${noPartCount}">Sin parte</th>
+                                    <th scope="col" rowspan="2">Nota final</th>
+                                </tr>
+                                <tr>
+                                    <th scope="col" th:each="a : ${activitiesList}">
+                                        <span th:text="${a.name}"></span>
+                                        <br>
+                                        <small class="text-muted"
+                                            th:text="${a.type.name() == 'EXAM' ? 'Examen, sobre ' + a.maxScoreText : 'sobre ' + a.maxScoreText}">
+                                            sobre 10</small>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="e : ${studentsList}" th:with="studentGrades=${gradesTable[e.id]}, result=${resultsTable[e.id]}">
+                                    <td th:text="${e.student.uo}"></td>
+                                    <td>
+                                        <a th:href="@{/grade/student/{id}(id=${e.id}, examCall=${examCall}, groupId=${groupId}, searchText=${searchText})}"
+                                            th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</a>
+                                    </td>
+                                    <td class="grade-cell" th:each="a : ${activitiesList}"
+                                        th:with="grade=${studentGrades != null ? studentGrades[a.id] : null}">
+                                        <span th:if="${grade != null}"
+                                            th:text="${grade.scoreText}"></span>
+                                        <span class="text-muted" th:if="${grade == null}"
+                                            title="Sin nota">-</span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${result != null}"
+                                            th:text="${result.finalText}"></span>
+                                        <small class="text-muted"
+                                            th:if="${result != null and result.status.name() == 'PENDING'}">(pendiente)</small>
+                                        <small class="text-muted"
+                                            th:if="${result != null and result.status.name() == 'OUTDATED'}">(desactualizada)</small>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted d-block mt-2">NP: no presentado. -: todavía sin
+                        nota.</small>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
