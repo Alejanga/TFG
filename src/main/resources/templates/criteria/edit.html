@@ -159,7 +159,7 @@
                                 <span th:text="${activity.name}">Actividad</span>
                                 <br>
                                 <small class="text-muted"
-                                    th:text="${activity.type.name + ', sobre ' + activity.maxScoreText}">
+                                    th:text="${activity.type.name + (activity.part == null ? '' : ' de ' + activity.part.lowerName) + ', sobre ' + activity.maxScoreText}">
                                     Tipo</small>
                                 <span class="text-danger d-block"
                                     th:if="${#fields.hasErrors('items[' + stat.index + '].activityId')}"
@@ -196,6 +196,8 @@
                         </tr>
                     </tbody>
                 </table>
+                <p class="text-muted">Las actividades de teoría no pueden ir en una parte que se
+                    llame Prácticas, ni las de prácticas en una que se llame Teoría.</p>
             </div>
             <div class="mt-3">
                 <button type="submit" class="btn btn-primary" name="action"

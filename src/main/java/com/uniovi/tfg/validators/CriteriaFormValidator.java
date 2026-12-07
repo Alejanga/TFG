@@ -11,6 +11,7 @@ import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
 
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
@@ -19,6 +20,7 @@ import com.uniovi.tfg.forms.ItemForm;
 import com.uniovi.tfg.forms.PartForm;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.EvaluationCriteriaService;
+import com.uniovi.tfg.util.SearchText;
 
 @Component
 public class CriteriaFormValidator implements Validator {
@@ -122,6 +124,11 @@ public class CriteriaFormValidator implements Validator {
                         : null;
                 if (!isNamed(part)) {
                     errors.rejectValue(path + ".part", "Error.criteria.item.part.empty");
+                } else if (activityOk && isPartMismatch(activity, part)) {
+                    errors.rejectValue(path + ".part", "Error.criteria.item.part.mismatch",
+                            new Object[] { activity.getPart().getLowerName(),
+                                    part.getName().trim() },
+                            null);
                 }
                 if (item.getWeight() == null) {
                     if (!errors.hasFieldErrors(path + ".weight")) {
@@ -212,6 +219,12 @@ public class CriteriaFormValidator implements Validator {
 
     private boolean isNamed(PartForm part) {
         return part != null && part.getName() != null && !part.getName().trim().isEmpty();
+    }
+
+    private boolean isPartMismatch(Activity activity, PartForm part) {
+        String name = SearchText.normalize(part.getName());
+        return (activity.getPart() == ActivityPart.PRACTICE && "teoria".equals(name))
+                || (activity.getPart() == ActivityPart.THEORY && "practicas".equals(name));
     }
 
     private boolean isOutOfRange(BigDecimal value, BigDecimal min, BigDecimal max,

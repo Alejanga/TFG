@@ -1,5 +1,6 @@
 package com.uniovi.tfg.validators;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -15,6 +16,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
@@ -216,6 +218,44 @@ class CriteriaFormValidatorTests {
         assertFalse(validate(form).hasErrors());
     }
 
+    @Test
+    void practiceActivityInATeoriaPartGivesThePartMismatchError() {
+        Activity practice = createActivity("Práctica 1", ActivityPart.PRACTICE);
+        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        form.getParts().add(part("Teoría", "100"));
+        form.getItems().add(item(practice, 1, "100"));
+
+        BeanPropertyBindingResult result = validate(form);
+
+        assertEquals("Error.criteria.item.part.mismatch",
+                result.getFieldError("items[0].part").getCode());
+    }
+
+    @Test
+    void theoryActivityInAPracticasPartGivesThePartMismatchError() {
+        Activity theory = createActivity("Teoría 1", ActivityPart.THEORY);
+        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        form.getParts().add(part("PRACTICAS", "100"));
+        form.getItems().add(item(theory, 1, "100"));
+
+        BeanPropertyBindingResult result = validate(form);
+
+        assertEquals("Error.criteria.item.part.mismatch",
+                result.getFieldError("items[0].part").getCode());
+    }
+
+    @Test
+    void practiceActivityInAnAsistenciaPartHasNoPartMismatchError() {
+        Activity practice = createActivity("Práctica 1", ActivityPart.PRACTICE);
+        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        form.getParts().add(part("Asistencia", "100"));
+        form.getItems().add(item(practice, 1, "100"));
+
+        BeanPropertyBindingResult result = validate(form);
+
+        assertFalse(result.hasFieldErrors("items[0].part"));
+    }
+
     private CriteriaForm createForm(ExamCall examCall, String action) {
         CriteriaForm form = new CriteriaForm();
         form.setExamCall(examCall.name());
@@ -239,6 +279,12 @@ class CriteriaFormValidatorTests {
         item.setPart(part);
         item.setWeight(new BigDecimal(weight));
         return item;
+    }
+
+    private Activity createActivity(String name, ActivityPart part) {
+        Activity activity = new Activity(course, name, ExamCall.ORDINARY, new BigDecimal("10"));
+        activity.setPart(part);
+        return activitiesService.addActivity(activity, course);
     }
 
     private BeanPropertyBindingResult validate(CriteriaForm form) {

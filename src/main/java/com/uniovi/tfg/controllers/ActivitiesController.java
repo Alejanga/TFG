@@ -173,6 +173,13 @@ public class ActivitiesController {
         activity.setId(id);
         activity.setAcademicYear(stored.getAcademicYear());
         activityFormValidator.validate(activity, result);
+        if (!result.hasErrors()) {
+            String partChangeError = activitiesService.getPartChangeError(stored,
+                    activity.getPart());
+            if (partChangeError != null) {
+                result.rejectValue("part", null, partChangeError);
+            }
+        }
         if (result.hasErrors()) {
             model.addAttribute("callsList", ExamCall.values());
             model.addAttribute("typesList", ActivityType.values());

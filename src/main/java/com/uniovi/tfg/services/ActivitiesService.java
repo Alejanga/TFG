@@ -16,6 +16,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ActivityType;
+import com.uniovi.tfg.entities.CriteriaItem;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
@@ -25,6 +26,7 @@ import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 import com.uniovi.tfg.util.CountText;
+import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class ActivitiesService {
@@ -160,6 +162,21 @@ public class ActivitiesService {
             evaluationResultsService.markOutdated(stored.getAcademicYear(), stored.getExamCall());
         }
         return true;
+    }
+
+    public String getPartChangeError(Activity stored, ActivityPart newPart) {
+        if (stored == null || newPart == null || newPart == stored.getPart()) {
+            return null;
+        }
+        for (CriteriaItem item : criteriaItemsRepository.findByActivity(stored)) {
+            String name = SearchText.normalize(item.getPart().getName());
+            if ((newPart == ActivityPart.PRACTICE && "teoria".equals(name))
+                    || (newPart == ActivityPart.THEORY && "practicas".equals(name))) {
+                return "No se puede cambiar la parte: en los criterios de evaluación la actividad está en la parte "
+                        + item.getPart().getName() + ". Cámbiala antes allí.";
+            }
+        }
+        return null;
     }
 
     public String getDeleteError(Activity activity) {

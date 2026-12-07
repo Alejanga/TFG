@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Subject;
@@ -206,7 +207,24 @@ class EvaluationCriteriaServiceTests {
         assertEquals(0, loaded.getParts().get(0).getWeight().compareTo(new BigDecimal("100")));
         assertEquals(1, loaded.getItems().get(0).getPart());
         assertEquals(0, loaded.getItems().get(0).getWeight().compareTo(new BigDecimal("100")));
+        assertEquals(ordinary1.getId(), loaded.getItems().get(0).getActivityId());
+        assertNull(loaded.getParts().get(1).getName());
         assertNull(loaded.getItems().get(1).getPart());
+    }
+
+    @Test
+    void getFormWithoutCriteriaUsesTheDefaultPartsAndTheActivityParts() {
+        Activity theory = createActivity("Teoría 1", ActivityPart.THEORY);
+        Activity practice = createActivity("Práctica 1", ActivityPart.PRACTICE);
+        Activity withoutPart = createActivity("Sin parte", null);
+
+        CriteriaForm form = evaluationCriteriaService.getForm(course, ExamCall.ORDINARY);
+
+        assertEquals("Teoría", form.getParts().get(0).getName());
+        assertEquals("Prácticas", form.getParts().get(1).getName());
+        assertEquals(1, itemOf(form, theory).getPart());
+        assertEquals(2, itemOf(form, practice).getPart());
+        assertNull(itemOf(form, withoutPart).getPart());
     }
 
     @Test
@@ -262,6 +280,21 @@ class EvaluationCriteriaServiceTests {
         item.setPart(part);
         item.setWeight(new BigDecimal(weight));
         return item;
+    }
+
+    private ItemForm itemOf(CriteriaForm form, Activity activity) {
+        for (ItemForm item : form.getItems()) {
+            if (activity.getId().equals(item.getActivityId())) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private Activity createActivity(String name, ActivityPart part) {
+        Activity activity = new Activity(course, name, ExamCall.ORDINARY, new BigDecimal("10"));
+        activity.setPart(part);
+        return activitiesService.addActivity(activity, course);
     }
 
 }

@@ -1,5 +1,7 @@
 package com.uniovi.tfg.repositories;
 
+import java.util.List;
+
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
@@ -10,5 +12,7 @@ import com.uniovi.tfg.entities.CriteriaItem;
 public interface CriteriaItemsRepository extends CrudRepository<CriteriaItem, Long> {
 
     long countByActivity(Activity activity);
+
+    List<CriteriaItem> findByActivity(Activity activity);
 
 }

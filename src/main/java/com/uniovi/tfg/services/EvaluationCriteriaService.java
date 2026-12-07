@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.CriteriaItem;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
@@ -80,6 +81,11 @@ public class EvaluationCriteriaService {
                         break;
                     }
                 }
+            } else if (i == 0) {
+                // Sin criterios todavía, se empieza con las partes Teoría y Prácticas y cada actividad en la suya
+                partForm.setName(ActivityPart.THEORY.getName());
+            } else if (i == 1) {
+                partForm.setName(ActivityPart.PRACTICE.getName());
             }
             form.getParts().add(partForm);
         }
@@ -96,6 +102,10 @@ public class EvaluationCriteriaService {
                         }
                     }
                 }
+            } else if (activity.getPart() == ActivityPart.THEORY) {
+                itemForm.setPart(1);
+            } else if (activity.getPart() == ActivityPart.PRACTICE) {
+                itemForm.setPart(2);
             }
             form.getItems().add(itemForm);
         }

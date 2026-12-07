@@ -28,6 +28,9 @@ import com.uniovi.tfg.entities.Grade;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.CriteriaForm;
+import com.uniovi.tfg.forms.ItemForm;
+import com.uniovi.tfg.forms.PartForm;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
@@ -49,6 +52,9 @@ class ActivitiesServiceTests {
 
     @Autowired
     private UsersService usersService;
+
+    @Autowired
+    private EvaluationCriteriaService evaluationCriteriaService;
 
     @Autowired
     private StudentsRepository studentsRepository;
@@ -257,6 +263,27 @@ class ActivitiesServiceTests {
         assertEquals(List.of(activity), groups.get("Ordinaria - Sin parte"));
     }
 
+    @Test
+    void partChangeToPracticeIsRejectedWhenTheCriteriaPutTheActivityInTeoria() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                ActivityType.EXAM, ActivityPart.THEORY);
+        saveCriteriaInPart(activity, "Teoría");
+
+        assertEquals(
+                "No se puede cambiar la parte: en los criterios de evaluación la actividad está en la parte Teoría. Cámbiala antes allí.",
+                activitiesService.getPartChangeError(activity, ActivityPart.PRACTICE));
+        assertNull(activitiesService.getPartChangeError(activity, ActivityPart.THEORY));
+    }
+
+    @Test
+    void partChangeToPracticeIsAllowedWhenTheCriteriaPartIsNotTeoria() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                ActivityType.EXAM, ActivityPart.THEORY);
+        saveCriteriaInPart(activity, "Asistencia");
+
+        assertNull(activitiesService.getPartChangeError(activity, ActivityPart.PRACTICE));
+    }
+
     private AcademicYear createCourse(int startYear) {
         return academicYearsService.addAcademicYear(new AcademicYear(course.getSubject(),
                 startYear, startYear + 1, LocalDate.of(startYear, 9, 7),
@@ -269,6 +296,30 @@ class ActivitiesServiceTests {
         activity.setType(type);
         activity.setPart(part);
         return activitiesService.addActivity(activity, course);
+    }
+
+    private void saveCriteriaInPart(Activity activity, String partName) {
+        User user = new User("profesor.partes", "Profesor", "De Partes",
+                "profesor.partes@uniovi.es");
+        user.setPassword("ClavePartes2026");
+        User professor = usersService.createProfessor(user);
+        CriteriaForm form = new CriteriaForm();
+        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setAction("draft");
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        form.setAcademicYear(course);
+        PartForm part = new PartForm();
+        part.setName(partName);
+        part.setWeight(new BigDecimal("100"));
+        form.getParts().add(part);
+        ItemForm item = new ItemForm();
+        item.setActivityId(activity.getId());
+        item.setPart(1);
+        item.setWeight(new BigDecimal("100"));
+        form.getItems().add(item);
+        evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form, false,
+                professor);
     }
 
 }
