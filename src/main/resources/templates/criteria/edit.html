@@ -1,213 +1,249 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Criterios de evaluación</h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="mb-3">
-            <a class="btn mr-2" th:each="c : ${callsList}"
-                th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
-                th:href="@{/criteria/edit(examCall=${c.name()})}" th:text="${c.name}">Convocatoria</a>
-        </div>
-        <div th:if="${criteria == null}">
-            <p>Todavía no hay criterios para esta convocatoria.</p>
-        </div>
-        <div th:if="${criteria != null}">
-            <p>
-                <span class="badge"
-                    th:classappend="${criteria.valid ? 'badge-success' : 'badge-warning'}"
-                    th:text="${criteria.valid ? 'Válidos para calcular' : 'Borrador'}">Estado</span>
-                <span
-                    th:text="${'Versión ' + criteria.criteriaVersion + ', guardada el ' + #temporals.format(criteria.updatedAt, 'dd/MM/yyyy HH:mm') + ' por ' + criteria.updatedBy.fullName}">
-                    Versión</span>
-            </p>
-        </div>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <p class="text-muted">Reparte la nota final en partes (por ejemplo Teoría y Prácticas) y,
-            dentro de cada parte, entre sus actividades. Los pesos de las partes suman 100 y los
-            de las actividades de cada parte también. Puedes guardar un borrador aunque no sumen
-            100, pero solo se puede calcular con criterios válidos.</p>
-        <div th:if="${activitiesList.isEmpty()}">
-            <p>No hay actividades en esta convocatoria. Crea antes las actividades.</p>
-            <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
-        </div>
-        <form th:action="@{/criteria/edit}" th:object="${criteriaForm}" method="post"
-            id="criteriaForm" th:if="${!activitiesList.isEmpty()}">
-            <input type="hidden" th:field="*{examCall}">
-            <input type="hidden" th:field="*{version}">
-            <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
-                <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
-            </div>
-            <h3>Partes</h3>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col">Parte</th>
-                            <th scope="col">Nombre</th>
-                            <th scope="col">Peso en la nota final (%)</th>
-                            <th scope="col">Mínimo sobre 10 (opcional)</th>
-                            <th scope="col" th:if="${examCall == 'EXTRAORDINARY'}">Se conserva de
-                                la ordinaria</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="part-row" th:each="part, stat : ${criteriaForm.parts}"
-                            th:attr="data-part=${stat.index + 1}">
-                            <td th:text="${'Parte ' + (stat.index + 1)}">Parte 1</td>
-                            <td>
-                                <input type="text" class="form-control form-control-sm part-name"
-                                    th:field="*{parts[__${stat.index}__].name}">
-                                <small class="text-muted part-sum d-block"
-                                    th:attr="data-part=${stat.index + 1}"></small>
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('parts[' + stat.index + '].name')}"
-                                    th:errors="*{parts[__${stat.index}__].name}"></span>
-                            </td>
-                            <td>
-                                <input type="number" step="0.01" min="0" max="100"
-                                    class="form-control form-control-sm part-weight"
-                                    th:field="*{parts[__${stat.index}__].weight}">
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('parts[' + stat.index + '].weight')}"
-                                    th:errors="*{parts[__${stat.index}__].weight}"></span>
-                            </td>
-                            <td>
-                                <input type="number" step="0.01" min="0" max="10"
-                                    class="form-control form-control-sm"
-                                    th:field="*{parts[__${stat.index}__].minimum}">
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('parts[' + stat.index + '].minimum')}"
-                                    th:errors="*{parts[__${stat.index}__].minimum}"></span>
-                            </td>
-                            <td th:if="${examCall == 'EXTRAORDINARY'}">
-                                <div class="form-check">
-                                    <input type="checkbox" class="form-check-input"
-                                        th:field="*{parts[__${stat.index}__].keepFromOrdinary}">
-                                    <label class="form-check-label">Se conserva</label>
-                                </div>
-                                <input type="number" step="0.01" min="0" max="10"
-                                    class="form-control form-control-sm mt-1"
-                                    placeholder="si llega a"
-                                    th:field="*{parts[__${stat.index}__].keepThreshold}">
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('parts[' + stat.index + '].keepFromOrdinary')}"
-                                    th:errors="*{parts[__${stat.index}__].keepFromOrdinary}"></span>
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('parts[' + stat.index + '].keepThreshold')}"
-                                    th:errors="*{parts[__${stat.index}__].keepThreshold}"></span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Si marcas que una parte se
-                conserva, quien llegó en la ordinaria a esa nota en la parte con el mismo nombre y
-                no repite ninguna de sus actividades se queda con la nota de la ordinaria. Con 0 se
-                conserva siempre.</p>
-            <p id="partsSum" class="text-muted"></p>
-            <h3>Reglas para aprobar</h3>
-            <div class="form-row">
-                <div class="form-group col-md-6">
-                    <label for="failedCap">Nota máxima si no se cumple algún mínimo</label>
-                    <input type="number" step="0.01" class="form-control" id="failedCap"
-                        th:field="*{failedCap}">
-                    <small class="form-text text-muted">Por ejemplo 4: quien no llega a un
-                        mínimo no puede pasar de esa nota.</small>
-                    <span class="text-danger d-block"
-                        th:if="${#fields.hasErrors('failedCap')}"
-                        th:errors="*{failedCap}"></span>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: course(current='Criterios de evaluación')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Criterios de evaluación</h1>
+                    <p class="page-subtitle">
+                        <span
+                            th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">Código y denominación</span>
+                        <br>
+                        <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+                    </p>
                 </div>
-                <div class="form-group col-md-6">
-                    <label for="presentedThreshold">Porcentaje de la nota final al que hay que
-                        presentarse</label>
-                    <input type="number" step="0.01" class="form-control"
-                        id="presentedThreshold" th:field="*{presentedThreshold}">
-                    <small class="form-text text-muted">Si las actividades a las que se presenta
-                        el alumno no llegan a este porcentaje, su nota es No presentado.</small>
-                    <span class="text-danger d-block"
-                        th:if="${#fields.hasErrors('presentedThreshold')}"
-                        th:errors="*{presentedThreshold}"></span>
+                <div class="page-actions">
+                    <a class="btn mr-2" th:each="c : ${callsList}"
+                        th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
+                        th:href="@{/criteria/edit(examCall=${c.name()})}"
+                        th:text="${c.name}">Convocatoria</a>
                 </div>
             </div>
-            <h3>Actividades</h3>
-            <div class="table-responsive">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col">Actividad</th>
-                            <th scope="col">Parte</th>
-                            <th scope="col">Peso dentro de la parte (%)</th>
-                            <th scope="col">Mínimo en su escala (opcional)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="item-row" th:each="item, stat : ${criteriaForm.items}"
-                            th:with="activity=${activitiesList[stat.index]}">
-                            <td>
-                                <input type="hidden"
-                                    th:field="*{items[__${stat.index}__].activityId}">
-                                <span th:text="${activity.name}">Actividad</span>
-                                <br>
-                                <small class="text-muted"
-                                    th:text="${activity.type.name + (activity.part == null ? '' : ' de ' + activity.part.lowerName) + ', sobre ' + activity.maxScoreText}">
-                                    Tipo</small>
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('items[' + stat.index + '].activityId')}"
-                                    th:errors="*{items[__${stat.index}__].activityId}"></span>
-                            </td>
-                            <td>
-                                <select class="form-control form-control-sm item-part"
-                                    th:field="*{items[__${stat.index}__].part}">
-                                    <option value="">No cuenta</option>
-                                    <option th:each="p : ${partNumbers}" th:value="${p}"
-                                        th:text="${'Parte ' + p}" class="part-option"
-                                        th:attr="data-part=${p}">Parte</option>
-                                </select>
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('items[' + stat.index + '].part')}"
-                                    th:errors="*{items[__${stat.index}__].part}"></span>
-                            </td>
-                            <td>
-                                <input type="number" step="0.0001" min="0"
-                                    class="form-control form-control-sm item-weight"
-                                    th:field="*{items[__${stat.index}__].weight}">
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('items[' + stat.index + '].weight')}"
-                                    th:errors="*{items[__${stat.index}__].weight}"></span>
-                            </td>
-                            <td>
-                                <input type="number" step="0.0001" min="0"
-                                    class="form-control form-control-sm"
-                                    th:field="*{items[__${stat.index}__].minimum}">
-                                <span class="text-danger d-block"
-                                    th:if="${#fields.hasErrors('items[' + stat.index + '].minimum')}"
-                                    th:errors="*{items[__${stat.index}__].minimum}"></span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <p class="text-muted">Las actividades de teoría no pueden ir en una parte que se
-                    llame Prácticas, ni las de prácticas en una que se llame Teoría.</p>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <div class="mt-3">
-                <button type="submit" class="btn btn-primary" name="action"
-                    value="validate">Guardar y validar</button>
-                <button type="submit" class="btn btn-outline-primary" name="action"
-                    value="draft">Guardar borrador</button>
-                <a class="btn btn-secondary"
-                    th:href="@{/grade/list(examCall=${examCall})}">Volver a las notas</a>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-        </form>
+            <div th:if="${criteria == null}">
+                <p>Todavía no hay criterios para esta convocatoria.</p>
+            </div>
+            <div th:if="${criteria != null}">
+                <p>
+                    <span class="badge"
+                        th:classappend="${criteria.valid ? 'badge-success' : 'badge-warning'}"
+                        th:text="${criteria.valid ? 'Válidos para calcular' : 'Borrador'}">Estado</span>
+                    <span
+                        th:text="${'Versión ' + criteria.criteriaVersion + ', guardada el ' + #temporals.format(criteria.updatedAt, 'dd/MM/yyyy HH:mm') + ' por ' + criteria.updatedBy.fullName}">
+                        Versión</span>
+                </p>
+            </div>
+            <p class="text-muted">Reparte la nota final en partes (por ejemplo Teoría y Prácticas) y,
+                dentro de cada parte, entre sus actividades. Los pesos de las partes suman 100 y los
+                de las actividades de cada parte también. Puedes guardar un borrador aunque no sumen
+                100, pero solo se puede calcular con criterios válidos.</p>
+            <div class="card mb-3" th:if="${activitiesList.isEmpty()}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-tasks"></i>
+                        <p class="mb-3">No hay actividades en esta convocatoria. Crea antes las
+                            actividades.</p>
+                        <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
+                    </div>
+                </div>
+            </div>
+            <form th:action="@{/criteria/edit}" th:object="${criteriaForm}" method="post"
+                id="criteriaForm" th:if="${!activitiesList.isEmpty()}">
+                <input type="hidden" th:field="*{examCall}">
+                <input type="hidden" th:field="*{version}">
+                <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                </div>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h2 class="h5">Partes</h2>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th scope="col">Parte</th>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Peso en la nota final (%)</th>
+                                        <th scope="col">Mínimo sobre 10 (opcional)</th>
+                                        <th scope="col" th:if="${examCall == 'EXTRAORDINARY'}">Se
+                                            conserva de la ordinaria</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="part-row" th:each="part, stat : ${criteriaForm.parts}"
+                                        th:attr="data-part=${stat.index + 1}">
+                                        <td th:text="${'Parte ' + (stat.index + 1)}">Parte 1</td>
+                                        <td>
+                                            <input type="text"
+                                                class="form-control form-control-sm part-name"
+                                                th:field="*{parts[__${stat.index}__].name}">
+                                            <small class="text-muted part-sum d-block"
+                                                th:attr="data-part=${stat.index + 1}"></small>
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('parts[' + stat.index + '].name')}"
+                                                th:errors="*{parts[__${stat.index}__].name}"></span>
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.01" min="0" max="100"
+                                                class="form-control form-control-sm part-weight"
+                                                th:field="*{parts[__${stat.index}__].weight}">
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('parts[' + stat.index + '].weight')}"
+                                                th:errors="*{parts[__${stat.index}__].weight}"></span>
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.01" min="0" max="10"
+                                                class="form-control form-control-sm"
+                                                th:field="*{parts[__${stat.index}__].minimum}">
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('parts[' + stat.index + '].minimum')}"
+                                                th:errors="*{parts[__${stat.index}__].minimum}"></span>
+                                        </td>
+                                        <td th:if="${examCall == 'EXTRAORDINARY'}">
+                                            <div class="form-check">
+                                                <input type="checkbox" class="form-check-input"
+                                                    th:field="*{parts[__${stat.index}__].keepFromOrdinary}">
+                                                <label class="form-check-label">Se conserva</label>
+                                            </div>
+                                            <input type="number" step="0.01" min="0" max="10"
+                                                class="form-control form-control-sm mt-1"
+                                                placeholder="si llega a"
+                                                th:field="*{parts[__${stat.index}__].keepThreshold}">
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('parts[' + stat.index + '].keepFromOrdinary')}"
+                                                th:errors="*{parts[__${stat.index}__].keepFromOrdinary}"></span>
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('parts[' + stat.index + '].keepThreshold')}"
+                                                th:errors="*{parts[__${stat.index}__].keepThreshold}"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Si marcas que una parte
+                    se conserva, quien llegó en la ordinaria a esa nota en la parte con el mismo
+                    nombre y no repite ninguna de sus actividades se queda con la nota de la
+                    ordinaria. Con 0 se conserva siempre.</p>
+                <p id="partsSum" class="text-muted"></p>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h2 class="h5">Reglas para aprobar</h2>
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label for="failedCap">Nota máxima si no se cumple algún
+                                    mínimo</label>
+                                <input type="number" step="0.01" class="form-control"
+                                    id="failedCap" th:field="*{failedCap}">
+                                <small class="form-text text-muted">Por ejemplo 4: quien no llega a
+                                    un mínimo no puede pasar de esa nota.</small>
+                                <span class="text-danger d-block"
+                                    th:if="${#fields.hasErrors('failedCap')}"
+                                    th:errors="*{failedCap}"></span>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="presentedThreshold">Porcentaje de la nota final al que
+                                    hay que presentarse</label>
+                                <input type="number" step="0.01" class="form-control"
+                                    id="presentedThreshold" th:field="*{presentedThreshold}">
+                                <small class="form-text text-muted">Si las actividades a las que se
+                                    presenta el alumno no llegan a este porcentaje, su nota es No
+                                    presentado.</small>
+                                <span class="text-danger d-block"
+                                    th:if="${#fields.hasErrors('presentedThreshold')}"
+                                    th:errors="*{presentedThreshold}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h2 class="h5">Actividades</h2>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th scope="col">Actividad</th>
+                                        <th scope="col">Parte</th>
+                                        <th scope="col">Peso dentro de la parte (%)</th>
+                                        <th scope="col">Mínimo en su escala (opcional)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="item-row"
+                                        th:each="item, stat : ${criteriaForm.items}"
+                                        th:with="activity=${activitiesList[stat.index]}">
+                                        <td>
+                                            <input type="hidden"
+                                                th:field="*{items[__${stat.index}__].activityId}">
+                                            <span th:text="${activity.name}">Actividad</span>
+                                            <br>
+                                            <small class="text-muted"
+                                                th:text="${activity.type.name + (activity.part == null ? '' : ' de ' + activity.part.lowerName) + ', sobre ' + activity.maxScoreText}">
+                                                Tipo</small>
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('items[' + stat.index + '].activityId')}"
+                                                th:errors="*{items[__${stat.index}__].activityId}"></span>
+                                        </td>
+                                        <td>
+                                            <select class="form-control form-control-sm item-part"
+                                                th:field="*{items[__${stat.index}__].part}">
+                                                <option value="">No cuenta</option>
+                                                <option th:each="p : ${partNumbers}" th:value="${p}"
+                                                    th:text="${'Parte ' + p}" class="part-option"
+                                                    th:attr="data-part=${p}">Parte</option>
+                                            </select>
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('items[' + stat.index + '].part')}"
+                                                th:errors="*{items[__${stat.index}__].part}"></span>
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.0001" min="0"
+                                                class="form-control form-control-sm item-weight"
+                                                th:field="*{items[__${stat.index}__].weight}">
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('items[' + stat.index + '].weight')}"
+                                                th:errors="*{items[__${stat.index}__].weight}"></span>
+                                        </td>
+                                        <td>
+                                            <input type="number" step="0.0001" min="0"
+                                                class="form-control form-control-sm"
+                                                th:field="*{items[__${stat.index}__].minimum}">
+                                            <span class="text-danger d-block"
+                                                th:if="${#fields.hasErrors('items[' + stat.index + '].minimum')}"
+                                                th:errors="*{items[__${stat.index}__].minimum}"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-muted">Las actividades de teoría no pueden ir en una parte que se
+                            llame Prácticas, ni las de prácticas en una que se llame Teoría.</p>
+                    </div>
+                </div>
+                <div class="form-actions mt-3">
+                    <button type="submit" class="btn btn-primary" name="action"
+                        value="validate">Guardar y validar</button>
+                    <button type="submit" class="btn btn-outline-primary" name="action"
+                        value="draft">Guardar borrador</button>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/grade/list(examCall=${examCall})}">Volver a las notas</a>
+                </div>
+            </form>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
     <script th:src="@{/script/criteria.js}"></script>
