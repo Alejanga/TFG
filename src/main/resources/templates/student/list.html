@@ -1,89 +1,136 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="mb-0">Alumnado</h2>
-            <a class="btn btn-primary" th:href="@{/student/import}">Importar desde SIES</a>
-        </div>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/student/list}">
-            <div class="form-group mr-2 mb-2">
-                <input type="text" class="form-control" id="searchText" name="searchText"
-                    placeholder="Buscar por UO, nombre o apellidos"
-                    th:value="${searchText}">
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Alumnado')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Alumnado</h1>
+                    <p class="page-subtitle">
+                        <span
+                            th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">Código y denominación</span>
+                        <br>
+                        <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-primary" th:href="@{/student/import}">
+                        <i class="fas fa-file-import mr-1"></i> Importar desde SIES
+                    </a>
+                </div>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="groupId">Grupo</label>
-                <select class="form-control" id="groupId" name="groupId">
-                    <option value="" th:selected="${groupId == null}">Todos los grupos</option>
-                    <option th:each="g : ${groupsList}" th:value="${g.id}"
-                        th:text="${g.code + ' - ' + g.name}"
-                        th:selected="${g.id == groupId}">Grupo</option>
-                </select>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="sort">Orden</label>
-                <select class="form-control" id="sort" name="sort">
-                    <option value="" th:selected="${sort == null or sort == ''}">Por apellidos</option>
-                    <option value="uo" th:selected="${sort == 'uo'}">Por UO</option>
-                </select>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Buscar</button>
-        </form>
-        <table class="table table-hover" th:if="${!enrollmentsList.isEmpty()}">
-            <thead>
-                <tr>
-                    <th scope="col">UO</th>
-                    <th scope="col">Apellidos y nombre</th>
-                    <th scope="col">Grupos</th>
-                    <th scope="col">Observaciones</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="e : ${enrollmentsList}">
-                    <td th:text="${e.student.uo}"></td>
-                    <td th:text="${e.student.lastName + ', ' + e.student.name}"></td>
-                    <td>
-                        <span class="badge badge-light" th:if="${!e.groups.isEmpty()}"
-                            th:each="code : ${#strings.arraySplit(e.groupCodes, ', ')}"
-                            th:text="${code}"></span>
-                    </td>
-                    <td>
-                        <span class="badge badge-info" th:if="${e.erasmus}">Erasmus</span>
-                        <span class="badge badge-warning"
-                            th:if="${e.differentiatedEvaluation}">Evaluación diferenciada</span>
-                    </td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/student/details/{id}(id=${e.id}, searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page.number})}">Ver</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${totalEnrollments == 0}">
-            Todavía no se ha importado el alumnado de este curso.
-            <a th:href="@{/student/import}">Importar desde SIES</a>
-        </p>
-        <p th:if="${totalEnrollments > 0 and enrollmentsList.isEmpty()}">
-            No hay alumnos que coincidan con la búsqueda.
-            <a th:href="@{/student/list}">Limpiar la búsqueda</a>
-        </p>
-        <nav th:replace="~{fragments/pagination :: pagination}"></nav>
-        <div class="mt-3">
-            <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>
-        </div>
+            <div class="card" th:if="${totalEnrollments == 0}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-user-graduate"></i>
+                        <p class="mb-3">Todavía no se ha importado el alumnado de este curso.</p>
+                        <a class="btn btn-primary" th:href="@{/student/import}">Importar desde SIES</a>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${totalEnrollments > 0}">
+                <div class="card mb-3">
+                    <div class="card-body py-3">
+                        <form method="get" th:action="@{/student/list}">
+                            <div class="form-row align-items-end">
+                                <div class="col-md-6 mb-2">
+                                    <div class="input-group">
+                                        <div class="input-group-prepend">
+                                            <span class="input-group-text"><i
+                                                    class="fas fa-search"></i></span>
+                                        </div>
+                                        <input type="text" class="form-control" id="searchText"
+                                            name="searchText"
+                                            placeholder="Buscar por UO, nombre o apellidos"
+                                            aria-label="Buscar por UO, nombre o apellidos"
+                                            th:value="${searchText}">
+                                    </div>
+                                </div>
+                                <div class="col-md-3 mb-2">
+                                    <label for="groupId">Grupo</label>
+                                    <select class="form-control" id="groupId" name="groupId">
+                                        <option value="" th:selected="${groupId == null}">Todos los grupos</option>
+                                        <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                            th:text="${g.code + ' - ' + g.name}"
+                                            th:selected="${g.id == groupId}">Grupo</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 mb-2">
+                                    <label for="sort">Orden</label>
+                                    <select class="form-control" id="sort" name="sort">
+                                        <option value="" th:selected="${sort == null or sort == ''}">Por apellidos</option>
+                                        <option value="uo" th:selected="${sort == 'uo'}">Por UO</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-auto mb-2">
+                                    <button type="submit" class="btn btn-primary">Buscar</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div class="card" th:if="${!enrollmentsList.isEmpty()}">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">UO</th>
+                                    <th scope="col">Apellidos y nombre</th>
+                                    <th scope="col">Grupos</th>
+                                    <th scope="col">Observaciones</th>
+                                    <th scope="col" class="text-right"><span
+                                            class="sr-only">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="e : ${enrollmentsList}">
+                                    <td th:text="${e.student.uo}"></td>
+                                    <td th:text="${e.student.lastName + ', ' + e.student.name}"></td>
+                                    <td>
+                                        <span class="badge badge-light mr-1"
+                                            th:if="${!e.groups.isEmpty()}"
+                                            th:each="code : ${#strings.arraySplit(e.groupCodes, ', ')}"
+                                            th:text="${code}"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info" th:if="${e.erasmus}">Erasmus</span>
+                                        <span class="badge badge-warning"
+                                            th:if="${e.differentiatedEvaluation}">Evaluación diferenciada</span>
+                                    </td>
+                                    <td class="text-right">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            th:href="@{/student/details/{id}(id=${e.id}, searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page.number})}">Ver</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card" th:if="${enrollmentsList.isEmpty()}">
+                    <div class="card-body">
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i>
+                            <p class="mb-3">No hay alumnos que coincidan con la búsqueda.</p>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/student/list}">Limpiar la búsqueda</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <nav th:replace="~{fragments/pagination :: pagination}"></nav>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

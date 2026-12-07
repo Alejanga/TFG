@@ -2,132 +2,159 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Revisión de la importación</h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <p th:text="${'Archivo: ' + preview.fileName}">Archivo</p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${!preview.issues.isEmpty()}">
-            Hay incidencias que impiden confirmar. Corrige el archivo o los datos del curso y
-            vuelve a subirlo.
-            <ul class="mb-0">
-                <li th:each="i : ${preview.issues}" th:text="${i.text}"></li>
-            </ul>
-        </div>
-        <div class="alert alert-warning" role="alert"
-            th:if="${!preview.missingGroupCodes.isEmpty()}">
-            <p>Faltan estos grupos en el curso:</p>
-            <ul>
-                <li th:each="code : ${preview.missingGroupCodes}" th:text="${code}"></li>
-            </ul>
-            <form th:action="@{/student/import/groups}" method="post"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">
-                <button type="submit" class="btn btn-warning"
-                    th:text="${'Crear los grupos que faltan (' + preview.missingGroupCodes.size() + ')'}">Crear
-                    los grupos que faltan</button>
-            </form>
-            <p class="mb-0" sec:authorize="hasAuthority('ROLE_PROFESSOR')">
-                Pide al administrador que cree los grupos que faltan.</p>
-        </div>
-        <div class="alert alert-warning" role="alert" th:if="${!preview.warnings.isEmpty()}">
-            <ul class="mb-0">
-                <li th:each="w : ${preview.warnings}" th:text="${w}"></li>
-            </ul>
-        </div>
-        <div class="mb-3">
-            <span class="badge badge-primary" th:text="${'Altas: ' + newList.size()}">Altas</span>
-            <span class="badge badge-info"
-                th:text="${'Cambios de grupo: ' + groupChangeList.size()}">Cambios de grupo</span>
-            <span class="badge badge-warning"
-                th:text="${'Cambios de datos: ' + dataChangeList.size()}">Cambios de datos</span>
-            <span class="badge badge-secondary"
-                th:text="${'Sin cambios: ' + unchangedCount}">Sin cambios</span>
-            <span class="badge badge-light"
-                th:text="${'No aparecen en el archivo: ' + preview.missing.size()}">No aparecen
-                en el archivo</span>
-        </div>
-        <div class="mb-3" th:if="${!newList.isEmpty()}">
-            <h3>Altas</h3>
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th scope="col">UO</th>
-                        <th scope="col">Apellidos y nombre</th>
-                        <th scope="col">Grupos</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="c : ${newList}">
-                        <td th:text="${c.row.uo}"></td>
-                        <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
-                        <td th:text="${c.newGroups}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="mb-3" th:if="${!groupChangeList.isEmpty()}">
-            <h3>Cambios de grupo</h3>
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th scope="col">UO</th>
-                        <th scope="col">Apellidos y nombre</th>
-                        <th scope="col">Antes</th>
-                        <th scope="col">Después</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="c : ${groupChangeList}">
-                        <td th:text="${c.row.uo}"></td>
-                        <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
-                        <td th:text="${c.oldGroups}"></td>
-                        <td th:text="${c.newGroups}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="mb-3" th:if="${!dataChangeList.isEmpty()}">
-            <h3>Cambios de datos</h3>
-            <table class="table table-hover">
-                <thead>
-                    <tr>
-                        <th scope="col">UO</th>
-                        <th scope="col">Apellidos y nombre</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="c : ${dataChangeList}">
-                        <td th:text="${c.row.uo}"></td>
-                        <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        <div class="mb-3" th:if="${!preview.missing.isEmpty()}">
-            <h3>No aparecen en el archivo</h3>
-            <ul>
-                <li th:each="m : ${preview.missing}" th:text="${m}"></li>
-            </ul>
-            <p class="text-muted">No se dan de baja automáticamente.</p>
-        </div>
-        <div class="mt-3">
-            <form th:action="@{/student/import/confirm}" method="post" class="d-inline">
-                <button type="submit" class="btn btn-primary"
-                    th:disabled="${!preview.confirmable}">Confirmar la importación</button>
-            </form>
-            <form th:action="@{/student/import/cancel}" method="post" class="d-inline">
-                <button type="submit" class="btn btn-secondary">Cancelar</button>
-            </form>
-        </div>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Alumnado', url=@{/student/list}, current='Revisión de la importación')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Revisión de la importación</h1>
+                    <p class="page-subtitle">
+                        <span
+                            th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">Código y denominación</span>
+                        <br>
+                        <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+                    </p>
+                </div>
+            </div>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <p class="text-muted" th:text="${'Archivo: ' + preview.fileName}">Archivo</p>
+            <div class="alert alert-danger" role="alert" th:if="${!preview.issues.isEmpty()}">
+                <i class="fas fa-exclamation-triangle mr-2"></i> Hay incidencias que impiden
+                confirmar. Corrige el archivo o los datos del curso y vuelve a subirlo.
+                <ul class="mb-0">
+                    <li th:each="i : ${preview.issues}" th:text="${i.text}"></li>
+                </ul>
+            </div>
+            <div class="alert alert-warning" role="alert"
+                th:if="${!preview.missingGroupCodes.isEmpty()}">
+                <p><i class="fas fa-exclamation-circle mr-2"></i> Faltan estos grupos en el curso:</p>
+                <ul>
+                    <li th:each="code : ${preview.missingGroupCodes}" th:text="${code}"></li>
+                </ul>
+                <form th:action="@{/student/import/groups}" method="post"
+                    sec:authorize="hasAuthority('ROLE_ADMIN')">
+                    <button type="submit" class="btn btn-warning"
+                        th:text="${'Crear los grupos que faltan (' + preview.missingGroupCodes.size() + ')'}">Crear
+                        los grupos que faltan</button>
+                </form>
+                <p class="mb-0" sec:authorize="hasAuthority('ROLE_PROFESSOR')">
+                    Pide al administrador que cree los grupos que faltan.</p>
+            </div>
+            <div class="alert alert-warning" role="alert" th:if="${!preview.warnings.isEmpty()}">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                <ul class="mb-0">
+                    <li th:each="w : ${preview.warnings}" th:text="${w}"></li>
+                </ul>
+            </div>
+            <div class="mb-3">
+                <span class="badge badge-primary mr-1"
+                    th:text="${'Altas: ' + newList.size()}">Altas</span>
+                <span class="badge badge-info mr-1"
+                    th:text="${'Cambios de grupo: ' + groupChangeList.size()}">Cambios de grupo</span>
+                <span class="badge badge-warning mr-1"
+                    th:text="${'Cambios de datos: ' + dataChangeList.size()}">Cambios de datos</span>
+                <span class="badge badge-secondary mr-1"
+                    th:text="${'Sin cambios: ' + unchangedCount}">Sin cambios</span>
+                <span class="badge badge-light"
+                    th:text="${'No aparecen en el archivo: ' + preview.missing.size()}">No aparecen en el archivo</span>
+            </div>
+            <div class="card mb-3" th:if="${!newList.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">Altas</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">UO</th>
+                                    <th scope="col">Apellidos y nombre</th>
+                                    <th scope="col">Grupos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${newList}">
+                                    <td th:text="${c.row.uo}"></td>
+                                    <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
+                                    <td th:text="${c.newGroups}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!groupChangeList.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">Cambios de grupo</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">UO</th>
+                                    <th scope="col">Apellidos y nombre</th>
+                                    <th scope="col">Antes</th>
+                                    <th scope="col">Después</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${groupChangeList}">
+                                    <td th:text="${c.row.uo}"></td>
+                                    <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
+                                    <td th:text="${c.oldGroups}"></td>
+                                    <td th:text="${c.newGroups}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!dataChangeList.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">Cambios de datos</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">UO</th>
+                                    <th scope="col">Apellidos y nombre</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="c : ${dataChangeList}">
+                                    <td th:text="${c.row.uo}"></td>
+                                    <td th:text="${c.row.lastName + ', ' + c.row.name}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${!preview.missing.isEmpty()}">
+                <div class="card-body">
+                    <h2 class="h5">No aparecen en el archivo</h2>
+                    <ul>
+                        <li th:each="m : ${preview.missing}" th:text="${m}"></li>
+                    </ul>
+                    <p class="text-muted mb-0">No se dan de baja automáticamente.</p>
+                </div>
+            </div>
+            <div class="form-actions mt-3">
+                <form th:action="@{/student/import/confirm}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-primary"
+                        th:disabled="${!preview.confirmable}">Confirmar la importación</button>
+                </form>
+                <form th:action="@{/student/import/cancel}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-secondary">Cancelar</button>
+                </form>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

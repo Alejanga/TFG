@@ -1,155 +1,187 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${enrollment.student.lastName + ', ' + enrollment.student.name}">
-            Nombre completo</h2>
-        <p th:text="${enrollment.academicYear.subject.code + ' - ' + enrollment.academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + enrollment.academicYear.name}">Curso</span>
-        </p>
-        <dl class="row">
-            <dt class="col-sm-3">UO</dt>
-            <dd class="col-sm-9" th:text="${enrollment.student.uo}"></dd>
-            <dt class="col-sm-3">DNI</dt>
-            <dd class="col-sm-9" th:text="${enrollment.student.dni}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${enrollment.student.name}"></dd>
-            <dt class="col-sm-3">Apellidos</dt>
-            <dd class="col-sm-9" th:text="${enrollment.student.lastName}"></dd>
-            <dt class="col-sm-3">Correo</dt>
-            <dd class="col-sm-9" th:text="${enrollment.student.email}"></dd>
-            <dt class="col-sm-3">Grupos</dt>
-            <dd class="col-sm-9"
-                th:text="${enrollment.groups.isEmpty() ? '-' : enrollment.groupCodes}"></dd>
-            <dt class="col-sm-3">Convocatorias</dt>
-            <dd class="col-sm-9"
-                th:text="${enrollment.callsUsed != null ? enrollment.callsUsed : '-'}"></dd>
-            <dt class="col-sm-3">Matrículas</dt>
-            <dd class="col-sm-9"
-                th:text="${enrollment.enrollmentCount != null ? enrollment.enrollmentCount : '-'}"></dd>
-            <dt class="col-sm-3">Evaluación diferenciada</dt>
-            <dd class="col-sm-9"
-                th:text="${enrollment.differentiatedEvaluation ? 'Sí' : 'No'}"></dd>
-            <dt class="col-sm-3">Erasmus</dt>
-            <dd class="col-sm-9" th:text="${enrollment.erasmus ? 'Sí' : 'No'}"></dd>
-        </dl>
-        <div class="mb-3" th:if="${attendanceEnabled}">
-            <h3>Asistencia</h3>
-            <p th:if="${attendanceList.isEmpty()}">Todavía no hay sesiones de asistencia de este alumno.</p>
-            <div th:unless="${attendanceList.isEmpty()}">
-                <p>
-                    <span class="badge badge-success"
-                        th:text="${'Presentes: ' + presentCount}"></span>
-                    <span class="badge badge-danger"
-                        th:text="${'Ausentes: ' + absentCount}"></span>
-                    <span class="badge badge-secondary"
-                        th:text="${'Pendientes: ' + pendingCount}"></span>
-                </p>
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col">Fecha</th>
-                            <th scope="col">Hora</th>
-                            <th scope="col">Grupo</th>
-                            <th scope="col">Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="r : ${attendanceList}">
-                            <td th:text="${#temporals.format(r.session.date, 'dd/MM/yyyy')}"></td>
-                            <td th:text="${#temporals.format(r.session.startTime, 'HH:mm')}"></td>
-                            <td th:text="${r.session.group.code}"></td>
-                            <td>
-                                <span class="badge badge-success"
-                                    th:if="${r.status.name() == 'PRESENT'}"
-                                    th:text="${r.status.name}"></span>
-                                <span class="badge badge-danger"
-                                    th:if="${r.status.name() == 'ABSENT'}"
-                                    th:text="${r.status.name}"></span>
-                                <span class="badge badge-secondary"
-                                    th:if="${r.status.name() == 'PENDING'}"
-                                    th:text="${r.status.name}"></span>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <a class="btn btn-sm btn-outline-primary"
-                    th:href="@{/attendance/history(enrollmentId=${enrollment.id})}">Ver en el historial</a>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Alumnado', url=@{/student/list}, current=${enrollment.student.lastName + ', ' + enrollment.student.name})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title"
+                        th:text="${enrollment.student.lastName + ', ' + enrollment.student.name}">Nombre completo</h1>
+                    <p class="page-subtitle">
+                        <span
+                            th:text="${enrollment.academicYear.subject.code + ' - ' + enrollment.academicYear.subject.name}">Código y denominación</span>
+                        <br>
+                        <span th:text="${'Curso ' + enrollment.academicYear.name}">Curso</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-danger"
+                        th:href="@{/student/delete/{id}(id=${enrollment.id})}">Quitar del curso</a>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/student/list(searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page})}">Volver al listado</a>
+                </div>
             </div>
-        </div>
-        <div class="mb-3">
-            <h3>Exámenes subidos</h3>
-            <table class="table table-hover" th:if="${!scansList.isEmpty()}">
-                <thead>
-                    <tr>
-                        <th scope="col">Actividad</th>
-                        <th scope="col">Parte</th>
-                        <th scope="col">Convocatoria</th>
-                        <th scope="col">Versión</th>
-                        <th scope="col">Fecha</th>
-                        <th scope="col"></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="s : ${scansList}">
-                        <td th:text="${s.activity.name}"></td>
-                        <td th:text="${s.activity.part != null ? s.activity.part.name : '-'}"></td>
-                        <td th:text="${s.activity.examCall.name}"></td>
-                        <td th:text="${'v' + s.lastVersion}"></td>
-                        <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-primary"
-                                th:href="@{/scan/details/{id}(id=${s.id})}">Ver</a>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes subidos de este
-                alumno.</p>
-            <div class="mb-3">
-                <a class="btn btn-outline-primary"
-                    th:href="@{/scan/add(enrollmentId=${enrollment.id})}">Subir examen escaneado</a>
-                <a class="btn btn-outline-secondary"
-                    th:href="@{/exam/list(enrollmentId=${enrollment.id})}">Ver en el archivo de
-                    exámenes</a>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-        </div>
-        <div class="mb-3">
-            <h3>Calificaciones</h3>
-            <div th:if="${!gradesList.isEmpty()}">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th scope="col">Convocatoria</th>
-                            <th scope="col">Actividad</th>
-                            <th scope="col">Parte</th>
-                            <th scope="col">Nota</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr th:each="g : ${gradesList}">
-                            <td th:text="${g.activity.examCall.name}"></td>
-                            <td th:text="${g.activity.name}"></td>
-                            <td th:text="${g.activity.part != null ? g.activity.part.name : '-'}"></td>
-                            <td th:text="${g.scoreText}"></td>
-                        </tr>
-                    </tbody>
-                </table>
-                <a class="btn btn-outline-primary"
-                    th:href="@{/grade/student/{id}(id=${enrollment.id})}">Ver notas</a>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <p th:if="${gradesList.isEmpty()}">Todavía no hay calificaciones de este alumno.</p>
-        </div>
-        <div class="mb-3">
-            <a class="btn btn-outline-danger"
-                th:href="@{/student/delete/{id}(id=${enrollment.id})}">Quitar del curso</a>
-            <a class="btn btn-secondary"
-                th:href="@{/student/list(searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page})}">Volver al listado</a>
-        </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">UO</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${enrollment.student.uo}"></dd>
+                        <dt class="col-sm-4 col-lg-3">DNI</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${enrollment.student.dni}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${enrollment.student.name}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Apellidos</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${enrollment.student.lastName}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Correo</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${enrollment.student.email}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Grupos</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${enrollment.groups.isEmpty() ? '-' : enrollment.groupCodes}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Convocatorias</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${enrollment.callsUsed != null ? enrollment.callsUsed : '-'}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Matrículas</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${enrollment.enrollmentCount != null ? enrollment.enrollmentCount : '-'}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Evaluación diferenciada</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${enrollment.differentiatedEvaluation ? 'Sí' : 'No'}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Erasmus</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${enrollment.erasmus ? 'Sí' : 'No'}"></dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="card mb-3" th:if="${attendanceEnabled}">
+                <div class="card-body">
+                    <h2 class="h5">Asistencia</h2>
+                    <p th:if="${attendanceList.isEmpty()}">Todavía no hay sesiones de asistencia de este alumno.</p>
+                    <div th:unless="${attendanceList.isEmpty()}">
+                        <p>
+                            <span class="badge badge-success mr-1"
+                                th:text="${'Presentes: ' + presentCount}"></span>
+                            <span class="badge badge-danger mr-1"
+                                th:text="${'Ausentes: ' + absentCount}"></span>
+                            <span class="badge badge-secondary"
+                                th:text="${'Pendientes: ' + pendingCount}"></span>
+                        </p>
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th scope="col">Fecha</th>
+                                        <th scope="col">Hora</th>
+                                        <th scope="col">Grupo</th>
+                                        <th scope="col">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="r : ${attendanceList}">
+                                        <td th:text="${#temporals.format(r.session.date, 'dd/MM/yyyy')}"></td>
+                                        <td th:text="${#temporals.format(r.session.startTime, 'HH:mm')}"></td>
+                                        <td th:text="${r.session.group.code}"></td>
+                                        <td>
+                                            <span class="badge badge-success"
+                                                th:if="${r.status.name() == 'PRESENT'}"
+                                                th:text="${r.status.name}"></span>
+                                            <span class="badge badge-danger"
+                                                th:if="${r.status.name() == 'ABSENT'}"
+                                                th:text="${r.status.name}"></span>
+                                            <span class="badge badge-secondary"
+                                                th:if="${r.status.name() == 'PENDING'}"
+                                                th:text="${r.status.name}"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <a class="btn btn-sm btn-outline-primary mt-3"
+                            th:href="@{/attendance/history(enrollmentId=${enrollment.id})}">Ver en el historial</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5">Exámenes subidos</h2>
+                    <div class="table-responsive" th:if="${!scansList.isEmpty()}">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th scope="col">Actividad</th>
+                                    <th scope="col">Parte</th>
+                                    <th scope="col">Convocatoria</th>
+                                    <th scope="col">Versión</th>
+                                    <th scope="col">Fecha</th>
+                                    <th scope="col" class="text-right"><span
+                                            class="sr-only">Acciones</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="s : ${scansList}">
+                                    <td th:text="${s.activity.name}"></td>
+                                    <td th:text="${s.activity.part != null ? s.activity.part.name : '-'}"></td>
+                                    <td th:text="${s.activity.examCall.name}"></td>
+                                    <td th:text="${'v' + s.lastVersion}"></td>
+                                    <td th:text="${#temporals.format(s.lastVersionDate, 'dd/MM/yyyy')}"></td>
+                                    <td class="text-right">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                            th:href="@{/scan/details/{id}(id=${s.id})}">Ver</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p th:if="${scansList.isEmpty()}">Todavía no hay exámenes subidos de este alumno.</p>
+                    <div class="mt-3">
+                        <a class="btn btn-outline-primary"
+                            th:href="@{/scan/add(enrollmentId=${enrollment.id})}">Subir examen escaneado</a>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/exam/list(enrollmentId=${enrollment.id})}">Ver en el archivo de exámenes</a>
+                    </div>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h5">Calificaciones</h2>
+                    <div th:if="${!gradesList.isEmpty()}">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th scope="col">Convocatoria</th>
+                                        <th scope="col">Actividad</th>
+                                        <th scope="col">Parte</th>
+                                        <th scope="col">Nota</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="g : ${gradesList}">
+                                        <td th:text="${g.activity.examCall.name}"></td>
+                                        <td th:text="${g.activity.name}"></td>
+                                        <td th:text="${g.activity.part != null ? g.activity.part.name : '-'}"></td>
+                                        <td th:text="${g.scoreText}"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <a class="btn btn-outline-primary mt-3"
+                            th:href="@{/grade/student/{id}(id=${enrollment.id})}">Ver notas</a>
+                    </div>
+                    <p class="mb-0" th:if="${gradesList.isEmpty()}">Todavía no hay calificaciones de este alumno.</p>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

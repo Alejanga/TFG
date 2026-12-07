@@ -1,38 +1,61 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Importar alumnado de SIES</h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <p>Sube el listado de alumnos matriculados que se descarga de SIES. Antes de guardar
-            nada verás una revisión con las altas, los cambios de grupo y las incidencias. Los
-            alumnos que ya no aparezcan en el archivo no se dan de baja.</p>
-        <p th:if="${lastImport != null}"
-            th:text="${'Última importación: ' + #temporals.format(lastImport.importDate, 'dd/MM/yyyy HH:mm') + ' por ' + lastImport.importedBy.fullName + ' (' + lastImport.fileName + ')'}">
-            Última importación</p>
-        <form th:action="@{/student/import}" method="post" enctype="multipart/form-data">
-            <div class="form-group">
-                <label for="file">Archivo de SIES</label>
-                <input type="file" class="form-control-file" id="file" name="file"
-                    accept=".xls,.xlsx"
-                    th:attr="data-max-size=${maxFileSize},data-max-size-message=${'El archivo ocupa más de ' + maxFileSizeText + ', que es el tamaño máximo.'}">
-                <small class="form-text text-muted"
-                    th:text="${'Tamaño máximo: ' + maxFileSizeText}">Tamaño máximo</small>
-                <span class="text-danger" id="fileSizeError"></span>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Alumnado', url=@{/student/list}, current='Importar alumnado de SIES')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Importar alumnado de SIES</h1>
+                    <p class="page-subtitle">
+                        <span
+                            th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">Código y denominación</span>
+                        <br>
+                        <span th:text="${'Curso ' + academicYear.name}">Curso</span>
+                    </p>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary">Revisar el archivo</button>
-            <a class="btn btn-secondary" th:href="@{/student/list}">Cancelar</a>
-        </form>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle mr-2"></i> Sube el listado de alumnos matriculados
+                que se descarga de SIES. Antes de guardar nada verás una revisión con las altas,
+                los cambios de grupo y las incidencias. Los alumnos que ya no aparezcan en el
+                archivo no se dan de baja.
+            </div>
+            <p class="text-muted" th:if="${lastImport != null}"
+                th:text="${'Última importación: ' + #temporals.format(lastImport.importDate, 'dd/MM/yyyy HH:mm') + ' por ' + lastImport.importedBy.fullName + ' (' + lastImport.fileName + ')'}">
+                Última importación</p>
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/student/import}" method="post"
+                        enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label for="file">Archivo de SIES</label>
+                            <input type="file" class="form-control-file" id="file" name="file"
+                                accept=".xls,.xlsx"
+                                th:attr="data-max-size=${maxFileSize},data-max-size-message=${'El archivo ocupa más de ' + maxFileSizeText + ', que es el tamaño máximo.'}">
+                            <small class="form-text text-muted"
+                                th:text="${'Tamaño máximo: ' + maxFileSizeText}">Tamaño máximo</small>
+                            <span class="text-danger" id="fileSizeError"></span>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Revisar el archivo</button>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/student/list}">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
     <script th:src="@{/script/upload.js}"></script>
