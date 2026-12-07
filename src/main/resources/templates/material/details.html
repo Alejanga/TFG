@@ -1,77 +1,108 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${material.title}">Título</h2>
-        <p>
-            <span th:text="${material.type.name}">Tipo</span>
-            <span th:text="${' - Curso ' + material.academicYear.name}"> - Curso</span>
-        </p>
-        <div class="alert alert-info" role="alert" th:if="${readOnly}"
-            th:text="${'Este material es del curso ' + sourceCourse.name + '. Puedes verlo y descargarlo, pero no cambiarlo.'}">
-            Material de otro curso</div>
-        <p
-            th:text="${'Incorporado el ' + #temporals.format(material.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + material.createdBy.fullName}">
-            Incorporado</p>
-        <p th:if="${material.description != null}" th:text="${material.description}"></p>
-        <p th:if="${material.sourceVersion != null}"
-            th:text="${'Reutilizado de ' + material.sourceVersion.material.academicYear.subject.code + ' (curso ' + material.sourceVersion.material.academicYear.name + '), material «' + material.sourceVersion.material.title + '», versión ' + material.sourceVersion.number}">
-            Reutilizado</p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${unavailable != null}"
-            th:text="${'El archivo de la versión ' + unavailable + ' no está disponible. Avisa al administrador indicando el material y la versión.'}">
-            Archivo no disponible</div>
-        <div class="mb-3">
-            <a class="btn btn-primary"
-                th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${material.lastVersion})}"
-                th:text="${'Descargar la última versión (v' + material.lastVersion + ')'}">Descargar</a>
-            <a class="btn btn-outline-primary" th:if="${!readOnly}"
-                th:href="@{/material/version/{id}(id=${material.id})}">Añadir versión</a>
-            <a class="btn btn-outline-primary" th:if="${!readOnly}"
-                th:href="@{/material/edit/{id}(id=${material.id})}">Editar</a>
-            <a class="btn btn-outline-danger" th:if="${!readOnly}"
-                th:href="@{/material/delete/{id}(id=${material.id})}">Eliminar</a>
-            <a class="btn btn-secondary" th:if="${!readOnly}"
-                th:href="@{/material/list}">Volver al listado</a>
-            <a class="btn btn-secondary" th:if="${readOnly}"
-                th:href="@{/material/other(courseId=${sourceCourse.id})}">Volver a los materiales de ese curso</a>
-        </div>
-        <h3>Historial de versiones</h3>
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th scope="col">Versión</th>
-                    <th scope="col">Archivo</th>
-                    <th scope="col">Formato</th>
-                    <th scope="col">Tamaño</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Autor</th>
-                    <th scope="col">Comentario</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="v : ${versionsList}">
-                    <td th:text="${'v' + v.number}"></td>
-                    <td th:text="${v.file.originalName}"></td>
-                    <td th:text="${v.file.format.name}"></td>
-                    <td th:text="${v.file.sizeText}"></td>
-                    <td th:text="${#temporals.format(v.uploadDate, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td th:text="${v.uploadedBy.fullName}"></td>
-                    <td th:text="${v.comment != null ? v.comment : '-'}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-secondary"
-                            th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${v.number})}"
-                            th:text="${'Descargar v' + v.number}">Descargar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Materiales', url=@{/material/list}, current=${material.title})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${material.title}">Título</h1>
+                    <p class="page-subtitle">
+                        <span th:text="${material.type.name}">Tipo</span>
+                        <span th:text="${' - Curso ' + material.academicYear.name}"> - Curso</span>
+                    </p>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-danger" th:if="${!readOnly}"
+                        th:href="@{/material/delete/{id}(id=${material.id})}">Eliminar</a>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${material.lastVersion})}"
+                        th:text="${'Descargar la última versión (v' + material.lastVersion + ')'}">Descargar</a>
+                    <a class="btn btn-outline-secondary" th:if="${readOnly}"
+                        th:href="@{/material/other(courseId=${sourceCourse.id})}">Volver a los materiales de ese curso</a>
+                    <a class="btn btn-outline-secondary" th:if="${!readOnly}"
+                        th:href="@{/material/edit/{id}(id=${material.id})}">Editar</a>
+                    <a class="btn btn-primary" th:if="${!readOnly}"
+                        th:href="@{/material/version/{id}(id=${material.id})}">Añadir versión</a>
+                </div>
+            </div>
+            <div class="alert alert-info" role="alert" th:if="${readOnly}">
+                <i class="fas fa-info-circle mr-2"></i><span
+                    th:text="${'Este material es del curso ' + sourceCourse.name + '. Puedes verlo y descargarlo, pero no cambiarlo.'}">Material de otro curso</span>
+            </div>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${unavailable != null}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span
+                    th:text="${'El archivo de la versión ' + unavailable + ' no está disponible. Avisa al administrador indicando el material y la versión.'}">Archivo no disponible</span>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Tipo</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${material.type.name}">Tipo</dd>
+                        <dt class="col-sm-4 col-lg-3">Incorporado</dt>
+                        <dd class="col-sm-8 col-lg-9">
+                            <span
+                                th:text="${#temporals.format(material.createdDate, 'dd/MM/yyyy HH:mm')}">Fecha</span>
+                            <span th:text="${'por ' + material.createdBy.fullName}">por Autor</span>
+                        </dd>
+                        <dt class="col-sm-4 col-lg-3" th:if="${material.description != null}">Descripción</dt>
+                        <dd class="col-sm-8 col-lg-9" th:if="${material.description != null}"
+                            th:text="${material.description}">Descripción</dd>
+                        <dt class="col-sm-4 col-lg-3" th:if="${material.sourceVersion != null}">
+                            Reutilizado de</dt>
+                        <dd class="col-sm-8 col-lg-9" th:if="${material.sourceVersion != null}"
+                            th:text="${material.sourceVersion.material.academicYear.subject.code + ' (curso ' + material.sourceVersion.material.academicYear.name + '), material «' + material.sourceVersion.material.title + '», versión ' + material.sourceVersion.number}">
+                            Reutilizado</dd>
+                    </dl>
+                </div>
+            </div>
+            <h3>Historial de versiones</h3>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th scope="col">Versión</th>
+                                <th scope="col">Archivo</th>
+                                <th scope="col">Formato</th>
+                                <th scope="col">Tamaño</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Autor</th>
+                                <th scope="col">Comentario</th>
+                                <th scope="col" class="text-right"><span
+                                        class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${versionsList}">
+                                <td th:text="${'v' + v.number}"></td>
+                                <td th:text="${v.file.originalName}"></td>
+                                <td th:text="${v.file.format.name}"></td>
+                                <td th:text="${v.file.sizeText}"></td>
+                                <td th:text="${#temporals.format(v.uploadDate, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${v.uploadedBy.fullName}"></td>
+                                <td th:text="${v.comment != null ? v.comment : '-'}"></td>
+                                <td class="text-right">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                        th:href="@{/material/download/{id}/{number}(id=${material.id}, number=${v.number})}"
+                                        th:text="${'Descargar v' + v.number}">Descargar</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

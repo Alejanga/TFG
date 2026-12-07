@@ -203,6 +203,31 @@ body.app-body {
     color: #adb5bd;
 }
 
+/* Formularios en una tarjeta de ancho limitado */
+.form-card {
+    max-width: 760px;
+}
+
+/* El botón de borrar queda separado del resto */
+.page-actions .btn-outline-danger {
+    margin-right: .75rem;
+}
+
+/* Fichas de datos */
+.app-main dl.row dt {
+    color: #6c757d;
+    font-weight: 600;
+}
+
+.app-main dl.row dd {
+    margin-bottom: .75rem;
+}
+
+/* Fila de botones al final de un formulario */
+.form-card .form-actions {
+    margin-top: 1.5rem;
+}
+
 @media (max-width: 991.98px) {
     .app-layout {
         display: block;
