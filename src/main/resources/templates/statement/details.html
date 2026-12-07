@@ -1,64 +1,88 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${statement.title}">Título</h2>
-        <p>
-            <span>Actividad: </span>
-            <a th:href="@{/activity/details/{id}(id=${statement.activity.id})}"
-                th:text="${statement.activity.name}">Actividad</a>
-            <span th:text="${' - Convocatoria ' + statement.activity.examCall.name}">Convocatoria</span>
-        </p>
-        <p
-            th:text="${'Subido el ' + #temporals.format(statement.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + statement.createdBy.fullName}">
-            Subido</p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${unavailable != null}"
-            th:text="${'El archivo de la versión ' + unavailable + ' no está disponible. Avisa al administrador indicando el enunciado y la versión.'}">
-            Archivo no disponible</div>
-        <div class="mb-3">
-            <a class="btn btn-primary"
-                th:href="@{/statement/download/{id}/{number}(id=${statement.id}, number=${statement.lastVersion})}"
-                th:text="${'Descargar la última versión (v' + statement.lastVersion + ')'}">Descargar</a>
-            <a class="btn btn-outline-danger"
-                th:href="@{/statement/delete/{id}(id=${statement.id})}">Eliminar</a>
-            <a class="btn btn-secondary"
-                th:href="@{/activity/details/{id}(id=${statement.activity.id})}">Volver a la actividad</a>
-        </div>
-        <h3>Historial de versiones</h3>
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th scope="col">Versión</th>
-                    <th scope="col">Archivo</th>
-                    <th scope="col">Formato</th>
-                    <th scope="col">Tamaño</th>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Autor</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="v : ${versionsList}">
-                    <td th:text="${'v' + v.number}"></td>
-                    <td th:text="${v.file.originalName}"></td>
-                    <td th:text="${v.file.format.name}"></td>
-                    <td th:text="${v.file.sizeText}"></td>
-                    <td th:text="${#temporals.format(v.uploadDate, 'dd/MM/yyyy HH:mm')}"></td>
-                    <td th:text="${v.uploadedBy.fullName}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-secondary"
-                            th:href="@{/statement/download/{id}/{number}(id=${statement.id}, number=${v.number})}"
-                            th:text="${'Descargar v' + v.number}">Descargar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Archivo de exámenes', url=@{/exam/list}, current=${statement.activity.name})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title" th:text="${statement.title}">Título</h1>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-danger"
+                        th:href="@{/statement/delete/{id}(id=${statement.id})}">Eliminar</a>
+                    <a class="btn btn-primary"
+                        th:href="@{/statement/download/{id}/{number}(id=${statement.id}, number=${statement.lastVersion})}"
+                        th:text="${'Descargar la última versión (v' + statement.lastVersion + ')'}">Descargar</a>
+                </div>
+            </div>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${unavailable != null}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span
+                    th:text="${'El archivo de la versión ' + unavailable + ' no está disponible. Avisa al administrador indicando el enunciado y la versión.'}">Archivo no disponible</span>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Actividad</dt>
+                        <dd class="col-sm-8 col-lg-9">
+                            <a th:href="@{/activity/details/{id}(id=${statement.activity.id})}"
+                                th:text="${statement.activity.name}">Actividad</a>
+                        </dd>
+                        <dt class="col-sm-4 col-lg-3">Convocatoria</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${statement.activity.examCall.name}">Convocatoria</dd>
+                        <dt class="col-sm-4 col-lg-3">Subido</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${'el ' + #temporals.format(statement.createdDate, 'dd/MM/yyyy HH:mm') + ' por ' + statement.createdBy.fullName}">
+                            Subido</dd>
+                    </dl>
+                </div>
+            </div>
+            <h3>Historial de versiones</h3>
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th scope="col">Versión</th>
+                                <th scope="col">Archivo</th>
+                                <th scope="col">Formato</th>
+                                <th scope="col">Tamaño</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Autor</th>
+                                <th scope="col" class="text-right"><span
+                                        class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${versionsList}">
+                                <td th:text="${'v' + v.number}"></td>
+                                <td th:text="${v.file.originalName}"></td>
+                                <td th:text="${v.file.format.name}"></td>
+                                <td th:text="${v.file.sizeText}"></td>
+                                <td th:text="${#temporals.format(v.uploadDate, 'dd/MM/yyyy HH:mm')}"></td>
+                                <td th:text="${v.uploadedBy.fullName}"></td>
+                                <td class="text-right">
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                        th:href="@{/statement/download/{id}/{number}(id=${statement.id}, number=${v.number})}"
+                                        th:text="${'Descargar v' + v.number}">Descargar</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

@@ -1,56 +1,74 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Corregir la asociación del examen</h2>
-        <div class="card mb-3">
-            <div class="card-body">
-                <p class="card-text">
-                    <span>Alumno actual: </span>
-                    <span
-                        th:text="${scannedExam.enrollment.student.uo + ' - ' + scannedExam.enrollment.student.lastName + ', ' + scannedExam.enrollment.student.name}">Alumno</span>
-                </p>
-                <p class="card-text">
-                    <span>Actividad actual: </span>
-                    <span
-                        th:text="${scannedExam.activity.name + ' (' + scannedExam.activity.examCall.name + ')'}">Actividad</span>
-                </p>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Archivo de exámenes', url=@{/exam/list}, current='Corregir la asociación del examen')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Corregir la asociación del examen</h1>
+                </div>
             </div>
-        </div>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${moveError}"
-            th:text="${moveError}"></div>
-        <div class="alert alert-info" role="alert">
-            Solo se puede elegir otra actividad u otro alumno de este curso. El archivo y sus versiones no cambian.
-        </div>
-        <form th:action="@{/scan/move/{id}(id=${scannedExam.id})}" method="post">
-            <div class="form-group">
-                <label for="activityId">Actividad</label>
-                <select class="form-control" id="activityId" name="activityId">
-                    <option th:each="a : ${activitiesList}" th:value="${a.id}"
-                        th:text="${a.name + ' (' + a.examCall.name + ')'}"
-                        th:selected="${a.id == activityId}">Actividad</option>
-                </select>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <div class="form-group">
-                <label for="enrollmentId">Alumno</label>
-                <select class="form-control" id="enrollmentId" name="enrollmentId">
-                    <option th:each="e : ${enrollmentsList}" th:value="${e.id}"
-                        th:text="${e.student.uo + ' - ' + e.student.lastName + ', ' + e.student.name}"
-                        th:selected="${e.id == enrollmentId}">Alumno</option>
-                </select>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <div class="mt-3">
-                <button type="submit" class="btn btn-primary">Revisar el cambio</button>
-                <a class="btn btn-secondary"
-                    th:href="@{/scan/details/{id}(id=${scannedExam.id})}">Cancelar</a>
+            <div class="alert alert-danger" role="alert" th:if="${moveError}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span
+                    th:text="${moveError}"></span>
             </div>
-        </form>
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle mr-2"></i>Solo se puede elegir otra actividad u otro
+                alumno de este curso. El archivo y sus versiones no cambian.
+            </div>
+            <div class="card mb-3">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Alumno actual</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${scannedExam.enrollment.student.uo + ' - ' + scannedExam.enrollment.student.lastName + ', ' + scannedExam.enrollment.student.name}">
+                            Alumno</dd>
+                        <dt class="col-sm-4 col-lg-3">Actividad actual</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${scannedExam.activity.name + ' (' + scannedExam.activity.examCall.name + ')'}">
+                            Actividad</dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/scan/move/{id}(id=${scannedExam.id})}" method="post">
+                        <div class="form-group">
+                            <label for="activityId">Actividad</label>
+                            <select class="form-control" id="activityId" name="activityId">
+                                <option th:each="a : ${activitiesList}" th:value="${a.id}"
+                                    th:text="${a.name + ' (' + a.examCall.name + ')'}"
+                                    th:selected="${a.id == activityId}">Actividad</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="enrollmentId">Alumno</label>
+                            <select class="form-control" id="enrollmentId" name="enrollmentId">
+                                <option th:each="e : ${enrollmentsList}" th:value="${e.id}"
+                                    th:text="${e.student.uo + ' - ' + e.student.lastName + ', ' + e.student.name}"
+                                    th:selected="${e.id == enrollmentId}">Alumno</option>
+                            </select>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Revisar el cambio</button>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/scan/details/{id}(id=${scannedExam.id})}">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
