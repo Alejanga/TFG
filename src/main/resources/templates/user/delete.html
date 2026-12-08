@@ -1,28 +1,44 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Eliminar cuenta</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Identificador</dt>
-            <dd class="col-sm-9" th:text="${user.username}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${user.fullName}"></dd>
-        </dl>
-        <div class="alert alert-danger" role="alert" th:if="${deleteError != null}"
-            th:text="${deleteError}"></div>
-        <div class="alert alert-warning" role="alert" th:if="${deleteError == null}">
-            Se va a eliminar la cuenta. Esta operación no se puede deshacer.
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: root(name='Usuarios', url=@{/user/list}, current='Eliminar cuenta')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Eliminar cuenta</h1>
+            </div>
         </div>
-        <form th:action="@{/user/delete/{id}(id=${user.id})}" method="post"
-            th:if="${deleteError == null}">
-            <button type="submit" class="btn btn-danger">Confirmar</button>
-        </form>
-        <a class="btn btn-secondary"
-            th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
-    </div>
+        <div class="alert alert-danger" role="alert" th:if="${deleteError != null}">
+            <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${deleteError}"></span>
+        </div>
+        <div class="alert alert-warning" role="alert" th:if="${deleteError == null}">
+            <i class="fas fa-exclamation-circle mr-2"></i>Se va a eliminar la cuenta. Esta
+            operación no se puede deshacer.
+        </div>
+        <div class="card form-card border-danger">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Identificador</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.username}">Identificador</dd>
+                    <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.fullName}">Nombre</dd>
+                </dl>
+                <form class="form-actions" th:action="@{/user/delete/{id}(id=${user.id})}"
+                    method="post" th:if="${deleteError == null}">
+                    <button type="submit" class="btn btn-danger">Confirmar</button>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
+                </form>
+                <div class="form-actions" th:if="${deleteError != null}">
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

@@ -1,47 +1,60 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${user.fullName}">Nombre completo</h2>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <dl class="row">
-            <dt class="col-sm-3">Identificador</dt>
-            <dd class="col-sm-9" th:text="${user.username}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${user.name}"></dd>
-            <dt class="col-sm-3">Apellidos</dt>
-            <dd class="col-sm-9" th:text="${user.lastName}"></dd>
-            <dt class="col-sm-3">Correo</dt>
-            <dd class="col-sm-9" th:text="${user.email}"></dd>
-            <dt class="col-sm-3">Rol</dt>
-            <dd class="col-sm-9" th:text="${rolesService.getRoleName(user.role)}"></dd>
-            <dt class="col-sm-3">Estado</dt>
-            <dd class="col-sm-9">
-                <span class="badge badge-success" th:if="${user.active}">Activo</span>
-                <span class="badge badge-secondary" th:unless="${user.active}">Desactivado</span>
-            </dd>
-        </dl>
-        <div class="mb-3">
-            <a class="btn btn-primary" th:href="@{/user/edit/{id}(id=${user.id})}">Editar
-                datos</a>
-            <a class="btn btn-danger" th:if="${user.active}"
-                th:href="@{/user/status/{id}(id=${user.id})}">Desactivar cuenta</a>
-            <a class="btn btn-success" th:unless="${user.active}"
-                th:href="@{/user/status/{id}(id=${user.id})}">Activar cuenta</a>
-            <a class="btn btn-warning" th:href="@{/user/role/{id}(id=${user.id})}">Cambiar
-                rol</a>
-            <a class="btn btn-secondary"
-                th:href="@{/user/password/{id}(id=${user.id})}">Nueva contraseña</a>
-            <a class="btn btn-outline-danger"
-                th:href="@{/user/delete/{id}(id=${user.id})}">Eliminar cuenta</a>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: root(name='Usuarios', url=@{/user/list}, current=${user.fullName})}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title" th:text="${user.fullName}">Nombre completo</h1>
+            </div>
+            <div class="page-actions">
+                <a class="btn btn-outline-danger"
+                    th:href="@{/user/delete/{id}(id=${user.id})}">Eliminar cuenta</a>
+                <a class="btn btn-outline-secondary"
+                    th:href="@{/user/edit/{id}(id=${user.id})}">Editar datos</a>
+                <a class="btn btn-outline-secondary"
+                    th:href="@{/user/role/{id}(id=${user.id})}">Cambiar rol</a>
+                <a class="btn btn-outline-secondary"
+                    th:href="@{/user/password/{id}(id=${user.id})}">Nueva contraseña</a>
+                <a class="btn btn-outline-secondary" th:if="${user.active}"
+                    th:href="@{/user/status/{id}(id=${user.id})}">Desactivar cuenta</a>
+                <a class="btn btn-outline-secondary" th:unless="${user.active}"
+                    th:href="@{/user/status/{id}(id=${user.id})}">Activar cuenta</a>
+            </div>
         </div>
-        <a class="btn btn-secondary" th:href="@{/user/list}">Volver al listado</a>
-    </div>
+        <div class="alert alert-success" role="alert" th:if="${message}">
+            <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+        </div>
+        <div class="alert alert-danger" role="alert" th:if="${error}">
+            <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Identificador</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.username}">Identificador</dd>
+                    <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.name}">Nombre</dd>
+                    <dt class="col-sm-4 col-lg-3">Apellidos</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.lastName}">Apellidos</dd>
+                    <dt class="col-sm-4 col-lg-3">Correo</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.email}">Correo</dd>
+                    <dt class="col-sm-4 col-lg-3">Rol</dt>
+                    <dd class="col-sm-8 col-lg-9"
+                        th:text="${rolesService.getRoleName(user.role)}">Rol</dd>
+                    <dt class="col-sm-4 col-lg-3">Estado</dt>
+                    <dd class="col-sm-8 col-lg-9">
+                        <span class="badge badge-success" th:if="${user.active}">Activo</span>
+                        <span class="badge badge-secondary"
+                            th:unless="${user.active}">Desactivado</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

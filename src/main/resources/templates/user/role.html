@@ -1,34 +1,51 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Cambiar rol</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Identificador</dt>
-            <dd class="col-sm-9" th:text="${user.username}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${user.fullName}"></dd>
-        </dl>
-        <form th:action="@{/user/role/{id}(id=${user.id})}" th:object="${user}"
-            method="post">
-            <div class="form-group">
-                <label for="role">Rol</label>
-                <select class="form-control" id="role" th:field="*{role}">
-                    <option th:each="r : ${roles}" th:value="${r}"
-                        th:text="${rolesService.getRoleName(r)}">Profesor</option>
-                </select>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: root(name='Usuarios', url=@{/user/list}, current='Cambiar rol')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Cambiar rol</h1>
             </div>
-            <div class="alert alert-warning" role="alert">
-                El rol de administrador da acceso a la gestión de todos los usuarios y
-                asignaturas.
+        </div>
+        <div class="alert alert-warning" role="alert">
+            <i class="fas fa-exclamation-circle mr-2"></i> El rol de administrador da acceso a la
+            gestión de todos los usuarios y asignaturas.
+        </div>
+        <div class="card mb-3">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Identificador</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.username}">Identificador</dd>
+                    <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.fullName}">Nombre</dd>
+                </dl>
             </div>
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-secondary"
-                th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
-        </form>
-    </div>
+        </div>
+        <div class="card form-card">
+            <div class="card-body">
+                <form th:action="@{/user/role/{id}(id=${user.id})}" th:object="${user}"
+                    method="post">
+                    <div class="form-group">
+                        <label for="role">Rol</label>
+                        <select class="form-control" id="role" th:field="*{role}"
+                            th:errorclass="is-invalid">
+                            <option th:each="r : ${roles}" th:value="${r}"
+                                th:text="${rolesService.getRoleName(r)}">Profesor</option>
+                        </select>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

@@ -1,33 +1,48 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${user.active} ? 'Desactivar cuenta' : 'Activar cuenta'">Desactivar
-            cuenta</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Identificador</dt>
-            <dd class="col-sm-9" th:text="${user.username}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${user.fullName}"></dd>
-            <dt class="col-sm-3">Nuevo estado</dt>
-            <dd class="col-sm-9">
-                <span class="badge badge-secondary" th:if="${user.active}">Desactivado</span>
-                <span class="badge badge-success" th:unless="${user.active}">Activo</span>
-            </dd>
-        </dl>
-        <div class="alert alert-warning" role="alert" th:if="${user.active}">
-            Al desactivar la cuenta el usuario no podrá entrar en la aplicación y se
-            cerrarán sus sesiones abiertas. Se conservan sus datos y sus asignaciones.
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: root(name='Usuarios', url=@{/user/list}, current=${user.active ? 'Desactivar cuenta' : 'Activar cuenta'})}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title"
+                    th:text="${user.active ? 'Desactivar cuenta' : 'Activar cuenta'}">Desactivar
+                    cuenta</h1>
+            </div>
         </div>
-        <form th:action="@{/user/status/{id}(id=${user.id})}" method="post">
-            <button type="submit" class="btn btn-danger" th:if="${user.active}">Confirmar</button>
-            <button type="submit" class="btn btn-success" th:unless="${user.active}">Confirmar</button>
-            <a class="btn btn-secondary"
-                th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
-        </form>
-    </div>
+        <div class="alert alert-warning" role="alert" th:if="${user.active}">
+            <i class="fas fa-exclamation-circle mr-2"></i>Al desactivar la cuenta el usuario no
+            podrá entrar en la aplicación y se cerrarán sus sesiones abiertas. Se conservan sus
+            datos y sus asignaciones.
+        </div>
+        <div class="card form-card" th:classappend="${user.active} ? 'border-danger'">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Identificador</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.username}">Identificador</dd>
+                    <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${user.fullName}">Nombre</dd>
+                    <dt class="col-sm-4 col-lg-3">Nuevo estado</dt>
+                    <dd class="col-sm-8 col-lg-9">
+                        <span class="badge badge-secondary"
+                            th:if="${user.active}">Desactivado</span>
+                        <span class="badge badge-success" th:unless="${user.active}">Activo</span>
+                    </dd>
+                </dl>
+                <form class="form-actions" th:action="@{/user/status/{id}(id=${user.id})}"
+                    method="post">
+                    <button type="submit" class="btn btn-danger" th:if="${user.active}">Confirmar</button>
+                    <button type="submit" class="btn btn-success"
+                        th:unless="${user.active}">Confirmar</button>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/user/details/{id}(id=${user.id})}">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

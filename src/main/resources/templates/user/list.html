@@ -1,73 +1,117 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2>Usuarios</h2>
-            <a class="btn btn-primary" th:href="@{/user/add}">
-                <i class="fas fa-plus"></i> Crear profesor
-            </a>
+    <main class="app-main" id="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Usuarios</h1>
+            </div>
+            <div class="page-actions">
+                <a class="btn btn-primary" th:href="@{/user/add}">
+                    <i class="fas fa-plus mr-1"></i> Crear profesor
+                </a>
+            </div>
         </div>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/user/list}">
-            <div class="form-group mr-2 mb-2">
-                <input type="text" class="form-control" id="searchText" name="searchText"
-                    placeholder="Buscar por nombre, apellidos o identificador"
-                    th:value="${searchText}">
+        <div class="alert alert-success" role="alert" th:if="${message}">
+            <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+        </div>
+        <div class="alert alert-danger" role="alert" th:if="${error}">
+            <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body py-3">
+                <form method="get" th:action="@{/user/list}">
+                    <div class="form-row align-items-end">
+                        <div class="col-md-5 mb-2">
+                            <label class="sr-only" for="searchText">Buscar usuarios</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i
+                                            class="fas fa-search"></i></span>
+                                </div>
+                                <input type="text" class="form-control" id="searchText"
+                                    name="searchText"
+                                    placeholder="Buscar por nombre, apellidos o identificador"
+                                    th:value="${searchText}">
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label for="role">Rol</label>
+                            <select class="form-control" id="role" name="role">
+                                <option value=""
+                                    th:selected="${role == null or role == ''}">Todos</option>
+                                <option th:each="r : ${roles}" th:value="${r}"
+                                    th:text="${rolesService.getRoleName(r)}"
+                                    th:selected="${r == role}">Profesor</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-2">
+                            <label for="status">Estado</label>
+                            <select class="form-control" id="status" name="status">
+                                <option value=""
+                                    th:selected="${status == null or status == ''}">Todos</option>
+                                <option value="active" th:selected="${status == 'active'}">Activos</option>
+                                <option value="inactive"
+                                    th:selected="${status == 'inactive'}">Desactivados</option>
+                            </select>
+                        </div>
+                        <div class="col-md-auto mb-2">
+                            <button type="submit" class="btn btn-primary">Buscar</button>
+                        </div>
+                    </div>
+                </form>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="role">Rol</label>
-                <select class="form-control" id="role" name="role">
-                    <option value="" th:selected="${role == null or role == ''}">Todos</option>
-                    <option th:each="r : ${roles}" th:value="${r}"
-                        th:text="${rolesService.getRoleName(r)}"
-                        th:selected="${r == role}">Profesor</option>
-                </select>
+        </div>
+        <div class="card" th:if="${!usersList.isEmpty()}">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th scope="col">Identificador</th>
+                            <th scope="col">Nombre</th>
+                            <th scope="col">Rol</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-right"><span
+                                    class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${usersList}">
+                            <td th:text="${u.username}"></td>
+                            <td>
+                                <a class="font-weight-bold"
+                                    th:href="@{/user/details/{id}(id=${u.id})}"
+                                    th:text="${u.fullName}">Nombre</a>
+                            </td>
+                            <td><span class="badge badge-light"
+                                    th:text="${rolesService.getRoleName(u.role)}">Rol</span></td>
+                            <td>
+                                <span class="badge badge-success" th:if="${u.active}">Activo</span>
+                                <span class="badge badge-secondary" th:unless="${u.active}">Desactivado</span>
+                            </td>
+                            <td class="text-right">
+                                <a class="btn btn-sm btn-outline-primary"
+                                    th:href="@{/user/details/{id}(id=${u.id})}">Ver</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="status">Estado</label>
-                <select class="form-control" id="status" name="status">
-                    <option value="" th:selected="${status == null or status == ''}">Todos</option>
-                    <option value="active" th:selected="${status == 'active'}">Activos</option>
-                    <option value="inactive" th:selected="${status == 'inactive'}">Desactivados</option>
-                </select>
+        </div>
+        <div class="card" th:if="${usersList.isEmpty()}">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="fas fa-users"></i>
+                    <p class="mb-0">No hay usuarios que coincidan con la búsqueda.</p>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Buscar</button>
-        </form>
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th scope="col">Identificador</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Rol</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="u : ${usersList}">
-                    <td th:text="${u.username}"></td>
-                    <td th:text="${u.fullName}"></td>
-                    <td th:text="${rolesService.getRoleName(u.role)}"></td>
-                    <td>
-                        <span class="badge badge-success" th:if="${u.active}">Activo</span>
-                        <span class="badge badge-secondary" th:unless="${u.active}">Desactivado</span>
-                    </td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/user/details/{id}(id=${u.id})}">Ver</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${usersList.isEmpty()}">No hay usuarios que coincidan con la búsqueda.</p>
-        <nav th:replace="~{fragments/pagination :: pagination}"></nav>
-    </div>
+        </div>
+        <div class="mt-3">
+            <nav th:replace="~{fragments/pagination :: pagination}"></nav>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>
