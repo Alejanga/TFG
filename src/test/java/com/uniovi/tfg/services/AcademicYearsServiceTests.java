@@ -121,6 +121,45 @@ class AcademicYearsServiceTests {
         assertEquals(previousCourse.getId(), otherCourses.get(0).getId());
     }
 
+    @Test
+    void currentAcademicYearsDoNotIncludeFinishedCourses() {
+        User professor = createProfessor("profesor.cursos.actuales");
+        LocalDate today = LocalDate.now();
+        Subject subject = subjectsService
+                .addSubject(new Subject("PRUEBA-21", "Cursos actuales", null));
+        AcademicYear ongoing = academicYearsService.addAcademicYear(new AcademicYear(subject,
+                today.getYear(), today.getYear() + 1, today.minusMonths(1), today.plusMonths(1)));
+        AcademicYear upcoming = academicYearsService.addAcademicYear(new AcademicYear(subject,
+                today.getYear() + 1, today.getYear() + 2, today.plusMonths(2),
+                today.plusMonths(10)));
+        AcademicYear finished = academicYearsService.addAcademicYear(new AcademicYear(subject,
+                today.getYear() - 1, today.getYear(), today.minusMonths(10),
+                today.minusMonths(2)));
+        teacherAssignmentsService.assignProfessor(professor, ongoing);
+        teacherAssignmentsService.assignProfessor(professor, upcoming);
+        teacherAssignmentsService.assignProfessor(professor, finished);
+
+        List<AcademicYear> currentCourses = academicYearsService
+                .getCurrentAcademicYears(professor);
+
+        assertEquals(2, currentCourses.size());
+        assertTrue(currentCourses.contains(ongoing));
+        assertTrue(currentCourses.contains(upcoming));
+        assertFalse(currentCourses.contains(finished));
+    }
+
+    @Test
+    void adminHasNoCurrentAcademicYears() {
+        User admin = new User("admin.cursos", "Administrador", "De Prueba",
+                "admin.cursos@uniovi.es");
+        admin.setPassword("ClaveAdminPrueba2026");
+        admin.setRole(RolesService.ADMIN);
+        admin.setActive(true);
+        usersService.addUser(admin);
+
+        assertTrue(academicYearsService.getCurrentAcademicYears(admin).isEmpty());
+    }
+
     private User createProfessor(String username) {
         User user = new User(username, "Profesor", "De Prueba", username + "@uniovi.es");
         user.setPassword("ClaveProfesorPrueba2026");

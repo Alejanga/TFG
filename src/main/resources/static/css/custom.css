@@ -248,3 +248,8 @@ body.app-body {
         margin-right: .25rem;
     }
 }
+
+/* Las acciones de una tabla no se parten en varias líneas */
+.app-main .table td.text-right {
+    white-space: nowrap;
+}

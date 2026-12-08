@@ -31,40 +31,6 @@
                         <i class="fas fa-book-open"></i> Mis asignaturas
                     </a>
                 </li>
-                <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null and sidebar != true}">
-                    <a class="nav-link" th:href="@{/student/list}">
-                        <i class="fas fa-user-graduate"></i> Alumnado
-                    </a>
-                </li>
-                <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null and sidebar != true}">
-                    <a class="nav-link" th:href="@{/material/list}">
-                        <i class="fas fa-folder-open"></i> Materiales
-                    </a>
-                </li>
-                <li class="nav-item dropdown" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null and sidebar != true}">
-                    <a class="nav-link dropdown-toggle" href="#" id="assessmentDropdown"
-                        role="button" data-toggle="dropdown" aria-haspopup="true"
-                        aria-expanded="false">
-                        <i class="fas fa-tasks"></i> Evaluación
-                    </a>
-                    <div class="dropdown-menu" aria-labelledby="assessmentDropdown">
-                        <a class="dropdown-item" th:href="@{/activity/list}">Actividades</a>
-                        <a class="dropdown-item" th:href="@{/grade/list}">Consultar notas</a>
-                        <a class="dropdown-item" th:href="@{/grade/edit}">Registrar notas</a>
-                        <a class="dropdown-item" th:href="@{/criteria/edit}">Criterios de evaluación</a>
-                        <a class="dropdown-item" th:href="@{/result/list}">Resultados</a>
-                        <a class="dropdown-item" th:href="@{/exam/list}">Exámenes</a>
-                    </div>
-                </li>
-                <li class="nav-item" sec:authorize="isAuthenticated()"
-                    th:if="${activeCourse != null and attendanceEnabled and sidebar != true}">
-                    <a class="nav-link" th:href="@{/attendance/list}">
-                        <i class="fas fa-clipboard-check"></i> Asistencia
-                    </a>
-                </li>
                 <li class="nav-item dropdown" sec:authorize="hasAuthority('ROLE_ADMIN')">
                     <a class="nav-link dropdown-toggle" href="#" id="usersDropdown"
                         role="button" data-toggle="dropdown" aria-haspopup="true"

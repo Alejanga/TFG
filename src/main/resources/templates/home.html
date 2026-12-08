@@ -2,53 +2,144 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Bienvenido <span sec:authentication="name"></span></h2>
-        <p>Esta aplicación ayuda al profesorado a gestionar sus asignaturas: cursos,
-            grupos, alumnos, <span th:if="${attendanceEnabled}">asistencia, </span>notas, materiales, exámenes y calendario.</p>
-        <div class="row">
-            <div class="col-md-6 mb-3" sec:authorize="hasAuthority('ROLE_ADMIN')">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Administración</h5>
-                        <a class="btn btn-primary btn-sm" th:href="@{/subject/list}">Gestionar
-                            asignaturas</a>
-                        <a class="btn btn-primary btn-sm" th:href="@{/user/list}">Gestionar
-                            usuarios</a>
-                        <a class="btn btn-secondary btn-sm" th:href="@{/user/add}">Crear
-                            profesor</a>
+    <main class="app-main" id="main-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Bienvenido <span sec:authentication="name"></span></h1>
+                <p class="page-subtitle">Esta aplicación ayuda al profesorado a gestionar sus asignaturas: cursos,
+                    grupos, alumnos, <span th:if="${attendanceEnabled}">asistencia, </span>notas, materiales, exámenes y calendario.</p>
+            </div>
+        </div>
+        <div sec:authorize="hasAuthority('ROLE_PROFESSOR')">
+            <h2 class="h5 mb-3">Mis cursos</h2>
+            <div class="row" th:if="${!#lists.isEmpty(currentCoursesList)}">
+                <div class="col-md-6 col-xl-4 mb-3" th:each="c : ${currentCoursesList}">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6 mb-1" th:text="${c.subject.name}">Asignatura</h3>
+                            <p class="small text-muted mb-2"
+                                th:text="${c.subject.code + ', curso ' + c.name}">Código, curso</p>
+                            <span class="badge badge-success mr-1" th:if="${!c.finished and !c.upcoming}">En
+                                curso</span>
+                            <span class="badge badge-info mr-1" th:if="${c.upcoming}">Próximo</span>
+                            <span class="badge badge-primary"
+                                th:if="${activeCourse != null and activeCourse.id == c.id}">Curso
+                                activo</span>
+                        </div>
+                        <div class="card-footer bg-white">
+                            <a class="btn btn-sm btn-primary"
+                                th:href="@{/course/select/{id}(id=${c.id})}">Entrar</a>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6 mb-3" sec:authorize="hasAuthority('ROLE_PROFESSOR')">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Mis asignaturas</h5>
-                        <a class="btn btn-primary btn-sm" th:href="@{/subject/list}">Ver mis
-                            asignaturas</a>
+            <div class="card" th:if="${#lists.isEmpty(currentCoursesList)}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-chalkboard"></i>
+                        <p class="mb-3">No tienes cursos en marcha.</p>
+                        <a class="btn btn-primary" th:href="@{/subject/list}">Ver mis asignaturas</a>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6 mb-3" th:if="${activeCourse != null}">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Curso activo</h5>
-                        <p class="mb-1"
-                            th:text="${activeCourse.subject.code + ' - ' + activeCourse.subject.name}">
-                            Código y denominación</p>
-                        <p th:text="${activeCourse.name}">Curso</p>
-                        <a class="btn btn-primary btn-sm" th:href="@{/course/home}">Ir al
-                            curso</a>
-                    </div>
+            <a class="btn btn-link pl-0" th:href="@{/subject/list}">Ver todas mis asignaturas</a>
+        </div>
+        <div th:if="${activeCourse != null}">
+            <h2 class="h5 mb-3 mt-2">Accesos rápidos de <span
+                    th:text="${activeCourse.subject.name}">asignatura</span></h2>
+            <div class="row">
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/grade/edit}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-pen"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Registrar notas</h2>
+                                <p class="small text-muted mb-0">Poner o corregir las notas de una
+                                    actividad</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/material/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-folder-open"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Materiales</h2>
+                                <p class="small text-muted mb-0">Apuntes y documentos del curso con
+                                    sus versiones</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-4 mb-3">
+                    <a class="card section-card h-100" th:href="@{/result/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-chart-bar"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Resultados</h2>
+                                <p class="small text-muted mb-0">Notas finales calculadas con los
+                                    criterios</p>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </div>
         </div>
-        <p>
-            <a class="btn btn-outline-primary" th:href="@{/profile}">Mi perfil</a>
-        </p>
-    </div>
+        <div sec:authorize="hasAuthority('ROLE_ADMIN')">
+            <h2 class="h5 mb-3">Administración</h2>
+            <div class="row">
+                <div class="col-sm-6 col-xl-3 mb-3">
+                    <a class="card section-card h-100" th:href="@{/subject/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-book-open"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Asignaturas</h2>
+                                <p class="small text-muted mb-0">Asignaturas, cursos y grupos</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-3 mb-3">
+                    <a class="card section-card h-100" th:href="@{/subject/add}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-plus"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Crear asignatura</h2>
+                                <p class="small text-muted mb-0">Dar de alta una asignatura nueva</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-3 mb-3">
+                    <a class="card section-card h-100" th:href="@{/user/list}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-users"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Usuarios</h2>
+                                <p class="small text-muted mb-0">Cuentas de profesores y
+                                    administradores</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-sm-6 col-xl-3 mb-3">
+                    <a class="card section-card h-100" th:href="@{/user/add}">
+                        <div class="card-body d-flex align-items-center">
+                            <span class="section-card-icon"><i class="fas fa-user-plus"></i></span>
+                            <div>
+                                <h2 class="h6 mb-1">Crear profesor</h2>
+                                <p class="small text-muted mb-0">Dar de alta la cuenta de un
+                                    profesor</p>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

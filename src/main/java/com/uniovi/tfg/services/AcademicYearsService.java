@@ -2,6 +2,7 @@ package com.uniovi.tfg.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,6 +76,21 @@ public class AcademicYearsService {
             return academicYearsRepository.findBySubjectOrderByStartYearDesc(subject);
         }
         return teacherAssignmentsRepository.findAcademicYearsOfProfessorAndSubject(user, subject);
+    }
+
+    public List<AcademicYear> getCurrentAcademicYears(User user) {
+        List<AcademicYear> result = new ArrayList<>();
+        if (user == null || RolesService.ADMIN.equals(user.getRole())) {
+            return result;
+        }
+        for (AcademicYear academicYear : teacherAssignmentsRepository.findAcademicYearsOfProfessor(user)) {
+            if (!academicYear.isFinished()) {
+                result.add(academicYear);
+            }
+        }
+        result.sort(Comparator.comparing((AcademicYear academicYear) -> academicYear.getSubject().getName())
+                .thenComparing(AcademicYear::getStartYear));
+        return result;
     }
 
     public List<AcademicYear> getOtherAcademicYears(AcademicYear academicYear) {

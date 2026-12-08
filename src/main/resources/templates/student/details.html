@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
 <body class="app-body">
-    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
     <div class="app-layout">
         <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
         <main class="app-main" id="main-container">
@@ -12,12 +12,6 @@
                 <div>
                     <h1 class="page-title"
                         th:text="${enrollment.student.lastName + ', ' + enrollment.student.name}">Nombre completo</h1>
-                    <p class="page-subtitle">
-                        <span
-                            th:text="${enrollment.academicYear.subject.code + ' - ' + enrollment.academicYear.subject.name}">Código y denominación</span>
-                        <br>
-                        <span th:text="${'Curso ' + enrollment.academicYear.name}">Curso</span>
-                    </p>
                 </div>
                 <div class="page-actions">
                     <a class="btn btn-outline-danger"

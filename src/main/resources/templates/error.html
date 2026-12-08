@@ -1,20 +1,27 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Error</h2>
-        <p th:if="${status == 403}">No tienes permiso para acceder a esta página.</p>
-        <p th:if="${status == 404}">La página que buscas no existe.</p>
-        <p th:if="${status == 413}">
-            El archivo es demasiado grande. El tamaño máximo es de 25 MiB.
-        </p>
-        <p th:if="${status != 403 and status != 404 and status != 413}">
-            Se ha producido un error. Inténtalo de nuevo más tarde.
-        </p>
-        <a class="btn btn-primary" th:href="@{/home}">Volver al inicio</a>
-    </div>
+    <main class="app-main" id="main-container">
+        <div class="card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <h1 class="h4">Error</h1>
+                    <p th:if="${status == 403}">No tienes permiso para acceder a esta página.</p>
+                    <p th:if="${status == 404}">La página que buscas no existe.</p>
+                    <p th:if="${status == 413}">
+                        El archivo es demasiado grande. El tamaño máximo es de 25 MiB.
+                    </p>
+                    <p th:if="${status != 403 and status != 404 and status != 413}">
+                        Se ha producido un error. Inténtalo de nuevo más tarde.
+                    </p>
+                    <a class="btn btn-primary" th:href="@{/home}">Volver al inicio</a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

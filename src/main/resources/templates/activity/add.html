@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
 <body class="app-body">
-    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
     <div class="app-layout">
         <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
         <main class="app-main" id="main-container">
@@ -11,12 +11,6 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Crear actividad</h1>
-                    <p class="page-subtitle">
-                        <span
-                            th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">Código y denominación</span>
-                        <br>
-                        <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-                    </p>
                 </div>
             </div>
             <div class="card form-card">

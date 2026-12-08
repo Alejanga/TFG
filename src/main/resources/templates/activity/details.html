@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
 <body class="app-body">
-    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <nav th:replace="~{fragments/nav :: nav}"></nav>
     <div class="app-layout">
         <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
         <main class="app-main" id="main-container">
@@ -52,7 +52,7 @@
                     </dl>
                 </div>
             </div>
-            <h3>Enunciados</h3>
+            <h2 class="h5 mb-3">Enunciados</h2>
             <div class="card mb-3" th:if="${!statementsList.isEmpty()}">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
@@ -95,7 +95,7 @@
                 <a class="btn btn-outline-secondary"
                     th:href="@{/statement/add(activityId=${activity.id})}">Subir enunciado</a>
             </div>
-            <h3>Exámenes individuales</h3>
+            <h2 class="h5 mb-3">Exámenes individuales</h2>
             <div class="card mb-3" th:if="${!scansList.isEmpty()}">
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
