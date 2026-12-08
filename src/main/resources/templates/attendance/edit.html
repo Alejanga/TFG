@@ -1,53 +1,73 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Editar sesión</h2>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form th:action="@{/attendance/edit/{id}(id=${attendanceSession.id})}"
-            th:object="${attendanceSession}" method="post">
-            <div class="form-group">
-                <label for="groupId">Grupo</label>
-                <select class="form-control" id="groupId" name="groupId">
-                    <option value="">Selecciona un grupo</option>
-                    <option th:each="g : ${groupsList}" th:value="${g.id}"
-                        th:text="${g.code + ' - ' + g.name}"
-                        th:selected="${g.id == groupId}">Grupo</option>
-                </select>
-                <span class="text-danger" th:if="${#fields.hasErrors('group')}"
-                    th:errors="*{group}"></span>
-                <small class="form-text text-muted">Si ya hay asistencia registrada, el grupo
-                    no se puede cambiar.</small>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Asistencia', url=@{/attendance/list}, current=${#temporals.format(attendanceSession.date, 'dd/MM/yyyy')})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Editar sesión</h1>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="date">Fecha</label>
-                <input type="date" class="form-control" id="date" th:field="*{date}">
-                <span class="text-danger" th:if="${#fields.hasErrors('date')}"
-                    th:errors="*{date}"></span>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <div class="form-group">
-                <label for="startTime">Hora de inicio</label>
-                <input type="time" class="form-control" id="startTime" th:field="*{startTime}">
-                <span class="text-danger" th:if="${#fields.hasErrors('startTime')}"
-                    th:errors="*{startTime}"></span>
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/attendance/edit/{id}(id=${attendanceSession.id})}"
+                        th:object="${attendanceSession}" method="post">
+                        <div class="form-group">
+                            <label for="groupId">Grupo</label>
+                            <select class="form-control" id="groupId" name="groupId"
+                                th:classappend="${#fields.hasErrors('group')} ? 'is-invalid'">
+                                <option value="">Selecciona un grupo</option>
+                                <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                    th:text="${g.code + ' - ' + g.name}"
+                                    th:selected="${g.id == groupId}">Grupo</option>
+                            </select>
+                            <span class="text-danger" th:if="${#fields.hasErrors('group')}"
+                                th:errors="*{group}"></span>
+                            <small class="form-text text-muted">Si ya hay asistencia registrada, el grupo
+                                no se puede cambiar.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="date">Fecha</label>
+                            <input type="date" class="form-control" id="date" th:field="*{date}"
+                                th:errorclass="is-invalid">
+                            <span class="text-danger" th:if="${#fields.hasErrors('date')}"
+                                th:errors="*{date}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="startTime">Hora de inicio</label>
+                            <input type="time" class="form-control" id="startTime"
+                                th:field="*{startTime}" th:errorclass="is-invalid">
+                            <span class="text-danger" th:if="${#fields.hasErrors('startTime')}"
+                                th:errors="*{startTime}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="description">Descripción</label>
+                            <textarea class="form-control" id="description" rows="3"
+                                th:field="*{description}" th:errorclass="is-invalid"></textarea>
+                            <span class="text-danger" th:if="${#fields.hasErrors('description')}"
+                                th:errors="*{description}"></span>
+                        </div>
+                        <p th:if="${existingSessionId}">
+                            <a th:href="@{/attendance/edit/{id}(id=${existingSessionId})}">Abrir la sesión que ya existe</a>
+                        </p>
+                        <input type="hidden" th:field="*{version}">
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Guardar</button>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/attendance/list}">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="description">Descripción</label>
-                <textarea class="form-control" id="description" rows="3"
-                    th:field="*{description}"></textarea>
-                <span class="text-danger" th:if="${#fields.hasErrors('description')}"
-                    th:errors="*{description}"></span>
-            </div>
-            <p th:if="${existingSessionId}">
-                <a th:href="@{/attendance/edit/{id}(id=${existingSessionId})}">Abrir la sesión que ya existe</a>
-            </p>
-            <input type="hidden" th:field="*{version}">
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-secondary" th:href="@{/attendance/list}">Cancelar</a>
-        </form>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

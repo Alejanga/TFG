@@ -1,32 +1,51 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Eliminar sesión</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Fecha</dt>
-            <dd class="col-sm-9"
-                th:text="${#temporals.format(attendanceSession.date, 'dd/MM/yyyy')}"></dd>
-            <dt class="col-sm-3">Hora</dt>
-            <dd class="col-sm-9"
-                th:text="${#temporals.format(attendanceSession.startTime, 'HH:mm')}"></dd>
-            <dt class="col-sm-3">Grupo</dt>
-            <dd class="col-sm-9"
-                th:text="${attendanceSession.group.code + ' - ' + attendanceSession.group.name}"></dd>
-        </dl>
-        <div class="alert alert-danger" role="alert" th:if="${registered}">
-            No se puede eliminar una sesión que ya tiene asistencia registrada.
-        </div>
-        <div class="alert alert-warning" role="alert" th:unless="${registered}">
-            Se va a eliminar la sesión. Esta operación no se puede deshacer.
-        </div>
-        <form th:action="@{/attendance/delete/{id}(id=${attendanceSession.id})}"
-            method="post">
-            <button type="submit" class="btn btn-danger" th:unless="${registered}">Confirmar</button>
-            <a class="btn btn-secondary" th:href="@{/attendance/list}">Cancelar</a>
-        </form>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Asistencia', url=@{/attendance/list}, current='Eliminar sesión')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Eliminar sesión</h1>
+                </div>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${registered}">
+                <i class="fas fa-exclamation-triangle mr-2"></i>No se puede eliminar una sesión que ya tiene asistencia registrada.
+            </div>
+            <div class="alert alert-warning" role="alert" th:unless="${registered}">
+                <i class="fas fa-exclamation-circle mr-2"></i>Se va a eliminar la sesión. Esta operación no se puede deshacer.
+            </div>
+            <div class="card form-card border-danger">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Fecha</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${#temporals.format(attendanceSession.date, 'dd/MM/yyyy')}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Hora</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${#temporals.format(attendanceSession.startTime, 'HH:mm')}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Grupo</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${attendanceSession.group.code + ' - ' + attendanceSession.group.name}"></dd>
+                    </dl>
+                    <form class="form-actions"
+                        th:action="@{/attendance/delete/{id}(id=${attendanceSession.id})}"
+                        method="post" th:unless="${registered}">
+                        <button type="submit" class="btn btn-danger">Confirmar</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/attendance/list}">Cancelar</a>
+                    </form>
+                    <div class="form-actions" th:if="${registered}">
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/attendance/list}">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

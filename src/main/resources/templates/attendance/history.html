@@ -1,92 +1,114 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>
-            Historial de asistencia
-            <span th:if="${enrollment}"
-                th:text="${': ' + enrollment.student.lastName + ', ' + enrollment.student.name}"></span>
-        </h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/attendance/history}">
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="enrollmentId">Alumno</label>
-                <select class="form-control" id="enrollmentId" name="enrollmentId">
-                    <option value="" th:selected="${enrollmentId == null}">Todos</option>
-                    <option th:each="e : ${enrollmentsList}" th:value="${e.id}"
-                        th:text="${e.student.lastName + ', ' + e.student.name + ' (' + e.student.uo + ')'}"
-                        th:selected="${e.id == enrollmentId}">Alumno</option>
-                </select>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Asistencia', url=@{/attendance/list}, current=${enrollment != null ? 'Historial de asistencia: ' + enrollment.student.lastName + ', ' + enrollment.student.name : 'Historial de asistencia'})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Historial de asistencia<span th:if="${enrollment}"
+                            th:text="${': ' + enrollment.student.lastName + ', ' + enrollment.student.name}"></span>
+                    </h1>
+                </div>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="groupId">Grupo</label>
-                <select class="form-control" id="groupId" name="groupId">
-                    <option value="" th:selected="${groupId == null}">Todos</option>
-                    <option th:each="g : ${groupsList}" th:value="${g.id}"
-                        th:text="${g.code + ' - ' + g.name}"
-                        th:selected="${g.id == groupId}">Grupo</option>
-                </select>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="from">Desde</label>
-                <input type="date" class="form-control" id="from" name="from"
-                    th:value="${from != null ? #temporals.format(from, 'yyyy-MM-dd') : ''}">
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form method="get" th:action="@{/attendance/history}">
+                        <div class="form-row align-items-end">
+                            <div class="col-md-4 mb-2">
+                                <label for="enrollmentId">Alumno</label>
+                                <select class="form-control" id="enrollmentId" name="enrollmentId">
+                                    <option value="" th:selected="${enrollmentId == null}">Todos</option>
+                                    <option th:each="e : ${enrollmentsList}" th:value="${e.id}"
+                                        th:text="${e.student.lastName + ', ' + e.student.name + ' (' + e.student.uo + ')'}"
+                                        th:selected="${e.id == enrollmentId}">Alumno</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label for="groupId">Grupo</label>
+                                <select class="form-control" id="groupId" name="groupId">
+                                    <option value="" th:selected="${groupId == null}">Todos</option>
+                                    <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                        th:text="${g.code + ' - ' + g.name}"
+                                        th:selected="${g.id == groupId}">Grupo</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <label for="from">Desde</label>
+                                <input type="date" class="form-control" id="from" name="from"
+                                    th:value="${from != null ? #temporals.format(from, 'yyyy-MM-dd') : ''}">
+                            </div>
+                            <div class="col-md-2 mb-2">
+                                <label for="to">Hasta</label>
+                                <input type="date" class="form-control" id="to" name="to"
+                                    th:value="${to != null ? #temporals.format(to, 'yyyy-MM-dd') : ''}">
+                            </div>
+                            <div class="col-md-auto mb-2">
+                                <button type="submit" class="btn btn-primary">Consultar</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="to">Hasta</label>
-                <input type="date" class="form-control" id="to" name="to"
-                    th:value="${to != null ? #temporals.format(to, 'yyyy-MM-dd') : ''}">
+            <p class="mb-2">
+                <span class="badge badge-success" th:text="${'Presentes: ' + presentCount}"></span>
+                <span class="badge badge-danger" th:text="${'Ausentes: ' + absentCount}"></span>
+                <span class="badge badge-secondary"
+                    th:text="${'Pendientes: ' + pendingCount}"></span>
+            </p>
+            <p class="text-muted">Los pendientes no cuentan como faltas. Solo se cuentan las
+                sesiones que cumplen los filtros.</p>
+            <div class="card" th:if="${!recordsList.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Hora</th>
+                                <th scope="col">Grupo</th>
+                                <th scope="col" th:if="${enrollment == null}">Alumno</th>
+                                <th scope="col">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="r : ${recordsList}">
+                                <td th:text="${#temporals.format(r.session.date, 'dd/MM/yyyy')}"></td>
+                                <td th:text="${#temporals.format(r.session.startTime, 'HH:mm')}"></td>
+                                <td th:text="${r.session.group.code}"></td>
+                                <td th:if="${enrollment == null}"
+                                    th:text="${r.enrollment.student.lastName + ', ' + r.enrollment.student.name}"></td>
+                                <td>
+                                    <span class="badge badge-success"
+                                        th:if="${r.status.name() == 'PRESENT'}"
+                                        th:text="${r.status.name}"></span>
+                                    <span class="badge badge-danger"
+                                        th:if="${r.status.name() == 'ABSENT'}"
+                                        th:text="${r.status.name}"></span>
+                                    <span class="badge badge-secondary"
+                                        th:if="${r.status.name() == 'PENDING'}"
+                                        th:text="${r.status.name}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Consultar</button>
-        </form>
-        <p>
-            <span class="badge badge-success" th:text="${'Presentes: ' + presentCount}"></span>
-            <span class="badge badge-danger" th:text="${'Ausentes: ' + absentCount}"></span>
-            <span class="badge badge-secondary" th:text="${'Pendientes: ' + pendingCount}"></span>
-        </p>
-        <p class="text-muted">Los pendientes no cuentan como faltas. Solo se cuentan las
-            sesiones que cumplen los filtros.</p>
-        <table class="table table-hover" th:if="${!recordsList.isEmpty()}">
-            <thead>
-                <tr>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Hora</th>
-                    <th scope="col">Grupo</th>
-                    <th scope="col" th:if="${enrollment == null}">Alumno</th>
-                    <th scope="col">Estado</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="r : ${recordsList}">
-                    <td th:text="${#temporals.format(r.session.date, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${#temporals.format(r.session.startTime, 'HH:mm')}"></td>
-                    <td th:text="${r.session.group.code}"></td>
-                    <td th:if="${enrollment == null}"
-                        th:text="${r.enrollment.student.lastName + ', ' + r.enrollment.student.name}"></td>
-                    <td>
-                        <span class="badge badge-success"
-                            th:if="${r.status.name() == 'PRESENT'}" th:text="${r.status.name}"></span>
-                        <span class="badge badge-danger"
-                            th:if="${r.status.name() == 'ABSENT'}" th:text="${r.status.name}"></span>
-                        <span class="badge badge-secondary"
-                            th:if="${r.status.name() == 'PENDING'}" th:text="${r.status.name}"></span>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${recordsList.isEmpty() and error == null}">No hay sesiones que cumplan
-            los filtros.</p>
-        <div class="mt-3">
-            <a class="btn btn-secondary" th:href="@{/attendance/list}">Volver a las sesiones</a>
-        </div>
+            <div class="card" th:if="${recordsList.isEmpty() and error == null}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p class="mb-0">No hay sesiones que cumplan los filtros.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

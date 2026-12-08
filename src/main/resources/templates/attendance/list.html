@@ -1,74 +1,98 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="mb-0">Sesiones de asistencia</h2>
-            <div>
-                <a class="btn btn-outline-primary" th:href="@{/attendance/history}">Historial</a>
-                <a class="btn btn-primary" th:href="@{/attendance/add(groupId=${groupId})}">Nueva sesión</a>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Asistencia')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Sesiones de asistencia</h1>
+                </div>
+                <div class="page-actions">
+                    <a class="btn btn-outline-secondary" th:href="@{/attendance/history}">Historial</a>
+                    <a class="btn btn-primary" th:href="@{/attendance/add(groupId=${groupId})}">
+                        <i class="fas fa-plus mr-1"></i> Nueva sesión
+                    </a>
+                </div>
             </div>
-        </div>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form class="form-inline mb-4" method="get" th:action="@{/attendance/list}">
-            <div class="form-group mr-2 mb-2">
-                <label class="mr-2" for="groupId">Grupo</label>
-                <select class="form-control" id="groupId" name="groupId">
-                    <option value="" th:selected="${groupId == null}">Todos los grupos</option>
-                    <option th:each="g : ${groupsList}" th:value="${g.id}"
-                        th:text="${g.code + ' - ' + g.name}"
-                        th:selected="${g.id == groupId}">Grupo</option>
-                </select>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
             </div>
-            <button type="submit" class="btn btn-primary mb-2">Buscar</button>
-        </form>
-        <table class="table table-hover" th:if="${!sessionsList.isEmpty()}">
-            <thead>
-                <tr>
-                    <th scope="col">Fecha</th>
-                    <th scope="col">Hora</th>
-                    <th scope="col">Grupo</th>
-                    <th scope="col">Descripción</th>
-                    <th scope="col">Presentes</th>
-                    <th scope="col">Ausentes</th>
-                    <th scope="col">Pendientes</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="s : ${sessionsList}">
-                    <td th:text="${#temporals.format(s.date, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${#temporals.format(s.startTime, 'HH:mm')}"></td>
-                    <td th:text="${s.group.code}"></td>
-                    <td th:text="${s.description}"></td>
-                    <td th:text="${attendanceSessionsService.countByStatus(s, presentStatus)}"></td>
-                    <td th:text="${attendanceSessionsService.countByStatus(s, absentStatus)}"></td>
-                    <td th:text="${attendanceSessionsService.countByStatus(s, pendingStatus)}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-primary"
-                            th:href="@{/attendance/take/{id}(id=${s.id})}">Pasar lista</a>
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/attendance/edit/{id}(id=${s.id})}">Editar</a>
-                        <a class="btn btn-sm btn-outline-danger"
-                            th:href="@{/attendance/delete/{id}(id=${s.id})}">Eliminar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${sessionsList.isEmpty()}">Todavía no hay sesiones.</p>
-        <div class="mt-3">
-            <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>
-        </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="card mb-3">
+                <div class="card-body py-3">
+                    <form method="get" th:action="@{/attendance/list}">
+                        <div class="form-row align-items-end">
+                            <div class="col-md-4 mb-2">
+                                <label for="groupId">Grupo</label>
+                                <select class="form-control" id="groupId" name="groupId">
+                                    <option value="" th:selected="${groupId == null}">Todos los grupos</option>
+                                    <option th:each="g : ${groupsList}" th:value="${g.id}"
+                                        th:text="${g.code + ' - ' + g.name}"
+                                        th:selected="${g.id == groupId}">Grupo</option>
+                                </select>
+                            </div>
+                            <div class="col-md-auto mb-2">
+                                <button type="submit" class="btn btn-primary">Buscar</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card" th:if="${!sessionsList.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Hora</th>
+                                <th scope="col">Grupo</th>
+                                <th scope="col">Descripción</th>
+                                <th scope="col">Presentes</th>
+                                <th scope="col">Ausentes</th>
+                                <th scope="col">Pendientes</th>
+                                <th scope="col" class="text-right"><span
+                                        class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${sessionsList}">
+                                <td th:text="${#temporals.format(s.date, 'dd/MM/yyyy')}"></td>
+                                <td th:text="${#temporals.format(s.startTime, 'HH:mm')}"></td>
+                                <td th:text="${s.group.code}"></td>
+                                <td th:text="${s.description}"></td>
+                                <td th:text="${attendanceSessionsService.countByStatus(s, presentStatus)}"></td>
+                                <td th:text="${attendanceSessionsService.countByStatus(s, absentStatus)}"></td>
+                                <td th:text="${attendanceSessionsService.countByStatus(s, pendingStatus)}"></td>
+                                <td class="text-right">
+                                    <a class="btn btn-sm btn-outline-primary"
+                                        th:href="@{/attendance/take/{id}(id=${s.id})}">Pasar lista</a>
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                        th:href="@{/attendance/edit/{id}(id=${s.id})}">Editar</a>
+                                    <a class="btn btn-sm btn-outline-danger"
+                                        th:href="@{/attendance/delete/{id}(id=${s.id})}">Eliminar</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card" th:if="${sessionsList.isEmpty()}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-check"></i>
+                        <p class="mb-3">Todavía no hay sesiones.</p>
+                        <a class="btn btn-primary"
+                            th:href="@{/attendance/add(groupId=${groupId})}">Nueva sesión</a>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
