@@ -2,72 +2,105 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
     xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2 th:text="${subject.code + ' - ' + subject.name}">Código y denominación</h2>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <p th:if="${subject.description != null and !subject.description.isEmpty()}"
-            th:text="${subject.description}"></p>
-        <p class="text-muted"
-            th:if="${subject.description == null or subject.description.isEmpty()}">
-            Sin descripción
-        </p>
-        <h3>Cursos académicos</h3>
-        <div class="mb-3">
-            <a class="btn btn-primary" th:href="@{/course/add/{id}(id=${subject.id})}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Nuevo curso</a>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: subject(subject=${subject}, current='')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title" th:text="${subject.name}">Denominación</h1>
+            </div>
+            <div class="page-actions">
+                <a class="btn btn-outline-danger"
+                    th:href="@{/subject/delete/{id}(id=${subject.id})}"
+                    sec:authorize="hasAuthority('ROLE_ADMIN')">Eliminar asignatura</a>
+                <a class="btn btn-outline-secondary"
+                    th:href="@{/subject/edit/{id}(id=${subject.id})}"
+                    sec:authorize="hasAuthority('ROLE_ADMIN')">Editar asignatura</a>
+                <a class="btn btn-primary" th:href="@{/course/add/{id}(id=${subject.id})}"
+                    sec:authorize="hasAuthority('ROLE_ADMIN')">Nuevo curso</a>
+            </div>
         </div>
-        <table class="table table-hover" th:if="${!academicYearsList.isEmpty()}">
-            <thead>
-                <tr>
-                    <th scope="col">Curso</th>
-                    <th scope="col">Comienzo</th>
-                    <th scope="col">Finalización</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col"></th>
-                    <th scope="col" sec:authorize="hasAuthority('ROLE_ADMIN')"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="a : ${academicYearsList}">
-                    <td th:text="${a.name}"></td>
-                    <td th:text="${#temporals.format(a.startDate, 'dd/MM/yyyy')}"></td>
-                    <td th:text="${#temporals.format(a.endDate, 'dd/MM/yyyy')}"></td>
-                    <td>
-                        <span class="badge badge-secondary" th:if="${a.finished}">Anterior</span>
-                        <span class="badge badge-info" th:if="${a.upcoming}">Próximo</span>
-                        <span class="badge badge-success"
-                            th:if="${!a.finished and !a.upcoming}">En curso</span>
-                    </td>
-                    <td>
-                        <a class="btn btn-sm btn-primary"
-                            th:if="${activeCourse == null or activeCourse.id != a.id}"
-                            th:href="@{/course/select/{id}(id=${a.id})}">Abrir</a>
-                        <span class="badge badge-primary"
-                            th:if="${activeCourse != null and activeCourse.id == a.id}">Curso activo</span>
-                    </td>
-                    <td sec:authorize="hasAuthority('ROLE_ADMIN')">
-                        <a class="btn btn-sm btn-outline-primary"
-                            th:href="@{/course/edit/{id}(id=${a.id})}">Editar</a>
-                        <a class="btn btn-sm btn-outline-danger"
-                            th:href="@{/course/delete/{id}(id=${a.id})}">Eliminar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${academicYearsList.isEmpty()}">Esta asignatura todavía no tiene cursos.</p>
-        <div class="mb-3">
-            <a class="btn btn-primary" th:href="@{/subject/edit/{id}(id=${subject.id})}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Editar asignatura</a>
-            <a class="btn btn-outline-danger" th:href="@{/subject/delete/{id}(id=${subject.id})}"
-                sec:authorize="hasAuthority('ROLE_ADMIN')">Eliminar asignatura</a>
+        <div class="alert alert-success" role="alert" th:if="${message}">
+            <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
         </div>
-        <a class="btn btn-secondary" th:href="@{/subject/list}">Volver al listado</a>
-    </div>
+        <div class="alert alert-danger" role="alert" th:if="${error}">
+            <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+        </div>
+        <div class="card mb-3">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Código</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${subject.code}">Código</dd>
+                    <dt class="col-sm-4 col-lg-3">Denominación</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${subject.name}">Denominación</dd>
+                    <dt class="col-sm-4 col-lg-3">Descripción</dt>
+                    <dd class="col-sm-8 col-lg-9">
+                        <span
+                            th:if="${subject.description != null and !subject.description.isEmpty()}"
+                            th:text="${subject.description}">Descripción</span>
+                        <span class="text-muted"
+                            th:if="${subject.description == null or subject.description.isEmpty()}">Sin
+                            descripción</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+        <h2 class="h5 mt-4 mb-3">Cursos académicos</h2>
+        <div class="card" th:if="${!academicYearsList.isEmpty()}">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th scope="col">Curso</th>
+                            <th scope="col">Comienzo</th>
+                            <th scope="col">Finalización</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-right"><span
+                                    class="sr-only">Acciones</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="a : ${academicYearsList}">
+                            <td th:text="${a.name}">Curso</td>
+                            <td th:text="${#temporals.format(a.startDate, 'dd/MM/yyyy')}">Comienzo</td>
+                            <td th:text="${#temporals.format(a.endDate, 'dd/MM/yyyy')}">Finalización</td>
+                            <td>
+                                <span class="badge badge-secondary" th:if="${a.finished}">Anterior</span>
+                                <span class="badge badge-info" th:if="${a.upcoming}">Próximo</span>
+                                <span class="badge badge-success"
+                                    th:if="${!a.finished and !a.upcoming}">En curso</span>
+                            </td>
+                            <td class="text-right">
+                                <a class="btn btn-sm btn-primary"
+                                    th:if="${activeCourse == null or activeCourse.id != a.id}"
+                                    th:href="@{/course/select/{id}(id=${a.id})}">Abrir</a>
+                                <span class="badge badge-primary"
+                                    th:if="${activeCourse != null and activeCourse.id == a.id}">Curso activo</span>
+                                <a class="btn btn-sm btn-outline-secondary"
+                                    th:href="@{/course/edit/{id}(id=${a.id})}"
+                                    sec:authorize="hasAuthority('ROLE_ADMIN')">Editar</a>
+                                <a class="btn btn-sm btn-outline-danger"
+                                    th:href="@{/course/delete/{id}(id=${a.id})}"
+                                    sec:authorize="hasAuthority('ROLE_ADMIN')">Eliminar</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card" th:if="${academicYearsList.isEmpty()}">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="fas fa-calendar-alt"></i>
+                    <p class="mb-3">Esta asignatura todavía no tiene cursos.</p>
+                    <a class="btn btn-primary" th:href="@{/course/add/{id}(id=${subject.id})}"
+                        sec:authorize="hasAuthority('ROLE_ADMIN')">Nuevo curso</a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

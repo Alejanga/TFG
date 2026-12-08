@@ -1,34 +1,49 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Crear asignatura</h2>
-        <form th:action="@{/subject/add}" th:object="${subject}" method="post">
-            <div class="form-group">
-                <label for="code">Código</label>
-                <input type="text" class="form-control" id="code" th:field="*{code}">
-                <span class="text-danger" th:if="${#fields.hasErrors('code')}"
-                    th:errors="*{code}"></span>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: root(name='Asignaturas', url=@{/subject/list}, current='Crear asignatura')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Crear asignatura</h1>
             </div>
-            <div class="form-group">
-                <label for="name">Denominación</label>
-                <input type="text" class="form-control" id="name" th:field="*{name}">
-                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
-                    th:errors="*{name}"></span>
+        </div>
+        <div class="card form-card">
+            <div class="card-body">
+                <form th:action="@{/subject/add}" th:object="${subject}" method="post">
+                    <div class="form-group">
+                        <label for="code">Código</label>
+                        <input type="text" class="form-control" id="code" th:field="*{code}"
+                            th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('code')}"
+                            th:errors="*{code}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="name">Denominación</label>
+                        <input type="text" class="form-control" id="name" th:field="*{name}"
+                            th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                            th:errors="*{name}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Descripción</label>
+                        <textarea class="form-control" id="description" rows="4"
+                            th:field="*{description}" th:errorclass="is-invalid"></textarea>
+                        <span class="text-danger" th:if="${#fields.hasErrors('description')}"
+                            th:errors="*{description}"></span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Crear asignatura</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/subject/list}">Cancelar</a>
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label for="description">Descripción</label>
-                <textarea class="form-control" id="description" rows="4"
-                    th:field="*{description}"></textarea>
-                <span class="text-danger" th:if="${#fields.hasErrors('description')}"
-                    th:errors="*{description}"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Crear asignatura</button>
-            <a class="btn btn-secondary" th:href="@{/subject/list}">Cancelar</a>
-        </form>
-    </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

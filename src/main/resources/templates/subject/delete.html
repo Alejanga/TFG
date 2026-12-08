@@ -1,28 +1,46 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Eliminar asignatura</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Código</dt>
-            <dd class="col-sm-9" th:text="${subject.code}"></dd>
-            <dt class="col-sm-3">Denominación</dt>
-            <dd class="col-sm-9" th:text="${subject.name}"></dd>
-        </dl>
-        <div class="alert alert-danger" role="alert" th:if="${academicYearsCount > 0}"
-            th:text="${'No se puede eliminar esta asignatura: tiene ' + academicYearsCount + ' cursos. Antes hay que eliminar sus cursos.'}"></div>
-        <div class="alert alert-warning" role="alert" th:if="${academicYearsCount == 0}">
-            Se va a eliminar la asignatura. Esta operación no se puede deshacer.
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: subject(subject=${subject}, current='Eliminar asignatura')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Eliminar asignatura</h1>
+            </div>
         </div>
-        <form th:action="@{/subject/delete/{id}(id=${subject.id})}" method="post"
-            th:if="${academicYearsCount == 0}">
-            <button type="submit" class="btn btn-danger">Confirmar</button>
-        </form>
-        <a class="btn btn-secondary"
-            th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
-    </div>
+        <div class="alert alert-danger" role="alert" th:if="${academicYearsCount > 0}">
+            <i class="fas fa-exclamation-triangle mr-2"></i><span
+                th:text="${'No se puede eliminar esta asignatura: tiene ' + academicYearsCount + ' cursos. Antes hay que eliminar sus cursos.'}">Aviso</span>
+        </div>
+        <div class="alert alert-warning" role="alert" th:if="${academicYearsCount == 0}">
+            <i class="fas fa-exclamation-circle mr-2"></i>Se va a eliminar la asignatura. Esta
+            operación no se puede deshacer.
+        </div>
+        <div class="card form-card border-danger">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Código</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${subject.code}">Código</dd>
+                    <dt class="col-sm-4 col-lg-3">Denominación</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${subject.name}">Denominación</dd>
+                </dl>
+                <form class="form-actions"
+                    th:action="@{/subject/delete/{id}(id=${subject.id})}" method="post"
+                    th:if="${academicYearsCount == 0}">
+                    <button type="submit" class="btn btn-danger">Confirmar</button>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+                </form>
+                <div class="form-actions" th:if="${academicYearsCount > 0}">
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>
