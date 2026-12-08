@@ -1,36 +1,53 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Eliminar curso</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Asignatura</dt>
-            <dd class="col-sm-9"
-                th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}"></dd>
-            <dt class="col-sm-3">Curso</dt>
-            <dd class="col-sm-9" th:text="${academicYear.name}"></dd>
-        </dl>
-        <div class="alert alert-warning" role="alert"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}"
-            th:text="${deleteWarning}"></div>
-        <div class="alert alert-danger" role="alert"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and (materialsCount > 0 or statementsCount > 0)}"
-            th:text="${materialsError}"></div>
-        <div class="alert alert-danger" role="alert"
-            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}"
-            th:text="${studentsError}"></div>
-        <div class="alert alert-danger" role="alert"
-            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}"
-            th:text="${studentsError}"></div>
-        <form th:action="@{/course/delete/{id}(id=${academicYear.id})}" method="post"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}">
-            <button type="submit" class="btn btn-danger">Confirmar</button>
-        </form>
-        <a class="btn btn-secondary"
-            th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Cancelar</a>
-    </div>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: subject(subject=${academicYear.subject}, current='Eliminar curso')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Eliminar curso</h1>
+            </div>
+        </div>
+        <div class="card form-card border-danger">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 col-lg-3">Asignatura</dt>
+                    <dd class="col-sm-8 col-lg-9"
+                        th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}"></dd>
+                    <dt class="col-sm-4 col-lg-3">Curso</dt>
+                    <dd class="col-sm-8 col-lg-9" th:text="${academicYear.name}"></dd>
+                </dl>
+                <div class="alert alert-warning mt-3" role="alert"
+                    th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}">
+                    <i class="fas fa-exclamation-circle mr-2"></i><span
+                        th:text="${deleteWarning}"></span>
+                </div>
+                <div class="alert alert-danger mt-3" role="alert" th:if="${materialsError != null}">
+                    <i class="fas fa-exclamation-triangle mr-2"></i><span
+                        th:text="${materialsError}"></span>
+                </div>
+                <div class="alert alert-danger mt-3" role="alert" th:if="${studentsError != null}">
+                    <i class="fas fa-exclamation-triangle mr-2"></i><span
+                        th:text="${studentsError}"></span>
+                </div>
+                <form class="form-actions" th:action="@{/course/delete/{id}(id=${academicYear.id})}"
+                    method="post"
+                    th:if="${enrollmentsCount == 0 and sessionsCount == 0 and materialsCount == 0 and statementsCount == 0}">
+                    <button type="submit" class="btn btn-danger">Confirmar</button>
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Cancelar</a>
+                </form>
+                <div class="form-actions"
+                    th:if="${enrollmentsCount > 0 or sessionsCount > 0 or materialsCount > 0 or statementsCount > 0}">
+                    <a class="btn btn-outline-secondary"
+                        th:href="@{/subject/details/{id}(id=${academicYear.subject.id})}">Cancelar</a>
+                </div>
+            </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

@@ -1,59 +1,82 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Profesorado del curso</h2>
-        <p th:text="${academicYear.subject.code + ' - ' + academicYear.subject.name}">
-            Código y denominación</p>
-        <p>
-            <span th:text="${'Curso ' + academicYear.name}">Curso</span>
-        </p>
-        <div class="alert alert-success" role="alert" th:if="${message}"
-            th:text="${message}"></div>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <table class="table table-hover">
-            <thead>
-                <tr>
-                    <th scope="col">Identificador</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Correo</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="a : ${assignmentsList}">
-                    <td th:text="${a.professor.username}"></td>
-                    <td>
-                        <span th:text="${a.professor.fullName}"></span>
-                        <span class="badge badge-secondary" th:unless="${a.professor.active}">Cuenta desactivada</span>
-                    </td>
-                    <td th:text="${a.professor.email}"></td>
-                    <td>
-                        <a class="btn btn-sm btn-outline-danger"
-                            th:href="@{/assignment/delete/{id}(id=${a.id})}">Retirar</a>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <p th:if="${assignmentsList.isEmpty()}">Este curso todavía no tiene profesores asignados.</p>
-        <h3>Asignar profesor</h3>
-        <form th:action="@{/assignment/add}" method="post" th:if="${!professorsList.isEmpty()}">
-            <div class="form-group">
-                <label for="professorId">Profesor</label>
-                <select class="form-control" id="professorId" name="professorId">
-                    <option th:each="p : ${professorsList}" th:value="${p.id}"
-                        th:text="${p.fullName + ' (' + p.username + ')'}">Profesor</option>
-                </select>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav th:replace="~{fragments/breadcrumb :: course(current='Profesorado')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Profesorado del curso</h1>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary">Asignar</button>
-        </form>
-        <p th:if="${professorsList.isEmpty()}">No quedan profesores activos sin asignar a este curso.</p>
-        <div class="mt-3">
-            <a class="btn btn-secondary" th:href="@{/course/home}">Volver al curso</a>
-        </div>
+            <div class="alert alert-success" role="alert" th:if="${message}">
+                <i class="fas fa-check-circle mr-2"></i><span th:text="${message}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
+            </div>
+            <div class="card mb-3" th:if="${!professorsList.isEmpty()}">
+                <div class="card-body py-3">
+                    <form th:action="@{/assignment/add}" method="post">
+                        <div class="form-row align-items-end">
+                            <div class="col-md-6 mb-2">
+                                <label for="professorId">Profesor</label>
+                                <select class="form-control" id="professorId" name="professorId">
+                                    <option th:each="p : ${professorsList}" th:value="${p.id}"
+                                        th:text="${p.fullName + ' (' + p.username + ')'}">Profesor</option>
+                                </select>
+                            </div>
+                            <div class="col-md-auto mb-2">
+                                <button type="submit" class="btn btn-primary">Asignar</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <p class="text-muted" th:if="${professorsList.isEmpty()}">No quedan profesores activos
+                sin asignar a este curso.</p>
+            <div class="card" th:if="${assignmentsList.isEmpty()}">
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        <p class="mb-0">Este curso todavía no tiene profesores asignados.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card" th:if="${!assignmentsList.isEmpty()}">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th scope="col">Identificador</th>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Correo</th>
+                                <th scope="col" class="text-right"><span
+                                        class="sr-only">Acciones</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="a : ${assignmentsList}">
+                                <td th:text="${a.professor.username}"></td>
+                                <td>
+                                    <span th:text="${a.professor.fullName}"></span>
+                                    <span class="badge badge-secondary"
+                                        th:unless="${a.professor.active}">Cuenta desactivada</span>
+                                </td>
+                                <td th:text="${a.professor.email}"></td>
+                                <td class="text-right">
+                                    <a class="btn btn-sm btn-outline-danger"
+                                        th:href="@{/assignment/delete/{id}(id=${a.id})}">Retirar</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

@@ -1,30 +1,45 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Retirar asignación</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Identificador</dt>
-            <dd class="col-sm-9" th:text="${assignment.professor.username}"></dd>
-            <dt class="col-sm-3">Nombre</dt>
-            <dd class="col-sm-9" th:text="${assignment.professor.fullName}"></dd>
-            <dt class="col-sm-3">Asignatura</dt>
-            <dd class="col-sm-9"
-                th:text="${assignment.academicYear.subject.code + ' - ' + assignment.academicYear.subject.name}"></dd>
-            <dt class="col-sm-3">Curso</dt>
-            <dd class="col-sm-9" th:text="${assignment.academicYear.name}"></dd>
-        </dl>
-        <div class="alert alert-warning" role="alert">
-            Al retirar la asignación, el profesor dejará de tener acceso a este curso en su
-            siguiente petición, aunque tenga la sesión abierta. Los datos que haya incorporado
-            al curso se conservan.
-        </div>
-        <form th:action="@{/assignment/delete/{id}(id=${assignment.id})}" method="post">
-            <button type="submit" class="btn btn-danger">Confirmar</button>
-            <a class="btn btn-secondary" th:href="@{/assignment/list}">Cancelar</a>
-        </form>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Profesorado', url=@{/assignment/list}, current=${assignment.professor.fullName})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Retirar asignación</h1>
+                </div>
+            </div>
+            <div class="alert alert-warning" role="alert">
+                <i class="fas fa-exclamation-circle mr-2"></i>Al retirar la asignación, el profesor
+                dejará de tener acceso a este curso en su siguiente petición, aunque tenga la sesión
+                abierta. Los datos que haya incorporado al curso se conservan.
+            </div>
+            <div class="card form-card border-danger">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Identificador</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${assignment.professor.username}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Nombre</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${assignment.professor.fullName}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Asignatura</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${assignment.academicYear.subject.code + ' - ' + assignment.academicYear.subject.name}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Curso</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${assignment.academicYear.name}"></dd>
+                    </dl>
+                    <form class="form-actions"
+                        th:action="@{/assignment/delete/{id}(id=${assignment.id})}" method="post">
+                        <button type="submit" class="btn btn-danger">Confirmar</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/assignment/list}">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

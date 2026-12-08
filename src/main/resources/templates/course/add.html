@@ -1,46 +1,57 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
+<body class="app-body">
     <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Nuevo curso</h2>
-        <p th:text="${subject.code + ' - ' + subject.name}">Código y denominación</p>
-        <form th:action="@{/course/add/{subjectId}(subjectId=${subject.id})}"
-            th:object="${academicYear}" method="post">
-            <div class="form-group">
-                <label for="startYear">Año de inicio</label>
-                <input type="number" class="form-control" id="startYear"
-                    th:field="*{startYear}">
-                <span class="text-danger" th:if="${#fields.hasErrors('startYear')}"
-                    th:errors="*{startYear}"></span>
+    <main class="app-main" id="main-container">
+        <nav
+            th:replace="~{fragments/breadcrumb :: subject(subject=${subject}, current='Nuevo curso')}"></nav>
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">Nuevo curso</h1>
             </div>
-            <div class="form-group">
-                <label for="endYear">Año de fin</label>
-                <input type="number" class="form-control" id="endYear"
-                    th:field="*{endYear}">
-                <span class="text-danger" th:if="${#fields.hasErrors('endYear')}"
-                    th:errors="*{endYear}"></span>
+        </div>
+        <div class="card form-card">
+            <div class="card-body">
+                <form th:action="@{/course/add/{subjectId}(subjectId=${subject.id})}"
+                    th:object="${academicYear}" method="post">
+                    <div class="form-group">
+                        <label for="startYear">Año de inicio</label>
+                        <input type="number" class="form-control" id="startYear"
+                            th:field="*{startYear}" th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('startYear')}"
+                            th:errors="*{startYear}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="endYear">Año de fin</label>
+                        <input type="number" class="form-control" id="endYear"
+                            th:field="*{endYear}" th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('endYear')}"
+                            th:errors="*{endYear}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="startDate">Fecha de comienzo</label>
+                        <input type="date" class="form-control" id="startDate"
+                            th:field="*{startDate}" th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('startDate')}"
+                            th:errors="*{startDate}"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="endDate">Fecha de finalización</label>
+                        <input type="date" class="form-control" id="endDate"
+                            th:field="*{endDate}" th:errorclass="is-invalid">
+                        <span class="text-danger" th:if="${#fields.hasErrors('endDate')}"
+                            th:errors="*{endDate}"></span>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label for="startDate">Fecha de comienzo</label>
-                <input type="date" class="form-control" id="startDate"
-                    th:field="*{startDate}">
-                <span class="text-danger" th:if="${#fields.hasErrors('startDate')}"
-                    th:errors="*{startDate}"></span>
-            </div>
-            <div class="form-group">
-                <label for="endDate">Fecha de finalización</label>
-                <input type="date" class="form-control" id="endDate"
-                    th:field="*{endDate}">
-                <span class="text-danger" th:if="${#fields.hasErrors('endDate')}"
-                    th:errors="*{endDate}"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-secondary"
-                th:href="@{/subject/details/{id}(id=${subject.id})}">Cancelar</a>
-        </form>
-    </div>
+        </div>
+    </main>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
 </html>

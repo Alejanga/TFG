@@ -1,38 +1,58 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Nuevo grupo</h2>
-        <form th:action="@{/group/add}" th:object="${group}" method="post">
-            <div class="form-group">
-                <label for="code">Código</label>
-                <input type="text" class="form-control" id="code" th:field="*{code}">
-                <span class="text-danger" th:if="${#fields.hasErrors('code')}"
-                    th:errors="*{code}"></span>
-                <small class="form-text text-muted">Usa los códigos del Campus Virtual
-                    (T-01, PA-01, PL-01, TG-01...) para que coincidan con la importación de
-                    SIES.</small>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Grupos', url=@{/group/list}, current='Nuevo grupo')}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Nuevo grupo</h1>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="name">Denominación</label>
-                <input type="text" class="form-control" id="name" th:field="*{name}">
-                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
-                    th:errors="*{name}"></span>
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/group/add}" th:object="${group}" method="post">
+                        <div class="form-group">
+                            <label for="code">Código</label>
+                            <input type="text" class="form-control" id="code" th:field="*{code}"
+                                th:errorclass="is-invalid">
+                            <span class="text-danger" th:if="${#fields.hasErrors('code')}"
+                                th:errors="*{code}"></span>
+                            <small class="form-text text-muted">Usa los códigos del Campus Virtual
+                                (T-01, PA-01, PL-01, TG-01...) para que coincidan con la importación de
+                                SIES.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="name">Denominación</label>
+                            <input type="text" class="form-control" id="name" th:field="*{name}"
+                                th:errorclass="is-invalid">
+                            <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                                th:errors="*{name}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="type">Tipo</label>
+                            <select class="form-control" id="type" th:field="*{type}"
+                                th:errorclass="is-invalid">
+                                <option value="">Selecciona un tipo</option>
+                                <option th:each="t : ${types}" th:value="${t}"
+                                    th:text="${t.name}"></option>
+                            </select>
+                            <span class="text-danger" th:if="${#fields.hasErrors('type')}"
+                                th:errors="*{type}"></span>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Guardar</button>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/group/list}">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="type">Tipo</label>
-                <select class="form-control" id="type" th:field="*{type}">
-                    <option value="">Selecciona un tipo</option>
-                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name}"></option>
-                </select>
-                <span class="text-danger" th:if="${#fields.hasErrors('type')}"
-                    th:errors="*{type}"></span>
-            </div>
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
-        </form>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

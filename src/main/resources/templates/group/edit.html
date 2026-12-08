@@ -1,38 +1,58 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Editar grupo</h2>
-        <div class="alert alert-danger" role="alert" th:if="${error}"
-            th:text="${error}"></div>
-        <form th:action="@{/group/edit/{id}(id=${group.id})}" th:object="${group}"
-            method="post">
-            <div class="form-group">
-                <label for="code">Código</label>
-                <p class="form-control-plaintext" id="code" th:text="${group.code}"></p>
-                <small class="form-text text-muted">El código no se puede cambiar.</small>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Grupos', url=@{/group/list}, current=${group.code})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Editar grupo</h1>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="name">Denominación</label>
-                <input type="text" class="form-control" id="name" th:field="*{name}">
-                <span class="text-danger" th:if="${#fields.hasErrors('name')}"
-                    th:errors="*{name}"></span>
+            <div class="alert alert-danger" role="alert" th:if="${error}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <div class="form-group">
-                <label for="type">Tipo</label>
-                <select class="form-control" id="type" th:field="*{type}">
-                    <option value="">Selecciona un tipo</option>
-                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name}"></option>
-                </select>
-                <span class="text-danger" th:if="${#fields.hasErrors('type')}"
-                    th:errors="*{type}"></span>
+            <div class="card form-card">
+                <div class="card-body">
+                    <form th:action="@{/group/edit/{id}(id=${group.id})}" th:object="${group}"
+                        method="post">
+                        <div class="form-group">
+                            <label for="code">Código</label>
+                            <p class="form-control-plaintext" id="code" th:text="${group.code}"></p>
+                            <small class="form-text text-muted">El código no se puede cambiar.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="name">Denominación</label>
+                            <input type="text" class="form-control" id="name" th:field="*{name}"
+                                th:errorclass="is-invalid">
+                            <span class="text-danger" th:if="${#fields.hasErrors('name')}"
+                                th:errors="*{name}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="type">Tipo</label>
+                            <select class="form-control" id="type" th:field="*{type}"
+                                th:errorclass="is-invalid">
+                                <option value="">Selecciona un tipo</option>
+                                <option th:each="t : ${types}" th:value="${t}"
+                                    th:text="${t.name}"></option>
+                            </select>
+                            <span class="text-danger" th:if="${#fields.hasErrors('type')}"
+                                th:errors="*{type}"></span>
+                        </div>
+                        <input type="hidden" th:field="*{version}">
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Guardar</button>
+                            <a class="btn btn-outline-secondary"
+                                th:href="@{/group/list}">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
             </div>
-            <input type="hidden" th:field="*{version}">
-            <button type="submit" class="btn btn-primary">Guardar</button>
-            <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
-        </form>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

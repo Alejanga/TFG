@@ -1,33 +1,57 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-    <nav th:replace="~{fragments/nav :: nav}"></nav>
-    <div class="container" id="main-container">
-        <h2>Eliminar grupo</h2>
-        <dl class="row">
-            <dt class="col-sm-3">Código</dt>
-            <dd class="col-sm-9" th:text="${group.code}"></dd>
-            <dt class="col-sm-3">Denominación</dt>
-            <dd class="col-sm-9" th:text="${group.name}"></dd>
-            <dt class="col-sm-3">Tipo</dt>
-            <dd class="col-sm-9" th:text="${group.type.name}"></dd>
-        </dl>
-        <div class="alert alert-warning" role="alert"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
-            Se va a eliminar el grupo. Esta operación no se puede deshacer.
-        </div>
-        <div class="alert alert-danger" role="alert"
-            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}"
-            th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitar esas relaciones.'}"></div>
-        <div class="alert alert-danger" role="alert"
-            th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}"
-            th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos. Antes hay que quitarlos del grupo.'}"></div>
-        <form th:action="@{/group/delete/{id}(id=${group.id})}" method="post"
-            th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
-            <button type="submit" class="btn btn-danger">Confirmar</button>
-        </form>
-        <a class="btn btn-secondary" th:href="@{/group/list}">Cancelar</a>
+<body class="app-body">
+    <nav th:replace="~{fragments/nav :: nav(sidebar=true)}"></nav>
+    <div class="app-layout">
+        <aside th:replace="~{fragments/sidebar :: sidebar}"></aside>
+        <main class="app-main" id="main-container">
+            <nav
+                th:replace="~{fragments/breadcrumb :: section(name='Grupos', url=@{/group/list}, current=${group.code})}"></nav>
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Eliminar grupo</h1>
+                </div>
+            </div>
+            <div class="alert alert-warning" role="alert"
+                th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
+                <i class="fas fa-exclamation-circle mr-2"></i>Se va a eliminar el grupo. Esta
+                operación no se puede deshacer.
+            </div>
+            <div class="alert alert-danger" role="alert"
+                th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and attendanceEnabled}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span
+                    th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos y ' + sessionsCount + ' sesiones de asistencia. Antes hay que quitar esas relaciones.'}"></span>
+            </div>
+            <div class="alert alert-danger" role="alert"
+                th:if="${(enrollmentsCount > 0 or sessionsCount > 0) and !attendanceEnabled}">
+                <i class="fas fa-exclamation-triangle mr-2"></i><span
+                    th:text="${'No se puede eliminar este grupo: tiene ' + enrollmentsCount + ' alumnos. Antes hay que quitarlos del grupo.'}"></span>
+            </div>
+            <div class="card form-card border-danger">
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 col-lg-3">Código</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${group.code}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Denominación</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${group.name}"></dd>
+                        <dt class="col-sm-4 col-lg-3">Tipo</dt>
+                        <dd class="col-sm-8 col-lg-9" th:text="${group.type.name}"></dd>
+                    </dl>
+                    <form class="form-actions" th:action="@{/group/delete/{id}(id=${group.id})}"
+                        method="post" th:if="${enrollmentsCount == 0 and sessionsCount == 0}">
+                        <button type="submit" class="btn btn-danger">Confirmar</button>
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/group/list}">Cancelar</a>
+                    </form>
+                    <div class="form-actions"
+                        th:if="${enrollmentsCount > 0 or sessionsCount > 0}">
+                        <a class="btn btn-outline-secondary"
+                            th:href="@{/group/list}">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
