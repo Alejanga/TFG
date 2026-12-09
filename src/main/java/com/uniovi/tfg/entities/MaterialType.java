@@ -2,7 +2,7 @@ package com.uniovi.tfg.entities;
 
 public enum MaterialType {
 
-    SLIDES("Diapositivas"), SCRIPT("Guion"), OTHER("Otro");
+    THEORY("Teoría"), PRACTICE("Prácticas");
 
     private final String name;
 

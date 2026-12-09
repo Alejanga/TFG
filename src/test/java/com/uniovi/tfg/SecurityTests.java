@@ -405,7 +405,7 @@ class SecurityTests {
 
     private Material createMaterial(AcademicYear course, String title) {
         return materialsService.addMaterial(
-                new Material(course, title, MaterialType.SLIDES, null), course,
+                new Material(course, title, MaterialType.THEORY, null), course,
                 new MockMultipartFile("file", "material.pdf", "application/pdf",
                         "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
                 usersService.getUserByUsername("admin"));

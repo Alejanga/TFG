@@ -96,7 +96,7 @@ class AcademicYearsServiceTests {
     @Test
     void courseWithMaterialsIsNotDeleted() {
         User professor = createProfessor("profesor.curso.material");
-        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.SLIDES, null),
+        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.THEORY, null),
                 course, new MockMultipartFile("file", "tema1.pdf", "application/pdf",
                         "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
                 professor);

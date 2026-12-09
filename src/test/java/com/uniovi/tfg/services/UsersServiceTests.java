@@ -199,7 +199,7 @@ class UsersServiceTests {
         Subject subject = subjectsService.addSubject(new Subject("PRUEBA-07", "Materiales", null));
         AcademicYear course = academicYearsService.addAcademicYear(new AcademicYear(subject,
                 2026, 2027, LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
-        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.SLIDES, null),
+        materialsService.addMaterial(new Material(course, "Tema 1", MaterialType.THEORY, null),
                 course, new MockMultipartFile("file", "tema1.pdf", "application/pdf",
                         "%PDF-1.4\n%%EOF\n".getBytes(StandardCharsets.US_ASCII)),
                 professor);

@@ -65,7 +65,7 @@ class MaterialFormValidatorTests {
     @Test
     void emptyTitleIsRejected() {
         BeanPropertyBindingResult result = validate(
-                new Material(course, "   ", MaterialType.SLIDES, null));
+                new Material(course, "   ", MaterialType.THEORY, null));
 
         assertTrue(result.hasFieldErrors("title"));
     }
@@ -73,7 +73,7 @@ class MaterialFormValidatorTests {
     @Test
     void titleWithTwoHundredOneCharactersIsRejected() {
         BeanPropertyBindingResult result = validate(
-                new Material(course, "A".repeat(201), MaterialType.SLIDES, null));
+                new Material(course, "A".repeat(201), MaterialType.THEORY, null));
 
         assertTrue(result.hasFieldErrors("title"));
     }
@@ -90,7 +90,7 @@ class MaterialFormValidatorTests {
     void existingTitleInSameCourseInAnotherCaseIsRejected() {
         save("Presentación de la asignatura");
         BeanPropertyBindingResult result = validate(new Material(course,
-                " presentación de la asignatura ", MaterialType.SCRIPT, null));
+                " presentación de la asignatura ", MaterialType.PRACTICE, null));
 
         assertTrue(result.hasFieldErrors("title"));
     }
@@ -103,7 +103,7 @@ class MaterialFormValidatorTests {
         saveIn(otherCourse, "Presentación de la asignatura");
 
         BeanPropertyBindingResult result = validate(new Material(course,
-                "Presentación de la asignatura", MaterialType.SLIDES, null));
+                "Presentación de la asignatura", MaterialType.THEORY, null));
 
         assertFalse(result.hasErrors());
     }
@@ -116,7 +116,7 @@ class MaterialFormValidatorTests {
         MockMultipartFile file = new MockMultipartFile("file", "tema.pdf", "application/pdf",
                 PDF);
         materialsService.addMaterial(
-                new Material(academicYear, title, MaterialType.SLIDES, null), academicYear, file,
+                new Material(academicYear, title, MaterialType.THEORY, null), academicYear, file,
                 professor);
     }
 

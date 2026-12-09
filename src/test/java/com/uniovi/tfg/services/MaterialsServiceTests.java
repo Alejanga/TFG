@@ -82,7 +82,7 @@ class MaterialsServiceTests {
     @Test
     void addedMaterialHasFirstVersionAndAuthor() {
         Material material = new Material(course, "Presentación de la asignatura",
-                MaterialType.SLIDES, null);
+                MaterialType.THEORY, null);
 
         material = materialsService.addMaterial(material, course, pdfFile("tema1.pdf"),
                 professor);
@@ -97,7 +97,7 @@ class MaterialsServiceTests {
 
     @Test
     void fileWithPdfNameButTextContentIsRejected() {
-        Material material = new Material(course, "Tema 1", MaterialType.SLIDES, null);
+        Material material = new Material(course, "Tema 1", MaterialType.THEORY, null);
         MockMultipartFile file = new MockMultipartFile("file", "tema1.pdf", "application/pdf",
                 "Esto no es un PDF".getBytes(StandardCharsets.UTF_8));
 
@@ -109,21 +109,28 @@ class MaterialsServiceTests {
     @Test
     void searchIgnoresAccentsAndTypeFilterExcludesOtherTypes() {
         materialsService.addMaterial(new Material(course, "Presentación de la asignatura",
-                MaterialType.SLIDES, null), course, pdfFile("presentacion.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("presentacion.pdf"), professor);
+        materialsService.addMaterial(new Material(course, "Guion de prácticas",
+                MaterialType.PRACTICE, null), course, pdfFile("practicas.pdf"), professor);
 
         Page<Material> search = materialsService.searchMaterials(course, "presentacion", null,
                 PageRequest.of(0, 10));
-        Page<Material> scripts = materialsService.searchMaterials(course, null,
-                MaterialType.SCRIPT, PageRequest.of(0, 10));
+        Page<Material> theories = materialsService.searchMaterials(course, null,
+                MaterialType.THEORY, PageRequest.of(0, 10));
+        Page<Material> practices = materialsService.searchMaterials(course, null,
+                MaterialType.PRACTICE, PageRequest.of(0, 10));
 
         assertEquals(1, search.getTotalElements());
-        assertTrue(scripts.isEmpty());
+        assertEquals(1, theories.getTotalElements());
+        assertEquals("Presentación de la asignatura", theories.getContent().get(0).getTitle());
+        assertEquals(1, practices.getTotalElements());
+        assertEquals("Guion de prácticas", practices.getContent().get(0).getTitle());
     }
 
     @Test
     void addVersionCreatesSecondVersionAndKeepsFirstFile() {
         Material material = materialsService.addMaterial(new Material(course, "Tema 2",
-                MaterialType.SLIDES, null), course, pdfFile("tema2.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema2.pdf"), professor);
         MaterialVersion first = materialsService.getVersion(material, 1);
 
         MaterialVersion second = materialsService.addVersion(material, pdfFile("tema2-v2.pdf"),
@@ -141,13 +148,13 @@ class MaterialsServiceTests {
     @Test
     void updateMaterialWithOldVersionDoesNotChangeTitle() {
         Material material = materialsService.addMaterial(new Material(course, "Tema 3",
-                MaterialType.SLIDES, null), course, pdfFile("tema3.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema3.pdf"), professor);
         Long oldVersion = material.getVersion();
         materialsService.addVersion(material, pdfFile("tema3-v2.pdf"), null, professor);
         // La versión de la entidad solo cambia al escribir en la base de datos
         entityManager.flush();
 
-        Material form = new Material(course, "Título nuevo", MaterialType.OTHER, null);
+        Material form = new Material(course, "Título nuevo", MaterialType.PRACTICE, null);
         form.setId(material.getId());
         form.setVersion(oldVersion);
 
@@ -158,7 +165,7 @@ class MaterialsServiceTests {
     @Test
     void deleteMaterialRemovesIt() {
         Material material = materialsService.addMaterial(new Material(course, "Tema 4",
-                MaterialType.SCRIPT, null), course, pdfFile("tema4.pdf"), professor);
+                MaterialType.PRACTICE, null), course, pdfFile("tema4.pdf"), professor);
 
         assertTrue(materialsService.deleteMaterial(material));
         assertNull(materialsService.getMaterial(material.getId()));
@@ -167,13 +174,13 @@ class MaterialsServiceTests {
     @Test
     void materialReusedInAnotherCourseIsNotDeleted() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 5",
-                MaterialType.SLIDES, null), course, pdfFile("tema5.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema5.pdf"), professor);
         MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = academicYearsService.addAcademicYear(
                 new AcademicYear(course.getSubject(), 2027, 2028, LocalDate.of(2027, 9, 6),
                         LocalDate.of(2028, 7, 7)));
         Material reused = materialsService.addMaterial(new Material(otherCourse, "Tema 5",
-                MaterialType.SLIDES, null), otherCourse, pdfFile("tema5-reuso.pdf"), professor);
+                MaterialType.THEORY, null), otherCourse, pdfFile("tema5-reuso.pdf"), professor);
         reused.setSourceVersion(sourceVersion);
         materialsRepository.save(reused);
 
@@ -185,7 +192,7 @@ class MaterialsServiceTests {
     @Test
     void reuseMaterialsCreatesIndependentMaterialInAnotherCourse() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 6",
-                MaterialType.SLIDES, "  Apuntes  "), course, pdfFile("tema6.pdf"), professor);
+                MaterialType.THEORY, "  Apuntes  "), course, pdfFile("tema6.pdf"), professor);
         MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = createCourse(2027);
 
@@ -196,7 +203,7 @@ class MaterialsServiceTests {
         Material reused = created.get(0);
         assertEquals(otherCourse.getId(), reused.getAcademicYear().getId());
         assertEquals("Tema 6", reused.getTitle());
-        assertEquals(MaterialType.SLIDES, reused.getType());
+        assertEquals(MaterialType.THEORY, reused.getType());
         assertEquals("Apuntes", reused.getDescription());
         assertEquals(1, reused.getLastVersion());
         assertEquals(sourceVersion.getId(), reused.getSourceVersion().getId());
@@ -208,7 +215,7 @@ class MaterialsServiceTests {
     @Test
     void addingVersionToReusedMaterialDoesNotChangeSource() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 7",
-                MaterialType.SLIDES, null), course, pdfFile("tema7.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema7.pdf"), professor);
         AcademicYear otherCourse = createCourse(2027);
         Material reused = materialsService.reuseMaterials(List.of(source), otherCourse,
                 professor).get(0);
@@ -222,7 +229,7 @@ class MaterialsServiceTests {
     @Test
     void sourceCannotBeDeletedButReusedMaterialCanAndKeepsSharedFile() {
         Material source = materialsService.addMaterial(new Material(course, "Tema 9",
-                MaterialType.SLIDES, null), course, pdfFile("tema9.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema9.pdf"), professor);
         MaterialVersion sourceVersion = materialsService.getVersion(source, 1);
         AcademicYear otherCourse = createCourse(2027);
         Material reused = materialsService.reuseMaterials(List.of(source), otherCourse,
@@ -242,9 +249,9 @@ class MaterialsServiceTests {
     @Test
     void reuseMaterialsCopiesTheLastVersionOfEachMaterial() {
         Material first = materialsService.addMaterial(new Material(course, "Tema 11",
-                MaterialType.SLIDES, null), course, pdfFile("tema11.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema11.pdf"), professor);
         Material second = materialsService.addMaterial(new Material(course, "Tema 12",
-                MaterialType.SLIDES, null), course, pdfFile("tema12.pdf"), professor);
+                MaterialType.THEORY, null), course, pdfFile("tema12.pdf"), professor);
         materialsService.addVersion(first, pdfFile("tema11-v2.pdf"), null, professor);
         materialsService.addVersion(first, pdfFile("tema11-v3.pdf"), null, professor);
         AcademicYear otherCourse = createCourse(2027);
