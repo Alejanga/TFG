@@ -2,7 +2,7 @@ package com.uniovi.tfg.entities;
 
 public enum ActivityType {
 
-    EXAM("Examen"), OTHER("Otra actividad");
+    EXAM("Examen"), OTHER("Actividad evaluable");
 
     private final String name;
 
