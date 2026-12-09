@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationCriteria;
@@ -25,6 +26,8 @@ import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.evaluation.CalculationSummary;
 import com.uniovi.tfg.evaluation.EvaluationCalculator;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
+import com.uniovi.tfg.repositories.ActivitiesRepository;
+import com.uniovi.tfg.repositories.CriteriaItemsRepository;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.EvaluationCriteriaRepository;
 import com.uniovi.tfg.repositories.EvaluationResultsRepository;
@@ -40,6 +43,8 @@ public class EvaluationResultsService {
     private final GradesRepository gradesRepository;
     private final EnrollmentsRepository enrollmentsRepository;
     private final AcademicYearsRepository academicYearsRepository;
+    private final ActivitiesRepository activitiesRepository;
+    private final CriteriaItemsRepository criteriaItemsRepository;
     private final EvaluationCalculator evaluationCalculator;
     private final EntityManager entityManager;
 
@@ -49,12 +54,16 @@ public class EvaluationResultsService {
             GradesRepository gradesRepository,
             EnrollmentsRepository enrollmentsRepository,
             AcademicYearsRepository academicYearsRepository,
+            ActivitiesRepository activitiesRepository,
+            CriteriaItemsRepository criteriaItemsRepository,
             EvaluationCalculator evaluationCalculator, EntityManager entityManager) {
         this.evaluationResultsRepository = evaluationResultsRepository;
         this.evaluationCriteriaRepository = evaluationCriteriaRepository;
         this.gradesRepository = gradesRepository;
         this.enrollmentsRepository = enrollmentsRepository;
         this.academicYearsRepository = academicYearsRepository;
+        this.activitiesRepository = activitiesRepository;
+        this.criteriaItemsRepository = criteriaItemsRepository;
         this.evaluationCalculator = evaluationCalculator;
         this.entityManager = entityManager;
     }
@@ -85,6 +94,20 @@ public class EvaluationResultsService {
         }
         if (!criteria.isValid()) {
             return "Los criterios de esta convocatoria son un borrador. Valídalos antes de calcular.";
+        }
+        for (Activity activity : activitiesRepository
+                .findByAcademicYearOrderByExamCallAscNameAsc(academicYear)) {
+            if (activity.getExamCall() == examCall
+                    && criteriaItemsRepository.countByActivity(activity) == 0) {
+                return "La actividad " + activity.getName()
+                        + " no tiene peso en los criterios. Pónselo (puede ser 0) y vuelve a validarlos.";
+            }
+        }
+        for (EvaluationPart part : criteria.getParts()) {
+            if (part.getItems().isEmpty()) {
+                return "La parte " + part.getName()
+                        + " no tiene ninguna actividad. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.";
+            }
         }
         return null;
     }

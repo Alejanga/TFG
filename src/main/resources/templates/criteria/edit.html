@@ -38,24 +38,18 @@
                         Versión</span>
                 </p>
             </div>
-            <p class="text-muted">Reparte la nota final en partes (por ejemplo Teoría y Prácticas) y,
-                dentro de cada parte, entre sus actividades. Los pesos de las partes suman 100 y los
-                de las actividades de cada parte también. Puedes guardar un borrador aunque no sumen
-                100, pero solo se puede calcular con criterios válidos.</p>
-            <div class="card mb-3" th:if="${activitiesList.isEmpty()}">
-                <div class="card-body">
-                    <div class="empty-state">
-                        <i class="fas fa-tasks"></i>
-                        <p class="mb-3">No hay actividades en esta convocatoria. Crea antes las
-                            actividades.</p>
-                        <a class="btn btn-primary" th:href="@{/activity/add}">Crear actividad</a>
-                    </div>
-                </div>
-            </div>
+            <p class="text-muted">Reparte la nota final en partes y, dentro de cada parte, entre sus
+                actividades. Los pesos de las partes suman 100 y los de las actividades de cada parte
+                también. De entrada están Teoría y Prácticas; con «Añadir nueva parte» puedes crear
+                otras, y después elegirlas al crear una actividad. Puedes guardar un borrador aunque
+                no sumen 100, y validar los criterios aunque una parte no tenga actividades todavía,
+                pero no se puede calcular hasta que todas las partes tengan alguna.</p>
             <form th:action="@{/criteria/edit}" th:object="${criteriaForm}" method="post"
-                id="criteriaForm" th:if="${!activitiesList.isEmpty()}">
+                id="criteriaForm">
                 <input type="hidden" th:field="*{examCall}">
                 <input type="hidden" th:field="*{version}">
+                <button type="submit" name="action" value="draft" class="d-none"
+                    tabindex="-1" aria-hidden="true"></button>
                 <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
                     <i class="fas fa-exclamation-triangle mr-2"></i>
                     <p class="mb-0" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
@@ -73,6 +67,7 @@
                                         <th scope="col">Mínimo sobre 10 (opcional)</th>
                                         <th scope="col" th:if="${examCall == 'EXTRAORDINARY'}">Se
                                             conserva de la ordinaria</th>
+                                        <th scope="col"><span class="sr-only">Acciones</span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -124,10 +119,23 @@
                                                 th:if="${#fields.hasErrors('parts[' + stat.index + '].keepThreshold')}"
                                                 th:errors="*{parts[__${stat.index}__].keepThreshold}"></span>
                                         </td>
+                                        <td class="text-right">
+                                            <button type="submit" name="removePart"
+                                                th:value="${stat.index}"
+                                                class="btn btn-outline-danger btn-sm"
+                                                title="Quitar la parte"
+                                                aria-label="Quitar la parte">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
+                        <button type="submit" name="action" value="addPart"
+                            class="btn btn-outline-primary btn-sm mt-3">
+                            <i class="fas fa-plus mr-1"></i>Añadir nueva parte
+                        </button>
                     </div>
                 </div>
                 <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Si marcas que una parte
@@ -168,7 +176,15 @@
                 <div class="card mb-3">
                     <div class="card-body">
                         <h2 class="h5">Actividades</h2>
-                        <div class="table-responsive">
+                        <div th:if="${activitiesList.isEmpty()}">
+                            <div class="empty-state">
+                                <i class="fas fa-tasks"></i>
+                                <p class="mb-3">Todavía no hay actividades en esta convocatoria.</p>
+                                <a class="btn btn-primary" th:href="@{/activity/add}">Crear
+                                    actividad</a>
+                            </div>
+                        </div>
+                        <div class="table-responsive" th:if="${!activitiesList.isEmpty()}">
                             <table class="table table-hover mb-0">
                                 <thead class="thead-light">
                                     <tr>
@@ -217,9 +233,9 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="text-muted">La parte de cada actividad se elige al crearla o
-                            editarla. Si cambias aquí el nombre de una parte, sus actividades pasan
-                            al nombre nuevo.</p>
+                        <p class="text-muted" th:if="${!activitiesList.isEmpty()}">La parte de
+                            cada actividad se elige al crearla o editarla. Si cambias aquí el nombre
+                            de una parte, sus actividades pasan al nombre nuevo.</p>
                     </div>
                 </div>
                 <div class="form-actions mt-3">

@@ -23,15 +23,21 @@ $(function () {
             var current = (row.find(".part-name").val() || "").trim();
             var name = original !== "" ? original : current;
             var itemsTotal = 0;
+            var itemCount = 0;
             $("tr.item-row").each(function () {
                 var itemRow = $(this);
                 var part = (itemRow.attr("data-part") || "").trim();
                 if (name !== "" && part !== ""
                         && part.toLowerCase() === name.toLowerCase()) {
+                    itemCount++;
                     itemsTotal += Number(itemRow.find(".item-weight").val()) || 0;
                 }
             });
-            element.text("Sus actividades suman " + format(itemsTotal) + " %");
+            if (itemCount === 0) {
+                element.text("Todavía no tiene actividades");
+            } else {
+                element.text("Sus actividades suman " + format(itemsTotal) + " %");
+            }
         });
     }
 

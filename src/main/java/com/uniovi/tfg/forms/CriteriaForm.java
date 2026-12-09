@@ -13,6 +13,7 @@ public class CriteriaForm {
     private BigDecimal failedCap;
     private BigDecimal presentedThreshold;
     private String action;
+    private Integer removePart;
     private List<PartForm> parts = new ArrayList<>();
     private List<ItemForm> items = new ArrayList<>();
     private AcademicYear academicYear;
@@ -58,6 +59,14 @@ public class CriteriaForm {
 
     public void setAction(String action) {
         this.action = action;
+    }
+
+    public Integer getRemovePart() {
+        return removePart;
+    }
+
+    public void setRemovePart(Integer removePart) {
+        this.removePart = removePart;
     }
 
     public List<PartForm> getParts() {

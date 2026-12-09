@@ -122,13 +122,16 @@ class CriteriaFormValidatorTests {
     }
 
     @Test
-    void partWithoutActivitiesGivesError() {
+    void partWithoutActivitiesHasNoErrors() {
         CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
-        form.getParts().add(part("Teoría", "100"));
+        form.getParts().add(part("Teoría", "40"));
+        form.getParts().add(part("Prácticas", "40"));
+        form.getParts().add(part("Asistencia", "20"));
+        form.getItems().add(item(ordinary1, "50"));
+        form.getItems().add(item(ordinary2, "50"));
+        form.getItems().add(item(ordinary3, "100"));
 
-        BeanPropertyBindingResult result = validate(form);
-
-        assertTrue(result.hasFieldErrors("parts[0].name"));
+        assertFalse(validate(form).hasErrors());
     }
 
     @Test
@@ -216,16 +219,13 @@ class CriteriaFormValidatorTests {
     }
 
     @Test
-    void removingAPartWithActivitiesGivesThePartUsedError() {
+    void partWithEmptyNameGivesTheEmptyError() {
         CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
-        PartForm part = part("", "100");
-        part.setOriginalName("Teoría");
-        form.getParts().add(part);
+        form.getParts().add(part("", "100"));
 
         BeanPropertyBindingResult result = validate(form);
 
-        assertEquals("Error.criteria.part.used",
-                result.getFieldError("parts[0].name").getCode());
+        assertEquals("Error.empty", result.getFieldError("parts[0].name").getCode());
     }
 
     @Test

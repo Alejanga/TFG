@@ -25,7 +25,7 @@ import jakarta.persistence.EntityManager;
 @Service
 public class EvaluationCriteriaService {
 
-    public static final int PART_ROWS = 6;
+    public static final int MAX_PARTS = 10;
 
     private final EvaluationCriteriaRepository evaluationCriteriaRepository;
     private final CriteriaItemsRepository criteriaItemsRepository;
@@ -67,29 +67,27 @@ public class EvaluationCriteriaService {
             form.setFailedCap(criteria.getFailedCap());
             form.setPresentedThreshold(criteria.getPresentedThreshold());
         }
-        for (int i = 0; i < PART_ROWS; i++) {
-            PartForm partForm = new PartForm();
-            if (criteria != null) {
-                for (EvaluationPart part : criteria.getParts()) {
-                    if (part.getPosition() == i) {
-                        partForm.setName(part.getName());
-                        partForm.setOriginalName(part.getName());
-                        partForm.setWeight(part.getWeight());
-                        partForm.setMinimum(part.getMinimum());
-                        partForm.setKeepFromOrdinary(part.isKeepFromOrdinary());
-                        partForm.setKeepThreshold(part.getKeepThreshold());
-                        break;
-                    }
-                }
-            } else if (i == 0) {
-                // Sin criterios todavía, se empieza con las partes Teoría y Prácticas
-                partForm.setName("Teoría");
-                partForm.setOriginalName("Teoría");
-            } else if (i == 1) {
-                partForm.setName("Prácticas");
-                partForm.setOriginalName("Prácticas");
+        if (criteria != null) {
+            for (EvaluationPart part : criteria.getParts()) {
+                PartForm partForm = new PartForm();
+                partForm.setName(part.getName());
+                partForm.setOriginalName(part.getName());
+                partForm.setWeight(part.getWeight());
+                partForm.setMinimum(part.getMinimum());
+                partForm.setKeepFromOrdinary(part.isKeepFromOrdinary());
+                partForm.setKeepThreshold(part.getKeepThreshold());
+                form.getParts().add(partForm);
             }
-            form.getParts().add(partForm);
+        } else {
+            // Sin criterios todavía, se empieza con las partes Teoría y Prácticas
+            PartForm teoria = new PartForm();
+            teoria.setName("Teoría");
+            teoria.setOriginalName("Teoría");
+            form.getParts().add(teoria);
+            PartForm practicas = new PartForm();
+            practicas.setName("Prácticas");
+            practicas.setOriginalName("Prácticas");
+            form.getParts().add(practicas);
         }
         for (Activity activity : activitiesService.getActivities(academicYear, examCall)) {
             ItemForm itemForm = new ItemForm();

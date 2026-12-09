@@ -67,13 +67,9 @@ public class CriteriaFormValidator implements Validator {
         for (int i = 0; i < parts.size(); i++) {
             PartForm part = parts.get(i);
             String path = "parts[" + i + "]";
-            String originalName = part.getOriginalName() == null ? ""
-                    : part.getOriginalName().trim();
             if (!isNamed(part)) {
-                // Una parte que ya se usaba no se puede quitar sin cambiar antes sus actividades
-                if (!originalName.isEmpty() && isPartUsed(form, examCall, originalName)) {
-                    errors.rejectValue(path + ".name", "Error.criteria.part.used",
-                            new Object[] { originalName }, null);
+                if (!errors.hasFieldErrors(path + ".name")) {
+                    errors.rejectValue(path + ".name", "Error.empty");
                 }
                 continue;
             }
@@ -189,11 +185,7 @@ public class CriteriaFormValidator implements Validator {
                     }
                 }
             }
-            if (itemCount == 0) {
-                errors.rejectValue("parts[" + i + "].name",
-                        "Error.criteria.part.items.empty");
-            }
-            if (itemsTotal.compareTo(HUNDRED) != 0) {
+            if (itemCount > 0 && itemsTotal.compareTo(HUNDRED) != 0) {
                 errors.rejectValue("parts[" + i + "].name",
                         "Error.criteria.part.items.sum",
                         new Object[] { name, text(itemsTotal) }, null);
@@ -222,19 +214,6 @@ public class CriteriaFormValidator implements Validator {
                 }
             }
         }
-    }
-
-    private boolean isPartUsed(CriteriaForm form, ExamCall examCall, String partName) {
-        if (form.getAcademicYear() == null) {
-            return false;
-        }
-        for (Activity activity : activitiesService.getActivities(form.getAcademicYear(),
-                examCall)) {
-            if (partName.equalsIgnoreCase(activity.getPartName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // Nombre de la parte de la actividad después de los cambios de nombre del formulario

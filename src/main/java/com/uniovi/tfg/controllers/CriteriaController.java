@@ -14,9 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.forms.CriteriaForm;
+import com.uniovi.tfg.forms.PartForm;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.CourseAccessService;
 import com.uniovi.tfg.services.EvaluationCriteriaService;
@@ -77,6 +79,14 @@ public class CriteriaController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         form.setAcademicYear(academicYear);
+        if ("addPart".equals(form.getAction())) {
+            addPart(form, academicYear, call, model);
+            return "criteria/edit";
+        }
+        if (form.getRemovePart() != null) {
+            removePart(form, academicYear, call, model);
+            return "criteria/edit";
+        }
         criteriaFormValidator.validate(form, result);
         if (result.hasErrors()) {
             addModel(model, academicYear, call, form);
@@ -93,6 +103,59 @@ public class CriteriaController {
                 ? "Criterios guardados y válidos para calcular."
                 : "Criterios guardados como borrador. Todavía no se pueden usar para calcular.");
         return "redirect:/criteria/edit?examCall=" + call.name();
+    }
+
+    private void addPart(CriteriaForm form, AcademicYear academicYear, ExamCall call,
+            Model model) {
+        if (form.getParts().size() >= EvaluationCriteriaService.MAX_PARTS) {
+            addModel(model, academicYear, call, form);
+            model.addAttribute("error", "Como mucho puede haber 10 partes.");
+            return;
+        }
+        int number = form.getParts().size() + 1;
+        while (hasPartName(form, "Parte " + number)) {
+            number++;
+        }
+        PartForm part = new PartForm();
+        part.setName("Parte " + number);
+        form.getParts().add(part);
+        addModel(model, academicYear, call, form);
+    }
+
+    private void removePart(CriteriaForm form, AcademicYear academicYear, ExamCall call,
+            Model model) {
+        int index = form.getRemovePart();
+        if (index >= 0 && index < form.getParts().size()) {
+            PartForm part = form.getParts().get(index);
+            String originalName = part.getOriginalName() == null ? ""
+                    : part.getOriginalName().trim();
+            if (!originalName.isEmpty() && isPartUsed(academicYear, call, originalName)) {
+                addModel(model, academicYear, call, form);
+                model.addAttribute("error", "La parte " + originalName
+                        + " tiene actividades. Cámbialas de parte antes de quitarla.");
+                return;
+            }
+            form.getParts().remove(index);
+        }
+        addModel(model, academicYear, call, form);
+    }
+
+    private boolean hasPartName(CriteriaForm form, String name) {
+        for (PartForm part : form.getParts()) {
+            if (part.getName() != null && part.getName().trim().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isPartUsed(AcademicYear academicYear, ExamCall call, String partName) {
+        for (Activity activity : activitiesService.getActivities(academicYear, call)) {
+            if (partName.equalsIgnoreCase(activity.getPartName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void addModel(Model model, AcademicYear academicYear, ExamCall call,

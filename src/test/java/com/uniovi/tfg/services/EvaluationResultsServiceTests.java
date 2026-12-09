@@ -119,6 +119,42 @@ class EvaluationResultsServiceTests {
     }
 
     @Test
+    void calculateErrorExplainsAPartWithoutActivitiesAndDoesNotCalculate() {
+        saveCriteriaWithPartWithoutActivities();
+
+        assertEquals("La parte Prácticas no tiene ninguna actividad. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.",
+                evaluationResultsService.getCalculateError(course, ExamCall.ORDINARY));
+
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertNull(summary);
+        assertNull(evaluationResultsRepository.findByEnrollmentAndExamCall(first,
+                ExamCall.ORDINARY));
+        assertNull(evaluationResultsRepository.findByEnrollmentAndExamCall(second,
+                ExamCall.ORDINARY));
+    }
+
+    @Test
+    void calculateErrorExplainsAnActivityWithoutWeight() {
+        saveCriteria(true);
+        activitiesService.addActivity(activity("Examen 3"), course);
+        entityManager.flush();
+
+        assertEquals("La actividad Examen 3 no tiene peso en los criterios. Pónselo (puede ser 0) y vuelve a validarlos.",
+                evaluationResultsService.getCalculateError(course, ExamCall.ORDINARY));
+
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertNull(summary);
+        assertNull(evaluationResultsRepository.findByEnrollmentAndExamCall(first,
+                ExamCall.ORDINARY));
+    }
+
+    @Test
     void calculateStoresAResultForEachStudent() {
         saveCriteria(true);
         saveGrades(ordinary1, "7", "8");
@@ -237,6 +273,26 @@ class EvaluationResultsServiceTests {
         form.getItems().add(item(ordinary2, "50"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 valid, professor));
+        entityManager.flush();
+    }
+
+    private void saveCriteriaWithPartWithoutActivities() {
+        CriteriaForm form = new CriteriaForm();
+        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        PartForm teoria = new PartForm();
+        teoria.setName("Teoría");
+        teoria.setWeight(new BigDecimal("50"));
+        PartForm practicas = new PartForm();
+        practicas.setName("Prácticas");
+        practicas.setWeight(new BigDecimal("50"));
+        form.getParts().add(teoria);
+        form.getParts().add(practicas);
+        form.getItems().add(item(ordinary1, "50"));
+        form.getItems().add(item(ordinary2, "50"));
+        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
+                true, professor));
         entityManager.flush();
     }
 

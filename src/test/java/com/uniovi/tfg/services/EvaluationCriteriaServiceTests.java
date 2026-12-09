@@ -182,9 +182,9 @@ class EvaluationCriteriaServiceTests {
     }
 
     @Test
-    void getFormReturnsSixPartRowsAndOneItemPerActivity() {
+    void getFormReturnsTheSavedPartsAndOneItemPerActivity() {
         CriteriaForm empty = evaluationCriteriaService.getForm(course, ExamCall.ORDINARY);
-        assertEquals(EvaluationCriteriaService.PART_ROWS, empty.getParts().size());
+        assertEquals(2, empty.getParts().size());
         assertEquals(3, empty.getItems().size());
         assertNull(empty.getVersion());
         assertEquals(0, empty.getFailedCap().compareTo(new BigDecimal("4")));
@@ -198,7 +198,7 @@ class EvaluationCriteriaServiceTests {
         entityManager.flush();
 
         CriteriaForm loaded = evaluationCriteriaService.getForm(course, ExamCall.ORDINARY);
-        assertEquals(EvaluationCriteriaService.PART_ROWS, loaded.getParts().size());
+        assertEquals(1, loaded.getParts().size());
         assertEquals(3, loaded.getItems().size());
         assertNotNull(loaded.getVersion());
         assertEquals("Teoría", loaded.getParts().get(0).getName());
@@ -206,7 +206,6 @@ class EvaluationCriteriaServiceTests {
         assertEquals(0, loaded.getParts().get(0).getWeight().compareTo(new BigDecimal("100")));
         assertEquals(0, loaded.getItems().get(0).getWeight().compareTo(new BigDecimal("100")));
         assertEquals(ordinary1.getId(), loaded.getItems().get(0).getActivityId());
-        assertNull(loaded.getParts().get(1).getName());
         assertNull(loaded.getItems().get(1).getWeight());
     }
 
@@ -214,6 +213,7 @@ class EvaluationCriteriaServiceTests {
     void getFormWithoutCriteriaUsesTheDefaultParts() {
         CriteriaForm form = evaluationCriteriaService.getForm(course, ExamCall.ORDINARY);
 
+        assertEquals(2, form.getParts().size());
         assertEquals("Teoría", form.getParts().get(0).getName());
         assertEquals("Teoría", form.getParts().get(0).getOriginalName());
         assertEquals("Prácticas", form.getParts().get(1).getName());
