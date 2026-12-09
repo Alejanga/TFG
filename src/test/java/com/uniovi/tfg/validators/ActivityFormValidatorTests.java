@@ -1,5 +1,6 @@
 package com.uniovi.tfg.validators;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,18 +17,20 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
+import com.uniovi.tfg.forms.CriteriaForm;
+import com.uniovi.tfg.forms.PartForm;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.services.AcademicYearsService;
 import com.uniovi.tfg.services.ActivitiesService;
+import com.uniovi.tfg.services.EvaluationCriteriaService;
 import com.uniovi.tfg.services.SubjectsService;
 import com.uniovi.tfg.services.UsersService;
 
@@ -40,6 +43,9 @@ class ActivityFormValidatorTests {
 
     @Autowired
     private ActivitiesService activitiesService;
+
+    @Autowired
+    private EvaluationCriteriaService evaluationCriteriaService;
 
     @Autowired
     private SubjectsService subjectsService;
@@ -191,9 +197,31 @@ class ActivityFormValidatorTests {
     void nullPartIsRejected() {
         Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
                 new BigDecimal("10"));
-        activity.setPart(null);
+        activity.setPartName(null);
 
-        assertTrue(validate(activity).hasFieldErrors("part"));
+        assertTrue(validate(activity).hasFieldErrors("partName"));
+    }
+
+    @Test
+    void partThatIsNotInTheCriteriaIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setPartName("Otra");
+
+        BeanPropertyBindingResult result = validate(activity);
+
+        assertEquals("Error.activity.part.unknown",
+                result.getFieldError("partName").getCode());
+    }
+
+    @Test
+    void partOfTheCriteriaIsAccepted() {
+        saveCriteriaPart("Asistencia");
+        Activity activity = createActivity("Actividad de asistencia", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setPartName("Asistencia");
+
+        assertFalse(validate(activity).hasFieldErrors("partName"));
     }
 
     private Activity saveActivity() {
@@ -203,7 +231,7 @@ class ActivityFormValidatorTests {
 
     private Activity createActivity(String name, ExamCall examCall, BigDecimal maxScore) {
         Activity activity = new Activity(course, name, examCall, maxScore);
-        activity.setPart(ActivityPart.THEORY);
+        activity.setPartName("Teoría");
         return activity;
     }
 
@@ -213,9 +241,28 @@ class ActivityFormValidatorTests {
         form.setId(activity.getId());
         form.setVersion(activity.getVersion());
         form.setType(activity.getType());
-        form.setPart(activity.getPart());
+        form.setPartName(activity.getPartName());
         form.setDescription(activity.getDescription());
         return form;
+    }
+
+    private void saveCriteriaPart(String partName) {
+        User user = new User("profesor.partes.validacion", "Profesor", "De Validación",
+                "profesor.partes.validacion@uniovi.es");
+        user.setPassword("ClaveValidacion2026");
+        user = usersService.createProfessor(user);
+        CriteriaForm form = new CriteriaForm();
+        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setAction("draft");
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        form.setAcademicYear(course);
+        PartForm part = new PartForm();
+        part.setName(partName);
+        part.setWeight(new BigDecimal("100"));
+        form.getParts().add(part);
+        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
+                false, user));
     }
 
     private void saveGrade(Activity activity, BigDecimal score) {

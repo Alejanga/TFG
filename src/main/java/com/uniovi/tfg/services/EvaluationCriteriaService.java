@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.CriteriaItem;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
@@ -74,6 +73,7 @@ public class EvaluationCriteriaService {
                 for (EvaluationPart part : criteria.getParts()) {
                     if (part.getPosition() == i) {
                         partForm.setName(part.getName());
+                        partForm.setOriginalName(part.getName());
                         partForm.setWeight(part.getWeight());
                         partForm.setMinimum(part.getMinimum());
                         partForm.setKeepFromOrdinary(part.isKeepFromOrdinary());
@@ -82,10 +82,12 @@ public class EvaluationCriteriaService {
                     }
                 }
             } else if (i == 0) {
-                // Sin criterios todavía, se empieza con las partes Teoría y Prácticas y cada actividad en la suya
-                partForm.setName(ActivityPart.THEORY.getName());
+                // Sin criterios todavía, se empieza con las partes Teoría y Prácticas
+                partForm.setName("Teoría");
+                partForm.setOriginalName("Teoría");
             } else if (i == 1) {
-                partForm.setName(ActivityPart.PRACTICE.getName());
+                partForm.setName("Prácticas");
+                partForm.setOriginalName("Prácticas");
             }
             form.getParts().add(partForm);
         }
@@ -96,16 +98,11 @@ public class EvaluationCriteriaService {
                 for (EvaluationPart part : criteria.getParts()) {
                     for (CriteriaItem item : part.getItems()) {
                         if (item.getActivity().getId().equals(activity.getId())) {
-                            itemForm.setPart(part.getPosition() + 1);
                             itemForm.setWeight(item.getWeight());
                             itemForm.setMinimum(item.getMinimum());
                         }
                     }
                 }
-            } else if (activity.getPart() == ActivityPart.THEORY) {
-                itemForm.setPart(1);
-            } else if (activity.getPart() == ActivityPart.PRACTICE) {
-                itemForm.setPart(2);
             }
             form.getItems().add(itemForm);
         }
@@ -130,6 +127,16 @@ public class EvaluationCriteriaService {
             criteria = new EvaluationCriteria(academicYear, examCall);
             criteria.setCriteriaVersion(0);
         }
+        // Primero se renombran las partes: las actividades pasan al nombre nuevo
+        for (PartForm partForm : form.getParts()) {
+            String originalName = partForm.getOriginalName() == null ? ""
+                    : partForm.getOriginalName().trim();
+            String name = partForm.getName() == null ? "" : partForm.getName().trim();
+            if (!originalName.isEmpty() && !name.isEmpty()
+                    && !originalName.equals(name)) {
+                activitiesService.renamePart(academicYear, examCall, originalName, name);
+            }
+        }
         criteria.getParts().clear();
         int position = 0;
         for (PartForm partForm : form.getParts()) {
@@ -145,13 +152,15 @@ public class EvaluationCriteriaService {
                     part.setKeepThreshold(null);
                 }
                 for (ItemForm itemForm : form.getItems()) {
-                    if (itemForm.getPart() != null && itemForm.getPart() == position + 1) {
-                        Activity activity = activitiesService
-                                .getActivity(itemForm.getActivityId());
-                        if (activity != null) {
-                            part.getItems().add(new CriteriaItem(part, activity,
-                                    itemForm.getWeight(), itemForm.getMinimum()));
-                        }
+                    if (itemForm.getWeight() == null) {
+                        continue;
+                    }
+                    Activity activity = activitiesService
+                            .getActivity(itemForm.getActivityId());
+                    if (activity != null && activity.getPartName() != null
+                            && activity.getPartName().equalsIgnoreCase(name)) {
+                        part.getItems().add(new CriteriaItem(part, activity,
+                                itemForm.getWeight(), itemForm.getMinimum()));
                     }
                 }
                 criteria.getParts().add(part);

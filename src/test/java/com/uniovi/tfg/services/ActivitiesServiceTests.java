@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
@@ -175,12 +174,11 @@ class ActivitiesServiceTests {
 
     @Test
     void activitiesAreOrderedByCallThenPartAndName() {
-        createActivity("B teoría", ExamCall.ORDINARY, ActivityType.OTHER, ActivityPart.THEORY);
-        createActivity("A práctica", ExamCall.ORDINARY, ActivityType.OTHER,
-                ActivityPart.PRACTICE);
-        createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER, ActivityPart.THEORY);
+        createActivity("B teoría", ExamCall.ORDINARY, ActivityType.OTHER, "Teoría");
+        createActivity("A práctica", ExamCall.ORDINARY, ActivityType.OTHER, "Prácticas");
+        createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER, "Teoría");
         createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY, ActivityType.EXAM,
-                ActivityPart.PRACTICE);
+                "Prácticas");
 
         List<Activity> activities = activitiesService.getActivities(course);
         assertEquals(4, activities.size());
@@ -197,51 +195,28 @@ class ActivitiesServiceTests {
     }
 
     @Test
-    void fillMissingPartsCompletesTheActivitiesCreatedBeforeThePartExisted() {
-        Activity exam = createActivity("Examen final", ExamCall.ORDINARY, ActivityType.EXAM,
-                null);
-        Activity other = createActivity("Trabajo", ExamCall.ORDINARY, ActivityType.OTHER,
-                null);
-        Activity practice = createActivity("Prácticas", ExamCall.ORDINARY, ActivityType.EXAM,
-                ActivityPart.PRACTICE);
-        entityManager.flush();
-        entityManager.clear();
-
-        activitiesService.fillMissingParts();
-        entityManager.clear();
-
-        assertEquals(ActivityPart.THEORY,
-                activitiesService.getActivity(exam.getId()).getPart());
-        assertEquals(ActivityPart.PRACTICE,
-                activitiesService.getActivity(other.getId()).getPart());
-        assertEquals(ActivityPart.PRACTICE,
-                activitiesService.getActivity(practice.getId()).getPart());
-    }
-
-    @Test
     void updateActivityChangesThePart() {
         Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
-                ActivityType.EXAM, ActivityPart.THEORY);
+                ActivityType.EXAM, "Teoría");
         Activity form = new Activity(course, "Examen final", ExamCall.ORDINARY,
                 new BigDecimal("10"));
         form.setId(activity.getId());
         form.setVersion(activity.getVersion());
-        form.setPart(ActivityPart.PRACTICE);
+        form.setPartName("Prácticas");
 
         assertTrue(activitiesService.updateActivity(activity.getId(), form));
 
-        assertEquals(ActivityPart.PRACTICE,
-                activitiesService.getActivity(activity.getId()).getPart());
+        assertEquals("Prácticas", activitiesService.getActivity(activity.getId()).getPartName());
     }
 
     @Test
     void activityGroupsAreOrderedByCallThenPart() {
         Activity theory = createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER,
-                ActivityPart.THEORY);
+                "Teoría");
         Activity practice = createActivity("A práctica", ExamCall.ORDINARY,
-                ActivityType.OTHER, ActivityPart.PRACTICE);
+                ActivityType.OTHER, "Prácticas");
         Activity extraordinary = createActivity("Examen extraordinario",
-                ExamCall.EXTRAORDINARY, ActivityType.EXAM, ActivityPart.THEORY);
+                ExamCall.EXTRAORDINARY, ActivityType.EXAM, "Teoría");
 
         Map<String, List<Activity>> groups = activitiesService.getActivityGroups(course);
 
@@ -264,24 +239,36 @@ class ActivitiesServiceTests {
     }
 
     @Test
-    void partChangeToPracticeIsRejectedWhenTheCriteriaPutTheActivityInTeoria() {
-        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
-                ActivityType.EXAM, ActivityPart.THEORY);
-        saveCriteriaInPart(activity, "Teoría");
-
-        assertEquals(
-                "No se puede cambiar la parte: en los criterios de evaluación la actividad está en la parte Teoría. Cámbiala antes allí.",
-                activitiesService.getPartChangeError(activity, ActivityPart.PRACTICE));
-        assertNull(activitiesService.getPartChangeError(activity, ActivityPart.THEORY));
+    void getPartNamesGivesTheDefaultPartsWithoutCriteria() {
+        assertEquals(List.of("Teoría", "Prácticas"),
+                activitiesService.getPartNames(course, ExamCall.ORDINARY));
     }
 
     @Test
-    void partChangeToPracticeIsAllowedWhenTheCriteriaPartIsNotTeoria() {
-        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
-                ActivityType.EXAM, ActivityPart.THEORY);
-        saveCriteriaInPart(activity, "Asistencia");
+    void getPartNamesGivesTheCriteriaPartsInOrder() {
+        saveCriteriaParts("Asistencia", "Exámenes");
 
-        assertNull(activitiesService.getPartChangeError(activity, ActivityPart.PRACTICE));
+        assertEquals(List.of("Asistencia", "Exámenes"),
+                activitiesService.getPartNames(course, ExamCall.ORDINARY));
+    }
+
+    @Test
+    void changingThePartOfAnActivityRemovesItFromTheCriteriaAndLeavesThemAsDraft() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                ActivityType.EXAM, "Teoría");
+        saveCriteriaInPart(activity, "Teoría");
+
+        Activity form = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        form.setId(activity.getId());
+        form.setVersion(activity.getVersion());
+        form.setPartName("Prácticas");
+        assertTrue(activitiesService.updateActivity(activity.getId(), form));
+        entityManager.flush();
+
+        assertEquals("Prácticas", activitiesService.getActivity(activity.getId()).getPartName());
+        assertEquals(0, evaluationCriteriaService.countUses(activity));
+        assertFalse(evaluationCriteriaService.getCriteria(course, ExamCall.ORDINARY).isValid());
     }
 
     private AcademicYear createCourse(int startYear) {
@@ -291,10 +278,10 @@ class ActivitiesServiceTests {
     }
 
     private Activity createActivity(String name, ExamCall examCall, ActivityType type,
-            ActivityPart part) {
+            String partName) {
         Activity activity = new Activity(course, name, examCall, new BigDecimal("10"));
         activity.setType(type);
-        activity.setPart(part);
+        activity.setPartName(partName);
         return activitiesService.addActivity(activity, course);
     }
 
@@ -315,11 +302,33 @@ class ActivitiesServiceTests {
         form.getParts().add(part);
         ItemForm item = new ItemForm();
         item.setActivityId(activity.getId());
-        item.setPart(1);
         item.setWeight(new BigDecimal("100"));
         form.getItems().add(item);
+        evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form, true,
+                professor);
+        entityManager.flush();
+    }
+
+    private void saveCriteriaParts(String... names) {
+        User user = new User("profesor.partes.lista", "Profesor", "De Partes",
+                "profesor.partes.lista@uniovi.es");
+        user.setPassword("ClavePartes2026");
+        User professor = usersService.createProfessor(user);
+        CriteriaForm form = new CriteriaForm();
+        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setAction("draft");
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        form.setAcademicYear(course);
+        for (String name : names) {
+            PartForm part = new PartForm();
+            part.setName(name);
+            part.setWeight(new BigDecimal("100"));
+            form.getParts().add(part);
+        }
         evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form, false,
                 professor);
+        entityManager.flush();
     }
 
 }

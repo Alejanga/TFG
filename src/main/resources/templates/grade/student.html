@@ -56,7 +56,7 @@
                                 <tr th:each="a : ${ordinaryList}"
                                     th:with="grade=${gradesMap[a.id]}">
                                     <td th:text="${a.name}"></td>
-                                    <td th:text="${a.part != null ? a.part.name : '-'}"></td>
+                                    <td th:text="${a.partName != null ? a.partName : '-'}"></td>
                                     <td th:text="${a.type.name}"></td>
                                     <td th:text="${a.maxScoreText}"></td>
                                     <td>
@@ -108,7 +108,7 @@
                                 <tr th:each="a : ${extraordinaryList}"
                                     th:with="grade=${gradesMap[a.id]}">
                                     <td th:text="${a.name}"></td>
-                                    <td th:text="${a.part != null ? a.part.name : '-'}"></td>
+                                    <td th:text="${a.partName != null ? a.partName : '-'}"></td>
                                     <td th:text="${a.type.name}"></td>
                                     <td th:text="${a.maxScoreText}"></td>
                                     <td>

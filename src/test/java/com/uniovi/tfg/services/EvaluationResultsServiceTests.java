@@ -93,10 +93,8 @@ class EvaluationResultsServiceTests {
                 null));
         course = academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
                 LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
-        ordinary1 = activitiesService.addActivity(new Activity(course, "Examen 1",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
-        ordinary2 = activitiesService.addActivity(new Activity(course, "Examen 2",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
+        ordinary1 = activitiesService.addActivity(activity("Examen 1"), course);
+        ordinary2 = activitiesService.addActivity(activity("Examen 2"), course);
         User user = new User("profesor.resultados", "Profesor", "De Resultados",
                 "profesor.resultados@uniovi.es");
         user.setPassword("ClaveResultados2026");
@@ -235,19 +233,24 @@ class EvaluationResultsServiceTests {
         part.setName("Teoría");
         part.setWeight(new BigDecimal(partWeight));
         form.getParts().add(part);
-        form.getItems().add(item(ordinary1, 1, "50"));
-        form.getItems().add(item(ordinary2, 1, "50"));
+        form.getItems().add(item(ordinary1, "50"));
+        form.getItems().add(item(ordinary2, "50"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 valid, professor));
         entityManager.flush();
     }
 
-    private ItemForm item(Activity activity, Integer part, String weight) {
+    private ItemForm item(Activity activity, String weight) {
         ItemForm item = new ItemForm();
         item.setActivityId(activity.getId());
-        item.setPart(part);
         item.setWeight(new BigDecimal(weight));
         return item;
+    }
+
+    private Activity activity(String name) {
+        Activity activity = new Activity(course, name, ExamCall.ORDINARY, new BigDecimal("10"));
+        activity.setPartName("Teoría");
+        return activity;
     }
 
     private void saveGrades(Activity activity, String firstValue, String secondValue) {

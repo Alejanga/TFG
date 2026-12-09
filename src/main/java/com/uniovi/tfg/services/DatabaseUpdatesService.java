@@ -26,12 +26,10 @@ public class DatabaseUpdatesService {
     @EventListener(ApplicationReadyEvent.class)
     public void updateOldData() {
         for (String statement : oldDataUpdates()) {
-            try {
-                jdbcTemplate.execute(statement);
-            } catch (DataAccessException e) {
-                log.warn("No se ha podido ejecutar la actualización: " + statement, e);
-            }
+            execute(statement);
         }
+        updateActivityParts();
+        fillMissingActivityParts();
     }
 
     private List<String> oldDataUpdates() {
@@ -43,6 +41,41 @@ public class DatabaseUpdatesService {
                 "UPDATE material SET type = 'THEORY' WHERE type IN ('SLIDES', 'OTHER')",
                 // Los guiones pasan a prácticas
                 "UPDATE material SET type = 'PRACTICE' WHERE type = 'SCRIPT'");
+    }
+
+    private void updateActivityParts() {
+        Integer columns;
+        try {
+            columns = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM information_schema.columns WHERE LOWER(table_name) = 'activity' AND LOWER(column_name) = 'activity_part'",
+                    Integer.class);
+        } catch (DataAccessException e) {
+            log.warn("No se ha podido comprobar la columna antigua de la parte de las actividades",
+                    e);
+            return;
+        }
+        if (columns == null || columns == 0) {
+            return;
+        }
+        // La parte de las actividades pasa a ser el nombre de la parte de los criterios
+        execute("UPDATE activity SET part_name = CASE activity_part WHEN 'THEORY' THEN 'Teoría' WHEN 'PRACTICE' THEN 'Prácticas' END WHERE part_name IS NULL");
+        execute("UPDATE activity SET part_name = (SELECT p.name FROM criteria_item i JOIN evaluation_part p ON p.id = i.part_id WHERE i.activity_id = activity.id) WHERE EXISTS (SELECT 1 FROM criteria_item i WHERE i.activity_id = activity.id)");
+        // Al quitar la columna antigua, la conversión solo se hace una vez
+        execute("ALTER TABLE activity DROP COLUMN activity_part");
+    }
+
+    private void fillMissingActivityParts() {
+        // Las que se quedaron sin parte: los exámenes pasan a teoría y las demás a prácticas
+        execute("UPDATE activity SET part_name = 'Teoría' WHERE part_name IS NULL AND activity_type = 'EXAM'");
+        execute("UPDATE activity SET part_name = 'Prácticas' WHERE part_name IS NULL");
+    }
+
+    private void execute(String statement) {
+        try {
+            jdbcTemplate.execute(statement);
+        } catch (DataAccessException e) {
+            log.warn("No se ha podido ejecutar la actualización: " + statement, e);
+        }
     }
 
 }

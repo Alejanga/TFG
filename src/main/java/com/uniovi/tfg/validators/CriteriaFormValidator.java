@@ -11,7 +11,6 @@ import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
 
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
@@ -20,7 +19,6 @@ import com.uniovi.tfg.forms.ItemForm;
 import com.uniovi.tfg.forms.PartForm;
 import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.EvaluationCriteriaService;
-import com.uniovi.tfg.util.SearchText;
 
 @Component
 public class CriteriaFormValidator implements Validator {
@@ -69,7 +67,14 @@ public class CriteriaFormValidator implements Validator {
         for (int i = 0; i < parts.size(); i++) {
             PartForm part = parts.get(i);
             String path = "parts[" + i + "]";
+            String originalName = part.getOriginalName() == null ? ""
+                    : part.getOriginalName().trim();
             if (!isNamed(part)) {
+                // Una parte que ya se usaba no se puede quitar sin cambiar antes sus actividades
+                if (!originalName.isEmpty() && isPartUsed(form, examCall, originalName)) {
+                    errors.rejectValue(path + ".name", "Error.criteria.part.used",
+                            new Object[] { originalName }, null);
+                }
                 continue;
             }
             String name = part.getName().trim();
@@ -118,31 +123,27 @@ public class CriteriaFormValidator implements Validator {
             if (!activityOk) {
                 errors.rejectValue(path + ".activityId", "Error.criteria.item.activity");
             }
-            if (item.getPart() != null && item.getPart() >= 1
-                    && item.getPart() <= EvaluationCriteriaService.PART_ROWS) {
-                PartForm part = item.getPart() <= parts.size() ? parts.get(item.getPart() - 1)
-                        : null;
-                if (!isNamed(part)) {
-                    errors.rejectValue(path + ".part", "Error.criteria.item.part.empty");
-                } else if (activityOk && isPartMismatch(activity, part)) {
-                    errors.rejectValue(path + ".part", "Error.criteria.item.part.mismatch",
-                            new Object[] { activity.getPart().getLowerName(),
-                                    part.getName().trim() },
-                            null);
-                }
+            if (item.getWeight() != null
+                    && isOutOfRange(item.getWeight(), ZERO, HUNDRED, 2)) {
+                errors.rejectValue(path + ".weight", "Error.criteria.weight.range");
+            }
+            if (activityOk && item.getMinimum() != null
+                    && (item.getMinimum().compareTo(ZERO) < 0
+                            || item.getMinimum().compareTo(activity.getMaxScore()) > 0
+                            || item.getMinimum().stripTrailingZeros().scale() > 4)) {
+                errors.rejectValue(path + ".minimum", "Error.criteria.item.minimum.range",
+                        new Object[] { activity.getMaxScoreText() }, null);
+            }
+            if ("validate".equals(form.getAction()) && activityOk) {
                 if (item.getWeight() == null) {
-                    if (!errors.hasFieldErrors(path + ".weight")) {
-                        errors.rejectValue(path + ".weight", "Error.empty");
-                    }
-                } else if (isOutOfRange(item.getWeight(), ZERO, HUNDRED, 2)) {
-                    errors.rejectValue(path + ".weight", "Error.criteria.weight.range");
+                    errors.rejectValue(path + ".weight",
+                            "Error.criteria.item.weight.empty");
                 }
-                if (activityOk && item.getMinimum() != null
-                        && (item.getMinimum().compareTo(ZERO) < 0
-                                || item.getMinimum().compareTo(activity.getMaxScore()) > 0
-                                || item.getMinimum().stripTrailingZeros().scale() > 4)) {
-                    errors.rejectValue(path + ".minimum", "Error.criteria.item.minimum.range",
-                            new Object[] { activity.getMaxScoreText() }, null);
+                String partName = renamedPartName(activity, parts);
+                if (!isNamedPart(partName, parts)) {
+                    errors.rejectValue(path + ".activityId",
+                            "Error.criteria.item.part.missing",
+                            new Object[] { partName == null ? "Sin parte" : partName }, null);
                 }
             }
         }
@@ -173,13 +174,19 @@ public class CriteriaFormValidator implements Validator {
             if (!isNamed(part)) {
                 continue;
             }
+            String name = part.getName().trim();
             BigDecimal itemsTotal = ZERO;
             int itemCount = 0;
             for (ItemForm item : form.getItems()) {
-                if (item.getPart() != null && item.getPart() == i + 1) {
-                    itemCount++;
-                    itemsTotal = itemsTotal
-                            .add(item.getWeight() == null ? ZERO : item.getWeight());
+                Activity activity = item.getActivityId() == null ? null
+                        : activitiesService.getActivity(item.getActivityId());
+                if (activity != null) {
+                    String partName = renamedPartName(activity, parts);
+                    if (partName != null && partName.equalsIgnoreCase(name)) {
+                        itemCount++;
+                        itemsTotal = itemsTotal
+                                .add(item.getWeight() == null ? ZERO : item.getWeight());
+                    }
                 }
             }
             if (itemCount == 0) {
@@ -189,7 +196,7 @@ public class CriteriaFormValidator implements Validator {
             if (itemsTotal.compareTo(HUNDRED) != 0) {
                 errors.rejectValue("parts[" + i + "].name",
                         "Error.criteria.part.items.sum",
-                        new Object[] { part.getName().trim(), text(itemsTotal) }, null);
+                        new Object[] { name, text(itemsTotal) }, null);
             }
         }
         if (examCall == ExamCall.EXTRAORDINARY) {
@@ -217,14 +224,51 @@ public class CriteriaFormValidator implements Validator {
         }
     }
 
-    private boolean isNamed(PartForm part) {
-        return part != null && part.getName() != null && !part.getName().trim().isEmpty();
+    private boolean isPartUsed(CriteriaForm form, ExamCall examCall, String partName) {
+        if (form.getAcademicYear() == null) {
+            return false;
+        }
+        for (Activity activity : activitiesService.getActivities(form.getAcademicYear(),
+                examCall)) {
+            if (partName.equalsIgnoreCase(activity.getPartName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    private boolean isPartMismatch(Activity activity, PartForm part) {
-        String name = SearchText.normalize(part.getName());
-        return (activity.getPart() == ActivityPart.PRACTICE && "teoria".equals(name))
-                || (activity.getPart() == ActivityPart.THEORY && "practicas".equals(name));
+    // Nombre de la parte de la actividad después de los cambios de nombre del formulario
+    private String renamedPartName(Activity activity, List<PartForm> parts) {
+        String partName = activity.getPartName();
+        if (partName == null) {
+            return null;
+        }
+        for (PartForm part : parts) {
+            String originalName = part.getOriginalName() == null ? ""
+                    : part.getOriginalName().trim();
+            String name = part.getName() == null ? "" : part.getName().trim();
+            if (!originalName.isEmpty() && !name.isEmpty() && !originalName.equals(name)
+                    && originalName.equalsIgnoreCase(partName)) {
+                return name;
+            }
+        }
+        return partName;
+    }
+
+    private boolean isNamedPart(String partName, List<PartForm> parts) {
+        if (partName == null) {
+            return false;
+        }
+        for (PartForm part : parts) {
+            if (isNamed(part) && part.getName().trim().equalsIgnoreCase(partName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isNamed(PartForm part) {
+        return part != null && part.getName() != null && !part.getName().trim().isEmpty();
     }
 
     private boolean isOutOfRange(BigDecimal value, BigDecimal min, BigDecimal max,

@@ -3,6 +3,7 @@ package com.uniovi.tfg.controllers;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -19,7 +20,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationResult;
@@ -73,17 +73,11 @@ public class GradesController {
         ExamCall call = parseExamCall(examCall);
         ClassGroup group = getGroupOfCourse(groupId, academicYear);
         List<Activity> activitiesList = activitiesService.getActivities(academicYear, call);
-        int theoryCount = 0;
-        int practiceCount = 0;
-        int noPartCount = 0;
+        Map<String, Integer> partColumns = new LinkedHashMap<>();
         for (Activity activity : activitiesList) {
-            if (activity.getPart() == ActivityPart.THEORY) {
-                theoryCount++;
-            } else if (activity.getPart() == ActivityPart.PRACTICE) {
-                practiceCount++;
-            } else {
-                noPartCount++;
-            }
+            String partName = activity.getPartName() == null ? "Sin parte"
+                    : activity.getPartName();
+            partColumns.merge(partName, 1, Integer::sum);
         }
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("callsList", ExamCall.values());
@@ -93,9 +87,7 @@ public class GradesController {
         model.addAttribute("groupId", groupId);
         model.addAttribute("searchText", searchText);
         model.addAttribute("activitiesList", activitiesList);
-        model.addAttribute("theoryCount", theoryCount);
-        model.addAttribute("practiceCount", practiceCount);
-        model.addAttribute("noPartCount", noPartCount);
+        model.addAttribute("partColumns", partColumns);
         model.addAttribute("studentsList",
                 gradesService.searchStudents(academicYear, group, searchText));
         model.addAttribute("gradesTable", gradesService.getGradesTable(academicYear, call));

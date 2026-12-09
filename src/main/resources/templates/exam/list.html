@@ -96,7 +96,7 @@
                                             th:text="${s.title}">Título</a>
                                     </td>
                                     <td th:text="${s.activity.name}"></td>
-                                    <td th:text="${s.activity.part != null ? s.activity.part.name : '-'}"></td>
+                                    <td th:text="${s.activity.partName != null ? s.activity.partName : '-'}"></td>
                                     <td th:text="${s.activity.examCall.name}"></td>
                                     <td th:text="${'v' + s.lastVersion}"></td>
                                     <td
@@ -143,7 +143,7 @@
                                         th:text="${s.enrollment.student.uo + ' - ' + s.enrollment.student.lastName + ', ' + s.enrollment.student.name}">
                                         Alumno</td>
                                     <td th:text="${s.activity.name}"></td>
-                                    <td th:text="${s.activity.part != null ? s.activity.part.name : '-'}"></td>
+                                    <td th:text="${s.activity.partName != null ? s.activity.partName : '-'}"></td>
                                     <td th:text="${s.activity.examCall.name}"></td>
                                     <td th:text="${'v' + s.lastVersion}"></td>
                                     <td

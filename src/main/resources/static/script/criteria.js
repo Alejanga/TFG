@@ -6,35 +6,29 @@ $(function () {
     }
 
     function update() {
-        var names = {};
         var partsTotal = 0;
         $("tr.part-row").each(function () {
             var row = $(this);
-            var part = Number(row.attr("data-part"));
-            var name = row.find(".part-name").val() || "";
-            name = name.trim();
-            names[part] = name;
+            var name = (row.find(".part-name").val() || "").trim();
             if (name !== "") {
                 partsTotal += Number(row.find(".part-weight").val()) || 0;
             }
         });
         $("#partsSum").text("Las partes suman " + format(partsTotal) + " %");
 
-        $("select.item-part option.part-option").each(function () {
-            var option = $(this);
-            var part = Number(option.attr("data-part"));
-            option.text(names[part] ? names[part] : "Parte " + part);
-        });
-
         $(".part-sum").each(function () {
             var element = $(this);
-            var part = Number(element.attr("data-part"));
+            var row = element.closest("tr.part-row");
+            var original = (row.attr("data-original") || "").trim();
+            var current = (row.find(".part-name").val() || "").trim();
+            var name = original !== "" ? original : current;
             var itemsTotal = 0;
             $("tr.item-row").each(function () {
-                var row = $(this);
-                var selected = row.find("select.item-part").val();
-                if (selected !== "" && Number(selected) === part) {
-                    itemsTotal += Number(row.find(".item-weight").val()) || 0;
+                var itemRow = $(this);
+                var part = (itemRow.attr("data-part") || "").trim();
+                if (name !== "" && part !== ""
+                        && part.toLowerCase() === name.toLowerCase()) {
+                    itemsTotal += Number(itemRow.find(".item-weight").val()) || 0;
                 }
             });
             element.text("Sus actividades suman " + format(itemsTotal) + " %");

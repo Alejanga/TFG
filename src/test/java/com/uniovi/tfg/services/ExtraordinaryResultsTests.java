@@ -93,10 +93,10 @@ class ExtraordinaryResultsTests {
                 null));
         course = academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
                 LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
-        theory = addActivity("T", ExamCall.ORDINARY);
-        practice = addActivity("P", ExamCall.ORDINARY);
-        theory2 = addActivity("T2", ExamCall.EXTRAORDINARY);
-        practice2 = addActivity("P2", ExamCall.EXTRAORDINARY);
+        theory = addActivity("T", ExamCall.ORDINARY, "Teoría");
+        practice = addActivity("P", ExamCall.ORDINARY, "Prácticas");
+        theory2 = addActivity("T2", ExamCall.EXTRAORDINARY, "Teoría");
+        practice2 = addActivity("P2", ExamCall.EXTRAORDINARY, "Prácticas");
         User user = new User("profesor.extraordinaria", "Profesor", "De Extraordinaria",
                 "profesor.extraordinaria@uniovi.es");
         user.setPassword("ClaveExtraordinaria2026");
@@ -212,9 +212,10 @@ class ExtraordinaryResultsTests {
         assertEquals(ResultStatus.OUTDATED, result(c, ExamCall.EXTRAORDINARY).getStatus());
     }
 
-    private Activity addActivity(String name, ExamCall examCall) {
-        return activitiesService.addActivity(new Activity(course, name, examCall,
-                new BigDecimal("10")), course);
+    private Activity addActivity(String name, ExamCall examCall, String partName) {
+        Activity activity = new Activity(course, name, examCall, new BigDecimal("10"));
+        activity.setPartName(partName);
+        return activitiesService.addActivity(activity, course);
     }
 
     private Enrollment addStudent(String uo, String name) {
@@ -244,17 +245,16 @@ class ExtraordinaryResultsTests {
         practicePart.setWeight(new BigDecimal("50"));
         practicePart.setMinimum(new BigDecimal("5"));
         form.getParts().add(practicePart);
-        form.getItems().add(item(theoryActivity, 1));
-        form.getItems().add(item(practiceActivity, 2));
+        form.getItems().add(item(theoryActivity));
+        form.getItems().add(item(practiceActivity));
         assertTrue(evaluationCriteriaService.saveCriteria(course, examCall, form, true,
                 professor));
         entityManager.flush();
     }
 
-    private ItemForm item(Activity activity, Integer part) {
+    private ItemForm item(Activity activity) {
         ItemForm item = new ItemForm();
         item.setActivityId(activity.getId());
-        item.setPart(part);
         item.setWeight(new BigDecimal("100"));
         return item;
     }

@@ -2,6 +2,10 @@ package com.uniovi.tfg.controllers;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -16,7 +20,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.User;
@@ -82,7 +85,7 @@ public class ActivitiesController {
                 new BigDecimal("10")));
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("typesList", ActivityType.values());
-        model.addAttribute("partsList", ActivityPart.values());
+        model.addAttribute("partsByCall", getPartsByCall(academicYear));
         return "activity/add";
     }
 
@@ -103,7 +106,7 @@ public class ActivitiesController {
             model.addAttribute("academicYear", academicYear);
             model.addAttribute("callsList", ExamCall.values());
             model.addAttribute("typesList", ActivityType.values());
-            model.addAttribute("partsList", ActivityPart.values());
+            model.addAttribute("partsByCall", getPartsByCall(academicYear));
             return "activity/add";
         }
         Activity saved = activitiesService.addActivity(activity, academicYear);
@@ -150,7 +153,7 @@ public class ActivitiesController {
         model.addAttribute("activity", activity);
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("typesList", ActivityType.values());
-        model.addAttribute("partsList", ActivityPart.values());
+        model.addAttribute("partsByCall", getPartsByCall(academicYear));
         return "activity/edit";
     }
 
@@ -173,25 +176,22 @@ public class ActivitiesController {
         activity.setId(id);
         activity.setAcademicYear(stored.getAcademicYear());
         activityFormValidator.validate(activity, result);
-        if (!result.hasErrors()) {
-            String partChangeError = activitiesService.getPartChangeError(stored,
-                    activity.getPart());
-            if (partChangeError != null) {
-                result.rejectValue("part", null, partChangeError);
-            }
-        }
         if (result.hasErrors()) {
             model.addAttribute("callsList", ExamCall.values());
             model.addAttribute("typesList", ActivityType.values());
-            model.addAttribute("partsList", ActivityPart.values());
+            model.addAttribute("partsByCall", getPartsByCall(academicYear));
             return "activity/edit";
         }
+        boolean partChanged = !Objects.equals(stored.getPartName(), activity.getPartName())
+                && activitiesService.isUsedInCriteria(stored);
         if (!activitiesService.updateActivity(id, activity)) {
             redirectAttributes.addFlashAttribute("error",
                     "Otra persona ha modificado esta actividad mientras la editabas. Revisa los datos actuales y vuelve a guardar.");
             return "redirect:/activity/edit/" + id;
         }
-        redirectAttributes.addFlashAttribute("message", "Actividad actualizada.");
+        redirectAttributes.addFlashAttribute("message", partChanged
+                ? "Actividad guardada. Ha cambiado de parte, así que los criterios de evaluación vuelven a ser un borrador: ponle su peso en la parte nueva y vuelve a validarlos."
+                : "Actividad actualizada.");
         return "redirect:/activity/details/" + id;
     }
 
@@ -237,6 +237,14 @@ public class ActivitiesController {
         }
         redirectAttributes.addFlashAttribute("message", "Actividad eliminada.");
         return "redirect:/activity/list";
+    }
+
+    private Map<String, List<String>> getPartsByCall(AcademicYear academicYear) {
+        Map<String, List<String>> partsByCall = new LinkedHashMap<>();
+        for (ExamCall call : ExamCall.values()) {
+            partsByCall.put(call.name(), activitiesService.getPartNames(academicYear, call));
+        }
+        return partsByCall;
     }
 
 }

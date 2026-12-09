@@ -40,8 +40,9 @@
                         <tbody>
                             <th:block th:each="a, iter : ${ordinaryList}">
                                 <tr class="table-light"
-                                    th:if="${a.part != null and (iter.index == 0 or ordinaryList[iter.index - 1].part != a.part)}">
-                                    <th colspan="5" th:text="${a.part.name}">Parte</th>
+                                    th:if="${iter.index == 0 or ordinaryList[iter.index - 1].partName != a.partName}">
+                                    <th colspan="5"
+                                        th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
                                 </tr>
                                 <tr>
                                     <td th:text="${a.name}"></td>
@@ -83,8 +84,9 @@
                         <tbody>
                             <th:block th:each="a, iter : ${extraordinaryList}">
                                 <tr class="table-light"
-                                    th:if="${a.part != null and (iter.index == 0 or extraordinaryList[iter.index - 1].part != a.part)}">
-                                    <th colspan="5" th:text="${a.part.name}">Parte</th>
+                                    th:if="${iter.index == 0 or extraordinaryList[iter.index - 1].partName != a.partName}">
+                                    <th colspan="5"
+                                        th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
                                 </tr>
                                 <tr>
                                     <td th:text="${a.name}"></td>

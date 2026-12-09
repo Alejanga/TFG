@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 public class PartForm {
 
+    private String originalName;
     private String name;
     private BigDecimal weight;
     private BigDecimal minimum;
@@ -11,6 +12,14 @@ public class PartForm {
     private BigDecimal keepThreshold;
 
     public PartForm() {
+    }
+
+    public String getOriginalName() {
+        return originalName;
+    }
+
+    public void setOriginalName(String originalName) {
+        this.originalName = originalName;
     }
 
     public String getName() {

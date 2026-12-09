@@ -35,19 +35,6 @@
                                 th:errors="*{type}"></span>
                         </div>
                         <div class="form-group">
-                            <label for="part">Parte</label>
-                            <select class="form-control" id="part" th:field="*{part}"
-                                th:errorclass="is-invalid">
-                                <option value="">Elige una parte</option>
-                                <option th:each="p : ${partsList}" th:value="${p}"
-                                    th:text="${p.name}">Parte</option>
-                            </select>
-                            <small class="form-text text-muted">Indica si la actividad cuenta para la
-                                nota de teoría o para la de prácticas.</small>
-                            <span class="text-danger" th:if="${#fields.hasErrors('part')}"
-                                th:errors="*{part}"></span>
-                        </div>
-                        <div class="form-group">
                             <label for="examCall">Convocatoria</label>
                             <select class="form-control" id="examCall" th:field="*{examCall}"
                                 th:errorclass="is-invalid">
@@ -57,6 +44,21 @@
                             </select>
                             <span class="text-danger" th:if="${#fields.hasErrors('examCall')}"
                                 th:errors="*{examCall}"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="part">Parte</label>
+                            <select class="form-control" id="part" th:field="*{partName}"
+                                th:errorclass="is-invalid">
+                                <option value="">Elige una parte</option>
+                                <option
+                                    th:each="p : ${partsByCall[activity.examCall != null ? activity.examCall.name() : 'ORDINARY']}"
+                                    th:value="${p}" th:text="${p}">Parte</option>
+                            </select>
+                            <small class="form-text text-muted">Las partes son las de los criterios
+                                de evaluación de la convocatoria. Para tener otra, añádela antes
+                                en los criterios.</small>
+                            <span class="text-danger" th:if="${#fields.hasErrors('partName')}"
+                                th:errors="*{partName}"></span>
                         </div>
                         <div class="form-group">
                             <label for="maxScore">Nota máxima</label>
@@ -85,5 +87,9 @@
         </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <script th:inline="javascript">
+        var partsByCall = /*[[${partsByCall}]]*/ {};
+    </script>
+    <script th:src="@{/script/activity.js}"></script>
 </body>
 </html>

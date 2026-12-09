@@ -89,14 +89,9 @@
                                     <th scope="col" rowspan="2">UO</th>
                                     <th scope="col" rowspan="2">Alumno</th>
                                     <th scope="col" class="text-center"
-                                        th:if="${theoryCount > 0}"
-                                        th:attr="colspan=${theoryCount}">Teoría</th>
-                                    <th scope="col" class="text-center"
-                                        th:if="${practiceCount > 0}"
-                                        th:attr="colspan=${practiceCount}">Prácticas</th>
-                                    <th scope="col" class="text-center"
-                                        th:if="${noPartCount > 0}"
-                                        th:attr="colspan=${noPartCount}">Sin parte</th>
+                                        th:each="entry : ${partColumns}"
+                                        th:attr="colspan=${entry.value}"
+                                        th:text="${entry.key}">Parte</th>
                                     <th scope="col" rowspan="2">Nota final</th>
                                 </tr>
                                 <tr>

@@ -6,30 +6,31 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
-import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.CriteriaItem;
+import com.uniovi.tfg.entities.EvaluationCriteria;
+import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.repositories.AcademicYearsRepository;
 import com.uniovi.tfg.repositories.ActivitiesRepository;
 import com.uniovi.tfg.repositories.CriteriaItemsRepository;
+import com.uniovi.tfg.repositories.EvaluationCriteriaRepository;
 import com.uniovi.tfg.repositories.ExamReassignmentsRepository;
 import com.uniovi.tfg.repositories.ExamStatementsRepository;
 import com.uniovi.tfg.repositories.GradesRepository;
 import com.uniovi.tfg.repositories.ScannedExamsRepository;
 import com.uniovi.tfg.util.CountText;
-import com.uniovi.tfg.util.SearchText;
 
 @Service
 public class ActivitiesService {
+
+    public static final List<String> DEFAULT_PARTS = List.of("Teoría", "Prácticas");
 
     private final ActivitiesRepository activitiesRepository;
     private final ExamStatementsRepository examStatementsRepository;
@@ -38,6 +39,7 @@ public class ActivitiesService {
     private final GradesRepository gradesRepository;
     private final AcademicYearsRepository academicYearsRepository;
     private final CriteriaItemsRepository criteriaItemsRepository;
+    private final EvaluationCriteriaRepository evaluationCriteriaRepository;
     private final EvaluationResultsService evaluationResultsService;
 
     public ActivitiesService(ActivitiesRepository activitiesRepository,
@@ -47,6 +49,7 @@ public class ActivitiesService {
             GradesRepository gradesRepository,
             AcademicYearsRepository academicYearsRepository,
             CriteriaItemsRepository criteriaItemsRepository,
+            EvaluationCriteriaRepository evaluationCriteriaRepository,
             EvaluationResultsService evaluationResultsService) {
         this.activitiesRepository = activitiesRepository;
         this.examStatementsRepository = examStatementsRepository;
@@ -55,6 +58,7 @@ public class ActivitiesService {
         this.gradesRepository = gradesRepository;
         this.academicYearsRepository = academicYearsRepository;
         this.criteriaItemsRepository = criteriaItemsRepository;
+        this.evaluationCriteriaRepository = evaluationCriteriaRepository;
         this.evaluationResultsService = evaluationResultsService;
     }
 
@@ -65,10 +69,17 @@ public class ActivitiesService {
     public List<Activity> getActivities(AcademicYear academicYear) {
         List<Activity> activities = new ArrayList<>(
                 activitiesRepository.findByAcademicYearOrderByExamCallAscNameAsc(academicYear));
-        // Orden estable por convocatoria y parte para no perder el orden por nombre de la consulta
+        // Las partes de cada convocatoria se calculan una sola vez
+        Map<ExamCall, List<String>> partsByCall = new LinkedHashMap<>();
+        for (Activity activity : activities) {
+            partsByCall.computeIfAbsent(activity.getExamCall(),
+                    call -> getPartNames(academicYear, call));
+        }
+        // Orden estable: convocatoria, parte y, dentro de la consulta, nombre
         activities.sort(Comparator.comparing(Activity::getExamCall)
-                .thenComparing(Activity::getPart,
-                        Comparator.nullsLast(Comparator.<ActivityPart> naturalOrder())));
+                .thenComparing((Activity first, Activity second) -> compareParts(
+                        first.getPartName(), second.getPartName(),
+                        partsByCall.get(first.getExamCall()))));
         return activities;
     }
 
@@ -82,12 +93,28 @@ public class ActivitiesService {
         return activities;
     }
 
+    public List<String> getPartNames(AcademicYear academicYear, ExamCall examCall) {
+        if (academicYear == null || examCall == null) {
+            return DEFAULT_PARTS;
+        }
+        EvaluationCriteria criteria = evaluationCriteriaRepository
+                .findByAcademicYearAndExamCall(academicYear, examCall);
+        if (criteria == null) {
+            return DEFAULT_PARTS;
+        }
+        List<String> names = new ArrayList<>();
+        for (EvaluationPart part : criteria.getParts()) {
+            names.add(part.getName());
+        }
+        return names.isEmpty() ? DEFAULT_PARTS : names;
+    }
+
     public Map<String, List<Activity>> getActivityGroups(AcademicYear academicYear) {
         Map<String, List<Activity>> groups = new LinkedHashMap<>();
         for (Activity activity : getActivities(academicYear)) {
-            ActivityPart part = activity.getPart();
+            String partName = activity.getPartName();
             String groupName = activity.getExamCall().getName() + " - "
-                    + (part == null ? "Sin parte" : part.getName());
+                    + (partName == null ? "Sin parte" : partName);
             groups.computeIfAbsent(groupName, key -> new ArrayList<>()).add(activity);
         }
         return groups;
@@ -99,14 +126,6 @@ public class ActivitiesService {
         }
         return activitiesRepository.findFirstByAcademicYearAndExamCallAndNameIgnoreCase(
                 academicYear, examCall, name.trim());
-    }
-
-    @Transactional
-    @EventListener(ApplicationReadyEvent.class)
-    public void fillMissingParts() {
-        // Las actividades creadas antes de tener parte: los exámenes pasan a teoría y las demás a prácticas
-        activitiesRepository.fillMissingParts(ActivityPart.THEORY, ActivityType.EXAM);
-        activitiesRepository.fillMissingParts(ActivityPart.PRACTICE, ActivityType.OTHER);
     }
 
     @Transactional
@@ -151,11 +170,16 @@ public class ActivitiesService {
             stored.setDescription(description.isEmpty() ? null : description);
         }
         BigDecimal oldMaxScore = stored.getMaxScore();
+        String oldPartName = stored.getPartName();
         stored.setExamCall(form.getExamCall());
         stored.setType(form.getType());
-        stored.setPart(form.getPart());
+        stored.setPartName(form.getPartName());
         stored.setMaxScore(form.getMaxScore());
         activitiesRepository.save(stored);
+        // Al cambiar de parte, la actividad ya no encaja en los criterios donde estaba
+        if (!Objects.equals(oldPartName, stored.getPartName())) {
+            removeFromCriteria(stored);
+        }
         // Si cambia la nota máxima, los resultados calculados dejan de valer
         if (oldMaxScore != null && form.getMaxScore() != null
                 && oldMaxScore.compareTo(form.getMaxScore()) != 0) {
@@ -164,19 +188,49 @@ public class ActivitiesService {
         return true;
     }
 
-    public String getPartChangeError(Activity stored, ActivityPart newPart) {
-        if (stored == null || newPart == null || newPart == stored.getPart()) {
-            return null;
-        }
-        for (CriteriaItem item : criteriaItemsRepository.findByActivity(stored)) {
-            String name = SearchText.normalize(item.getPart().getName());
-            if ((newPart == ActivityPart.PRACTICE && "teoria".equals(name))
-                    || (newPart == ActivityPart.THEORY && "practicas".equals(name))) {
-                return "No se puede cambiar la parte: en los criterios de evaluación la actividad está en la parte "
-                        + item.getPart().getName() + ". Cámbiala antes allí.";
+    @Transactional
+    public void renamePart(AcademicYear academicYear, ExamCall examCall, String oldName,
+            String newName) {
+        for (Activity activity : activitiesRepository
+                .findByAcademicYearOrderByExamCallAscNameAsc(academicYear)) {
+            if (activity.getExamCall() == examCall
+                    && oldName.equalsIgnoreCase(activity.getPartName())) {
+                activity.setPartName(newName);
+                activitiesRepository.save(activity);
             }
         }
-        return null;
+    }
+
+    private void removeFromCriteria(Activity activity) {
+        List<CriteriaItem> items = criteriaItemsRepository.findByActivity(activity);
+        if (items.isEmpty()) {
+            return;
+        }
+        List<Long> criteriaIds = new ArrayList<>();
+        for (CriteriaItem item : items) {
+            Long criteriaId = item.getPart().getCriteria().getId();
+            if (!criteriaIds.contains(criteriaId)) {
+                criteriaIds.add(criteriaId);
+            }
+        }
+        AcademicYear academicYear = activity.getAcademicYear();
+        ExamCall examCall = activity.getExamCall();
+        // Se borra directamente en la base y se vacía la sesión de Hibernate. Si se quitara de
+        // la lista de su parte (orphanRemoval), lo volvería a borrar en el siguiente flush y fallaría
+        criteriaItemsRepository.deleteByActivity(activity);
+        for (Long criteriaId : criteriaIds) {
+            EvaluationCriteria criteria = evaluationCriteriaRepository.findById(criteriaId)
+                    .orElse(null);
+            if (criteria != null && criteria.isValid()) {
+                criteria.setValid(false);
+                evaluationCriteriaRepository.save(criteria);
+            }
+        }
+        evaluationResultsService.markOutdated(academicYear, examCall);
+    }
+
+    public boolean isUsedInCriteria(Activity activity) {
+        return criteriaItemsRepository.countByActivity(activity) > 0;
     }
 
     public String getDeleteError(Activity activity) {
@@ -213,6 +267,38 @@ public class ActivitiesService {
         }
         activitiesRepository.delete(activity);
         return true;
+    }
+
+    // 0: está en la lista, 1: parte desconocida, 2: sin parte
+    private int partGroup(String partName, List<String> names) {
+        if (partName == null) {
+            return 2;
+        }
+        return indexOfPart(names, partName) < 0 ? 1 : 0;
+    }
+
+    private int compareParts(String first, String second, List<String> names) {
+        int firstGroup = partGroup(first, names);
+        int secondGroup = partGroup(second, names);
+        if (firstGroup != secondGroup) {
+            return Integer.compare(firstGroup, secondGroup);
+        }
+        if (firstGroup == 0) {
+            return Integer.compare(indexOfPart(names, first), indexOfPart(names, second));
+        }
+        if (firstGroup == 1) {
+            return first.compareToIgnoreCase(second);
+        }
+        return 0;
+    }
+
+    private int indexOfPart(List<String> names, String partName) {
+        for (int i = 0; i < names.size(); i++) {
+            if (names.get(i).equalsIgnoreCase(partName)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
 }

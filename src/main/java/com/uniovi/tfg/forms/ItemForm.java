@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 public class ItemForm {
 
     private Long activityId;
-    private Integer part;
     private BigDecimal weight;
     private BigDecimal minimum;
 
@@ -18,14 +17,6 @@ public class ItemForm {
 
     public void setActivityId(Long activityId) {
         this.activityId = activityId;
-    }
-
-    public Integer getPart() {
-        return part;
-    }
-
-    public void setPart(Integer part) {
-        this.part = part;
     }
 
     public BigDecimal getWeight() {

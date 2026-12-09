@@ -1,8 +1,6 @@
 package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -106,11 +104,6 @@ public class CriteriaController {
         model.addAttribute("criteria", evaluationCriteriaService.getCriteria(academicYear, call));
         model.addAttribute("criteriaForm", form);
         model.addAttribute("activitiesList", activitiesService.getActivities(academicYear, call));
-        List<Integer> partNumbers = new ArrayList<>();
-        for (int i = 1; i <= EvaluationCriteriaService.PART_ROWS; i++) {
-            partNumbers.add(i);
-        }
-        model.addAttribute("partNumbers", partNumbers);
     }
 
     private ExamCall parseExamCall(String examCall) {

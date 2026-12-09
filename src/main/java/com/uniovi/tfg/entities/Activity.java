@@ -46,9 +46,8 @@ public class Activity {
     private ActivityType type = ActivityType.OTHER;
 
     // Puede ser null en la base de datos solo en las actividades creadas antes de que existiera la parte
-    @Enumerated(EnumType.STRING)
-    @Column(name = "activity_part", length = 10)
-    private ActivityPart part;
+    @Column(name = "part_name", length = 100)
+    private String partName;
 
     @Column(nullable = false, precision = 6, scale = 2)
     private BigDecimal maxScore;
@@ -115,12 +114,12 @@ public class Activity {
         this.type = type;
     }
 
-    public ActivityPart getPart() {
-        return part;
+    public String getPartName() {
+        return partName;
     }
 
-    public void setPart(ActivityPart part) {
-        this.part = part;
+    public void setPartName(String partName) {
+        this.partName = partName;
     }
 
     public BigDecimal getMaxScore() {

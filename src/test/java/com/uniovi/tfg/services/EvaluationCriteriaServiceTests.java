@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
-import com.uniovi.tfg.entities.ActivityPart;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Subject;
@@ -68,12 +67,9 @@ class EvaluationCriteriaServiceTests {
                 null));
         course = academicYearsService.addAcademicYear(new AcademicYear(subject, 2026, 2027,
                 LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
-        ordinary1 = activitiesService.addActivity(new Activity(course, "Examen 1",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
-        ordinary2 = activitiesService.addActivity(new Activity(course, "Examen 2",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
-        ordinary3 = activitiesService.addActivity(new Activity(course, "Examen 3",
-                ExamCall.ORDINARY, new BigDecimal("10")), course);
+        ordinary1 = createActivity("Examen 1", "Teoría");
+        ordinary2 = createActivity("Examen 2", "Teoría");
+        ordinary3 = createActivity("Examen 3", "Prácticas");
         User user = new User("profesor.criterios.servicio", "Profesor", "De Criterios",
                 "profesor.criterios.servicio@uniovi.es");
         user.setPassword("ClaveCriterios2026");
@@ -85,9 +81,9 @@ class EvaluationCriteriaServiceTests {
         CriteriaForm form = createForm();
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("Prácticas", "50"));
-        form.getItems().add(item(ordinary1, 1, "40"));
-        form.getItems().add(item(ordinary2, 1, "60"));
-        form.getItems().add(item(ordinary3, 2, "100"));
+        form.getItems().add(item(ordinary1, "40"));
+        form.getItems().add(item(ordinary2, "60"));
+        form.getItems().add(item(ordinary3, "100"));
 
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 true, professor));
@@ -117,8 +113,8 @@ class EvaluationCriteriaServiceTests {
         CriteriaForm first = createForm();
         first.getParts().add(part("Teoría", "50"));
         first.getParts().add(part("Prácticas", "50"));
-        first.getItems().add(item(ordinary1, 1, "100"));
-        first.getItems().add(item(ordinary2, 2, "100"));
+        first.getItems().add(item(ordinary1, "100"));
+        first.getItems().add(item(ordinary3, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, first,
                 true, professor));
         entityManager.flush();
@@ -129,8 +125,8 @@ class EvaluationCriteriaServiceTests {
         second.setVersion(version);
         second.getParts().add(part("Teoría", "60"));
         second.getParts().add(part("Prácticas", "40"));
-        second.getItems().add(item(ordinary3, 1, "100"));
-        second.getItems().add(item(ordinary2, 2, "100"));
+        second.getItems().add(item(ordinary2, "100"));
+        second.getItems().add(item(ordinary3, "100"));
 
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, second,
                 false, professor));
@@ -143,17 +139,19 @@ class EvaluationCriteriaServiceTests {
         assertEquals(2, criteria.getParts().size());
         assertEquals("Teoría", criteria.getParts().get(0).getName());
         assertEquals(0, criteria.getParts().get(0).getWeight().compareTo(new BigDecimal("60")));
-        assertEquals(ordinary3.getId(),
+        assertEquals(ordinary2.getId(),
                 criteria.getParts().get(0).getItems().get(0).getActivity().getId());
         assertEquals("Prácticas", criteria.getParts().get(1).getName());
         assertEquals(0, criteria.getParts().get(1).getWeight().compareTo(new BigDecimal("40")));
+        assertEquals(ordinary3.getId(),
+                criteria.getParts().get(1).getItems().get(0).getActivity().getId());
     }
 
     @Test
     void savingWithAnOldVersionReturnsFalse() {
         CriteriaForm first = createForm();
         first.getParts().add(part("Teoría", "100"));
-        first.getItems().add(item(ordinary1, 1, "100"));
+        first.getItems().add(item(ordinary1, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, first,
                 true, professor));
         entityManager.flush();
@@ -163,7 +161,7 @@ class EvaluationCriteriaServiceTests {
         CriteriaForm second = createForm();
         second.setVersion(oldVersion);
         second.getParts().add(part("Teoría", "100"));
-        second.getItems().add(item(ordinary2, 1, "100"));
+        second.getItems().add(item(ordinary2, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, second,
                 true, professor));
         entityManager.flush();
@@ -171,7 +169,7 @@ class EvaluationCriteriaServiceTests {
         CriteriaForm third = createForm();
         third.setVersion(oldVersion);
         third.getParts().add(part("Otra", "100"));
-        third.getItems().add(item(ordinary3, 1, "100"));
+        third.getItems().add(item(ordinary3, "100"));
 
         assertFalse(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, third,
                 true, professor));
@@ -194,7 +192,7 @@ class EvaluationCriteriaServiceTests {
 
         CriteriaForm form = createForm();
         form.getParts().add(part("Teoría", "100"));
-        form.getItems().add(item(ordinary1, 1, "100"));
+        form.getItems().add(item(ordinary1, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 true, professor));
         entityManager.flush();
@@ -204,34 +202,64 @@ class EvaluationCriteriaServiceTests {
         assertEquals(3, loaded.getItems().size());
         assertNotNull(loaded.getVersion());
         assertEquals("Teoría", loaded.getParts().get(0).getName());
+        assertEquals("Teoría", loaded.getParts().get(0).getOriginalName());
         assertEquals(0, loaded.getParts().get(0).getWeight().compareTo(new BigDecimal("100")));
-        assertEquals(1, loaded.getItems().get(0).getPart());
         assertEquals(0, loaded.getItems().get(0).getWeight().compareTo(new BigDecimal("100")));
         assertEquals(ordinary1.getId(), loaded.getItems().get(0).getActivityId());
         assertNull(loaded.getParts().get(1).getName());
-        assertNull(loaded.getItems().get(1).getPart());
+        assertNull(loaded.getItems().get(1).getWeight());
     }
 
     @Test
-    void getFormWithoutCriteriaUsesTheDefaultPartsAndTheActivityParts() {
-        Activity theory = createActivity("Teoría 1", ActivityPart.THEORY);
-        Activity practice = createActivity("Práctica 1", ActivityPart.PRACTICE);
-        Activity withoutPart = createActivity("Sin parte", null);
-
+    void getFormWithoutCriteriaUsesTheDefaultParts() {
         CriteriaForm form = evaluationCriteriaService.getForm(course, ExamCall.ORDINARY);
 
         assertEquals("Teoría", form.getParts().get(0).getName());
+        assertEquals("Teoría", form.getParts().get(0).getOriginalName());
         assertEquals("Prácticas", form.getParts().get(1).getName());
-        assertEquals(1, itemOf(form, theory).getPart());
-        assertEquals(2, itemOf(form, practice).getPart());
-        assertNull(itemOf(form, withoutPart).getPart());
+        assertEquals("Prácticas", form.getParts().get(1).getOriginalName());
+        assertNull(itemOf(form, ordinary1).getWeight());
+        assertNull(itemOf(form, ordinary3).getWeight());
+    }
+
+    @Test
+    void savingCriteriaWithARenamedPartMovesItsActivitiesToTheNewName() {
+        CriteriaForm first = createForm();
+        first.getParts().add(part("Teoría", "100"));
+        first.getItems().add(item(ordinary1, "60"));
+        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, first,
+                true, professor));
+        entityManager.flush();
+        Long version = evaluationCriteriaService.getCriteria(course, ExamCall.ORDINARY)
+                .getVersion();
+
+        CriteriaForm second = createForm();
+        second.setVersion(version);
+        PartForm renamed = part("Exámenes", "100");
+        renamed.setOriginalName("Teoría");
+        second.getParts().add(renamed);
+        second.getItems().add(item(ordinary1, "60"));
+        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, second,
+                true, professor));
+        entityManager.flush();
+
+        assertEquals("Exámenes", activitiesService.getActivity(ordinary1.getId()).getPartName());
+        assertEquals("Exámenes", activitiesService.getActivity(ordinary2.getId()).getPartName());
+        EvaluationCriteria criteria = evaluationCriteriaService.getCriteria(course,
+                ExamCall.ORDINARY);
+        assertEquals("Exámenes", criteria.getParts().get(0).getName());
+        assertEquals(1, criteria.getParts().get(0).getItems().size());
+        assertEquals(ordinary1.getId(),
+                criteria.getParts().get(0).getItems().get(0).getActivity().getId());
+        assertEquals(0, criteria.getParts().get(0).getItems().get(0).getWeight()
+                .compareTo(new BigDecimal("60")));
     }
 
     @Test
     void activityUsedInTheCriteriaCannotBeDeleted() {
         CriteriaForm form = createForm();
         form.getParts().add(part("Teoría", "100"));
-        form.getItems().add(item(ordinary1, 1, "100"));
+        form.getItems().add(item(ordinary1, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 true, professor));
         entityManager.flush();
@@ -245,7 +273,7 @@ class EvaluationCriteriaServiceTests {
     void courseWithoutStudentsIsDeletedWithItsCriteria() {
         CriteriaForm form = createForm();
         form.getParts().add(part("Teoría", "100"));
-        form.getItems().add(item(ordinary1, 1, "100"));
+        form.getItems().add(item(ordinary1, "100"));
         assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
                 true, professor));
         entityManager.flush();
@@ -274,10 +302,9 @@ class EvaluationCriteriaServiceTests {
         return part;
     }
 
-    private ItemForm item(Activity activity, Integer part, String weight) {
+    private ItemForm item(Activity activity, String weight) {
         ItemForm item = new ItemForm();
         item.setActivityId(activity.getId());
-        item.setPart(part);
         item.setWeight(new BigDecimal(weight));
         return item;
     }
@@ -291,9 +318,9 @@ class EvaluationCriteriaServiceTests {
         return null;
     }
 
-    private Activity createActivity(String name, ActivityPart part) {
+    private Activity createActivity(String name, String partName) {
         Activity activity = new Activity(course, name, ExamCall.ORDINARY, new BigDecimal("10"));
-        activity.setPart(part);
+        activity.setPartName(partName);
         return activitiesService.addActivity(activity, course);
     }
 

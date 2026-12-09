@@ -77,9 +77,11 @@
                                 </thead>
                                 <tbody>
                                     <tr class="part-row" th:each="part, stat : ${criteriaForm.parts}"
-                                        th:attr="data-part=${stat.index + 1}">
+                                        th:attr="data-part=${stat.index + 1},data-original=${part.originalName}">
                                         <td th:text="${'Parte ' + (stat.index + 1)}">Parte 1</td>
                                         <td>
+                                            <input type="hidden"
+                                                th:field="*{parts[__${stat.index}__].originalName}">
                                             <input type="text"
                                                 class="form-control form-control-sm part-name"
                                                 th:field="*{parts[__${stat.index}__].name}">
@@ -179,33 +181,24 @@
                                 <tbody>
                                     <tr class="item-row"
                                         th:each="item, stat : ${criteriaForm.items}"
-                                        th:with="activity=${activitiesList[stat.index]}">
+                                        th:with="activity=${activitiesList[stat.index]}"
+                                        th:attr="data-part=${activity.partName}">
                                         <td>
                                             <input type="hidden"
                                                 th:field="*{items[__${stat.index}__].activityId}">
                                             <span th:text="${activity.name}">Actividad</span>
                                             <br>
                                             <small class="text-muted"
-                                                th:text="${activity.type.name + (activity.part == null ? '' : ' de ' + activity.part.lowerName) + ', sobre ' + activity.maxScoreText}">
+                                                th:text="${activity.type.name + ', sobre ' + activity.maxScoreText}">
                                                 Tipo</small>
                                             <span class="text-danger d-block"
                                                 th:if="${#fields.hasErrors('items[' + stat.index + '].activityId')}"
                                                 th:errors="*{items[__${stat.index}__].activityId}"></span>
                                         </td>
+                                        <td th:text="${activity.partName != null ? activity.partName : 'Sin parte'}">
+                                            Parte</td>
                                         <td>
-                                            <select class="form-control form-control-sm item-part"
-                                                th:field="*{items[__${stat.index}__].part}">
-                                                <option value="">No cuenta</option>
-                                                <option th:each="p : ${partNumbers}" th:value="${p}"
-                                                    th:text="${'Parte ' + p}" class="part-option"
-                                                    th:attr="data-part=${p}">Parte</option>
-                                            </select>
-                                            <span class="text-danger d-block"
-                                                th:if="${#fields.hasErrors('items[' + stat.index + '].part')}"
-                                                th:errors="*{items[__${stat.index}__].part}"></span>
-                                        </td>
-                                        <td>
-                                            <input type="number" step="0.0001" min="0"
+                                            <input type="number" step="0.01" min="0" max="100"
                                                 class="form-control form-control-sm item-weight"
                                                 th:field="*{items[__${stat.index}__].weight}">
                                             <span class="text-danger d-block"
@@ -224,8 +217,9 @@
                                 </tbody>
                             </table>
                         </div>
-                        <p class="text-muted">Las actividades de teoría no pueden ir en una parte que se
-                            llame Prácticas, ni las de prácticas en una que se llame Teoría.</p>
+                        <p class="text-muted">La parte de cada actividad se elige al crearla o
+                            editarla. Si cambias aquí el nombre de una parte, sus actividades pasan
+                            al nombre nuevo.</p>
                     </div>
                 </div>
                 <div class="form-actions mt-3">

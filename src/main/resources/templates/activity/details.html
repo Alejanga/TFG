@@ -13,7 +13,7 @@
                     <h1 class="page-title" th:text="${activity.name}">Nombre</h1>
                     <p class="page-subtitle">
                         <span
-                            th:text="${activity.part != null ? activity.type.name + ' de ' + activity.part.lowerName : activity.type.name}">Tipo</span>
+                            th:text="${activity.partName != null ? activity.type.name + ' de ' + activity.partName : activity.type.name}">Tipo</span>
                         <span th:text="${' - Convocatoria ' + activity.examCall.name}">Convocatoria</span>
                         <span th:text="${' - Curso ' + activity.academicYear.name}"> - Curso</span>
                     </p>
@@ -38,7 +38,7 @@
                     <dl class="row mb-0">
                         <dt class="col-sm-4 col-lg-3">Tipo</dt>
                         <dd class="col-sm-8 col-lg-9"
-                            th:text="${activity.part != null ? activity.type.name + ' de ' + activity.part.lowerName : activity.type.name}">
+                            th:text="${activity.partName != null ? activity.type.name + ' de ' + activity.partName : activity.type.name}">
                             Tipo</dd>
                         <dt class="col-sm-4 col-lg-3">Convocatoria</dt>
                         <dd class="col-sm-8 col-lg-9" th:text="${activity.examCall.name}">Convocatoria</dd>

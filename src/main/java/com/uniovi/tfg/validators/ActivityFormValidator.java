@@ -60,8 +60,26 @@ public class ActivityFormValidator implements Validator {
         if (activity.getType() == null) {
             errors.rejectValue("type", "Error.activity.type.empty");
         }
-        if (activity.getPart() == null) {
-            errors.rejectValue("part", "Error.activity.part.empty");
+        ValidationUtils.rejectIfEmptyOrWhitespace(errors, "partName",
+                "Error.activity.part.empty");
+        if (!errors.hasFieldErrors("partName")) {
+            String partName = activity.getPartName().trim();
+            if (activity.getAcademicYear() != null && activity.getExamCall() != null) {
+                String known = null;
+                for (String name : activitiesService.getPartNames(activity.getAcademicYear(),
+                        activity.getExamCall())) {
+                    if (name.equalsIgnoreCase(partName)) {
+                        known = name;
+                        break;
+                    }
+                }
+                if (known == null) {
+                    errors.rejectValue("partName", "Error.activity.part.unknown");
+                } else {
+                    // Se guarda el nombre tal y como está en los criterios
+                    activity.setPartName(known);
+                }
+            }
         }
         if (activity.getMaxScore() == null) {
             if (!errors.hasFieldErrors("maxScore")) {
