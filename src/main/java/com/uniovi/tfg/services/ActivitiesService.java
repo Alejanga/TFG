@@ -121,8 +121,17 @@ public class ActivitiesService {
     }
 
     public Map<String, List<Activity>> getActivityGroups(AcademicYear academicYear) {
+        return groupActivities(getActivities(academicYear));
+    }
+
+    public Map<String, List<Activity>> getActivityGroups(AcademicYear academicYear,
+            ExamCall examCall) {
+        return groupActivities(getActivities(academicYear, examCall));
+    }
+
+    private Map<String, List<Activity>> groupActivities(List<Activity> activities) {
         Map<String, List<Activity>> groups = new LinkedHashMap<>();
-        for (Activity activity : getActivities(academicYear)) {
+        for (Activity activity : activities) {
             String partName = activity.getPartName();
             String groupName = activity.getExamCall().getName() + " - "
                     + (partName == null ? "Sin parte" : partName);

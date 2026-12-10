@@ -31,17 +31,21 @@
             </div>
             <div class="card mb-3">
                 <div class="card-body py-3">
+                    <div class="mb-3 d-flex flex-wrap">
+                        <a class="btn btn-sm mr-2 mb-2"
+                            th:classappend="${examCall == null ? 'btn-primary' : 'btn-outline-primary'}"
+                            th:attr="aria-current=${examCall == null ? 'page' : null}"
+                            th:href="@{/exam/list(activityId=${activityId}, enrollmentId=${enrollmentId})}">Todas</a>
+                        <a class="btn btn-sm mr-2 mb-2" th:each="c : ${callsList}"
+                            th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
+                            th:attr="aria-current=${c.name() == examCall ? 'page' : null}"
+                            th:href="@{/exam/list(examCall=${c.name()}, activityId=${activityId}, enrollmentId=${enrollmentId})}"
+                            th:text="${c.name}">Convocatoria</a>
+                    </div>
                     <form method="get" th:action="@{/exam/list}">
+                        <input type="hidden" name="examCall" th:if="${examCall != null}"
+                            th:value="${examCall}">
                         <div class="form-row align-items-end">
-                            <div class="col-md-3 mb-2">
-                                <label for="examCall">Convocatoria</label>
-                                <select class="form-control" id="examCall" name="examCall">
-                                    <option value="" th:selected="${examCall == null}">Todas las convocatorias</option>
-                                    <option th:each="c : ${callsList}" th:value="${c.name()}"
-                                        th:text="${c.name}" th:selected="${c.name() == examCall}">
-                                        Convocatoria</option>
-                                </select>
-                            </div>
                             <div class="col-md-3 mb-2">
                                 <label for="activityId">Actividad</label>
                                 <select class="form-control" id="activityId" name="activityId">

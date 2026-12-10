@@ -66,6 +66,11 @@ public class ExamsController {
                     || !activity.getAcademicYear().getId().equals(academicYear.getId())) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }
+            // Al cambiar de convocatoria se descarta la actividad si es de otra
+            if (call != null && activity.getExamCall() != call) {
+                activity = null;
+                activityId = null;
+            }
         }
         Enrollment enrollment = null;
         if (enrollmentId != null) {
@@ -80,7 +85,9 @@ public class ExamsController {
         model.addAttribute("academicYear", academicYear);
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("activitiesList", activitiesService.getActivities(academicYear));
-        model.addAttribute("activityGroups", activitiesService.getActivityGroups(academicYear));
+        model.addAttribute("activityGroups", call == null
+                ? activitiesService.getActivityGroups(academicYear)
+                : activitiesService.getActivityGroups(academicYear, call));
         model.addAttribute("examCall", call == null ? null : call.name());
         model.addAttribute("activityId", activityId);
         model.addAttribute("enrollmentId", enrollmentId);
