@@ -237,6 +237,23 @@ class EvaluationResultsServiceTests {
     }
 
     @Test
+    void deletingAnActivityWithGradesMarksTheResultsAsOutdated() {
+        saveCriteria(true);
+        saveGrades(ordinary1, "7", "8");
+        saveGrades(ordinary2, "9", "10");
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertNull(activitiesService.getDeleteError(ordinary1));
+        assertTrue(activitiesService.deleteActivity(ordinary1));
+        entityManager.flush();
+
+        assertNull(activitiesService.getActivity(ordinary1.getId()));
+        assertEquals(ResultStatus.OUTDATED, evaluationResultsRepository
+                .findByEnrollmentAndExamCall(first, ExamCall.ORDINARY).getStatus());
+    }
+
+    @Test
     void removingAStudentWithAPendingResultDeletesIt() {
         saveCriteria(true);
         CalculationSummary summary = evaluationResultsService.calculate(course,

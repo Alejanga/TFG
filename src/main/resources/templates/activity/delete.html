@@ -20,6 +20,9 @@
             <div class="alert alert-warning" role="alert" th:if="${deleteError == null}">
                 <i class="fas fa-exclamation-circle mr-2"></i><span
                     th:text="'Se va a eliminar la actividad. Esta operación no se puede deshacer.'"></span>
+                <ul class="mb-0 mt-2" th:if="${!#lists.isEmpty(deleteWarnings)}">
+                    <li th:each="warning : ${deleteWarnings}" th:text="${warning}"></li>
+                </ul>
             </div>
             <div class="card form-card border-danger">
                 <div class="card-body">

@@ -200,11 +200,14 @@ class GradesServiceTests {
     }
 
     @Test
-    void activityWithGradesCannotBeDeleted() {
+    void activityWithGradesIsDeletedWithItsGrades() {
         saveGrades("7,5", "NP");
 
-        assertNotNull(activitiesService.getDeleteError(activity));
-        assertFalse(activitiesService.deleteActivity(activity));
+        assertNull(activitiesService.getDeleteError(activity));
+        assertTrue(activitiesService.deleteActivity(activity));
+
+        assertNull(activitiesService.getActivity(activity.getId()));
+        assertEquals(0, gradesRepository.countByActivity(activity));
     }
 
     @Test

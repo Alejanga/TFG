@@ -221,6 +221,7 @@ public class ActivitiesController {
         }
         model.addAttribute("activity", activity);
         model.addAttribute("deleteError", activitiesService.getDeleteError(activity));
+        model.addAttribute("deleteWarnings", activitiesService.getDeleteWarnings(activity));
         return "activity/delete";
     }
 

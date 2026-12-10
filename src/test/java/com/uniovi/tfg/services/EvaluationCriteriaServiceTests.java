@@ -257,7 +257,7 @@ class EvaluationCriteriaServiceTests {
     }
 
     @Test
-    void activityUsedInTheCriteriaCannotBeDeleted() {
+    void activityUsedInTheCriteriaIsDeletedAndLeavesThemAsDraft() {
         CriteriaForm form = createForm();
         form.getParts().add(part("Teoría", "100"));
         form.getItems().add(item(ordinary1, "100"));
@@ -265,9 +265,13 @@ class EvaluationCriteriaServiceTests {
                 true, professor));
         entityManager.flush();
 
-        assertNotNull(activitiesService.getDeleteError(ordinary1));
-        assertFalse(activitiesService.deleteActivity(ordinary1));
-        assertNotNull(activitiesService.getActivity(ordinary1.getId()));
+        assertNull(activitiesService.getDeleteError(ordinary1));
+        assertTrue(activitiesService.deleteActivity(ordinary1));
+        entityManager.flush();
+
+        assertNull(activitiesService.getActivity(ordinary1.getId()));
+        assertEquals(0, evaluationCriteriaService.countUses(ordinary1));
+        assertFalse(evaluationCriteriaService.getCriteria(course, ExamCall.ORDINARY).isValid());
     }
 
     @Test

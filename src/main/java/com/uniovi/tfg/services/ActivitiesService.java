@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -253,15 +254,28 @@ public class ActivitiesService {
         return criteriaItemsRepository.countByActivity(activity) > 0;
     }
 
-    public String getDeleteError(Activity activity) {
+    public List<String> getDeleteWarnings(Activity activity) {
+        List<String> warnings = new ArrayList<>();
         long grades = gradesRepository.countByActivity(activity);
+        boolean usedInCriteria = criteriaItemsRepository.countByActivity(activity) > 0;
         if (grades > 0) {
-            return "No se puede eliminar la actividad porque tiene "
-                    + CountText.of(grades, "nota guardada", "notas guardadas") + ".";
+            warnings.add(grades == 1 ? "También se borrará su nota guardada."
+                    : "También se borrarán sus " + grades + " notas guardadas.");
         }
-        if (criteriaItemsRepository.countByActivity(activity) > 0) {
-            return "No se puede eliminar la actividad porque se usa en los criterios de evaluación.";
+        if (usedInCriteria) {
+            warnings.add("Se quitará de los criterios de evaluación, que pasarán a borrador hasta que repartas los pesos y los vuelvas a validar.");
         }
+        if (grades > 0 || usedInCriteria) {
+            String title = activity.getExamCall().getTitle();
+            String callTitle = title.substring(0, 1).toLowerCase(Locale.ROOT)
+                    + title.substring(1);
+            warnings.add("Los resultados ya calculados de la " + callTitle
+                    + " quedarán desactualizados y habrá que volver a calcularlos.");
+        }
+        return warnings;
+    }
+
+    public String getDeleteError(Activity activity) {
         long statements = examStatementsRepository.countByActivity(activity);
         if (statements > 0) {
             return "No se puede eliminar la actividad porque tiene "
@@ -282,10 +296,26 @@ public class ActivitiesService {
 
     @Transactional
     public boolean deleteActivity(Activity activity) {
+        academicYearsRepository.findByIdForUpdate(activity.getAcademicYear().getId());
         if (getDeleteError(activity) != null) {
             return false;
         }
-        activitiesRepository.delete(activity);
+        long grades = gradesRepository.countByActivity(activity);
+        boolean usedInCriteria = criteriaItemsRepository.countByActivity(activity) > 0;
+        if (grades > 0) {
+            gradesRepository.deleteByActivity(activity);
+        }
+        if (usedInCriteria) {
+            removeFromCriteria(activity);
+        } else if (grades > 0) {
+            evaluationResultsService.markOutdated(activity.getAcademicYear(),
+                    activity.getExamCall());
+        }
+        // Los borrados anteriores vacían la sesión, así que se vuelve a cargar
+        Activity stored = activitiesRepository.findById(activity.getId()).orElse(null);
+        if (stored != null) {
+            activitiesRepository.delete(stored);
+        }
         return true;
     }
 

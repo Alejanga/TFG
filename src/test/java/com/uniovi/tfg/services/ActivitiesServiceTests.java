@@ -145,7 +145,7 @@ class ActivitiesServiceTests {
     }
 
     @Test
-    void deleteErrorWithOneGradeUsesTheSingular() {
+    void deleteWarningWithOneGradeUsesTheSingular() {
         Activity activity = activitiesService.addActivity(new Activity(course, "Examen final",
                 ExamCall.ORDINARY, new BigDecimal("10")), course);
         Student student = studentsRepository.save(new Student("UO280044", "DNI8044", "Nuria",
@@ -158,8 +158,18 @@ class ActivitiesServiceTests {
         gradesRepository.save(new Grade(enrollment, activity, new BigDecimal("7"), false,
                 LocalDateTime.now(), professor));
 
-        assertEquals("No se puede eliminar la actividad porque tiene 1 nota guardada.",
-                activitiesService.getDeleteError(activity));
+        assertNull(activitiesService.getDeleteError(activity));
+        assertEquals(List.of("También se borrará su nota guardada.",
+                "Los resultados ya calculados de la convocatoria ordinaria quedarán desactualizados y habrá que volver a calcularlos."),
+                activitiesService.getDeleteWarnings(activity));
+    }
+
+    @Test
+    void deleteWarningsAreEmptyWithoutGradesOrCriteria() {
+        Activity activity = activitiesService.addActivity(new Activity(course, "Examen final",
+                ExamCall.ORDINARY, new BigDecimal("10")), course);
+
+        assertTrue(activitiesService.getDeleteWarnings(activity).isEmpty());
     }
 
     @Test

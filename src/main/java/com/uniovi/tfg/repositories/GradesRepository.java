@@ -3,6 +3,7 @@ package com.uniovi.tfg.repositories;
 import java.math.BigDecimal;
 import java.util.List;
 
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
@@ -37,5 +38,9 @@ public interface GradesRepository extends CrudRepository<Grade, Long> {
 
     @Query("SELECT MAX(g.score) FROM Grade g WHERE g.activity = ?1")
     BigDecimal findHighestScore(Activity activity);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM Grade g WHERE g.activity = ?1")
+    int deleteByActivity(Activity activity);
 
 }
