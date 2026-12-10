@@ -77,8 +77,8 @@ public class CalculationSummary {
         if (skipped > 0) {
             text.append(skipped == 1 ? " No se calcula " : " No se calculan ")
                     .append(CountText.of(skipped, "alumno", "alumnos"))
-                    .append(skipped == 1 ? " que aprobó en la convocatoria ordinaria."
-                            : " que aprobaron en la convocatoria ordinaria.");
+                    .append(skipped == 1 ? " que ya aprobó en una convocatoria anterior."
+                            : " que ya aprobaron en una convocatoria anterior.");
         }
         return text.toString();
     }

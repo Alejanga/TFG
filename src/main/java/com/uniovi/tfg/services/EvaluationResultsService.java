@@ -88,6 +88,20 @@ public class EvaluationResultsService {
         return table;
     }
 
+    // Primera convocatoria anterior en la que aprobó cada alumno
+    public Map<Long, ExamCall> getPassedBefore(AcademicYear academicYear, ExamCall examCall) {
+        Map<Long, ExamCall> passedBefore = new HashMap<>();
+        for (ExamCall previous : examCall.getPreviousCalls()) {
+            for (EvaluationResult result : evaluationResultsRepository
+                    .findByAcademicYearAndExamCall(academicYear, previous)) {
+                if (result.isPassed()) {
+                    passedBefore.putIfAbsent(result.getEnrollment().getId(), previous);
+                }
+            }
+        }
+        return passedBefore;
+    }
+
     public String getCalculateError(AcademicYear academicYear, ExamCall examCall) {
         EvaluationCriteria criteria = evaluationCriteriaRepository
                 .findByAcademicYearAndScope(academicYear, examCall.getScope());
@@ -145,26 +159,40 @@ public class EvaluationResultsService {
                     .put(grade.getActivity().getId(), grade);
         }
         Map<Long, EvaluationResult> storedResults = getResultsTable(academicYear, examCall);
-        Map<Long, EvaluationResult> ordinaryResults = new HashMap<>();
-        Map<Long, EvaluationResult> mayResults = new HashMap<>();
-        Map<Long, EvaluationResult> juneResults = new HashMap<>();
-        if (examCall.dependsOnOrdinary()) {
-            ordinaryResults = getResultsTable(academicYear, ExamCall.ORDINARY);
-        } else if (examCall == ExamCall.ORDINARY) {
-            // Al calcular la ordinaria dejan de valer los resultados de mayo y junio
-            mayResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY_MAY);
-            juneResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY_JUNE);
+        Map<ExamCall, Map<Long, EvaluationResult>> previousResults = new HashMap<>();
+        for (ExamCall previous : examCall.getPreviousCalls()) {
+            previousResults.put(previous, getResultsTable(academicYear, previous));
+        }
+        Map<ExamCall, Map<Long, EvaluationResult>> laterResults = new HashMap<>();
+        for (ExamCall later : examCall.getLaterCalls()) {
+            laterResults.put(later, getResultsTable(academicYear, later));
         }
         CalculationSummary summary = new CalculationSummary();
         LocalDateTime now = LocalDateTime.now();
         for (Enrollment enrollment : enrollments) {
             EvaluationResult stored = storedResults.get(enrollment.getId());
-            EvaluationResult ordinary = ordinaryResults.get(enrollment.getId());
-            if (examCall.dependsOnOrdinary() && ordinary != null && ordinary.isPassed()) {
-                // Quien aprobó en la ordinaria no se presenta a la extraordinaria
+            EvaluationResult passedBefore = null;
+            EvaluationResult notCalculatedBefore = null;
+            for (ExamCall previous : examCall.getPreviousCalls()) {
+                EvaluationResult previousResult = previousResults.get(previous)
+                        .get(enrollment.getId());
+                if (previousResult == null) {
+                    continue;
+                }
+                if (passedBefore == null && previousResult.isPassed()) {
+                    passedBefore = previousResult;
+                }
+                if (notCalculatedBefore == null
+                        && previousResult.getStatus() != ResultStatus.CALCULATED) {
+                    notCalculatedBefore = previousResult;
+                }
+            }
+            if (passedBefore != null) {
+                // Quien aprobó en una convocatoria anterior no se presenta a esta
                 if (stored != null) {
                     evaluationResultsRepository.delete(stored);
                 }
+                markLaterCallsOutdated(enrollment, examCall, laterResults);
                 summary.addSkipped();
                 continue;
             }
@@ -172,15 +200,20 @@ public class EvaluationResultsService {
             if (grades == null) {
                 grades = new HashMap<>();
             }
+            EvaluationResult ordinary = examCall.dependsOnOrdinary()
+                    ? previousResults.get(ExamCall.ORDINARY).get(enrollment.getId())
+                    : null;
             EvaluationResult calculated;
-            if (examCall.dependsOnOrdinary() && ordinary != null
-                    && ordinary.getStatus() != ResultStatus.CALCULATED) {
-                // Sin la ordinaria al día no se sabe si aprobó ni qué notas conserva
+            if (notCalculatedBefore != null) {
+                // Sin la convocatoria anterior al día no se sabe si aprobó ni qué notas conserva
+                String callName = lowerFirst(notCalculatedBefore.getExamCall().getTitle());
                 calculated = new EvaluationResult();
                 calculated.setStatus(ResultStatus.PENDING);
-                calculated.setIssues(ordinary.getStatus() == ResultStatus.OUTDATED
-                        ? "El resultado de la convocatoria ordinaria está desactualizado: vuelve a calcular antes la ordinaria."
-                        : "El resultado de la convocatoria ordinaria está pendiente de alguna nota: complétalo antes de calcular la extraordinaria.");
+                calculated.setIssues(notCalculatedBefore.getStatus() == ResultStatus.OUTDATED
+                        ? "El resultado de la " + callName
+                                + " está desactualizado: vuelve a calcular antes esa convocatoria."
+                        : "El resultado de la " + callName
+                                + " está pendiente de alguna nota: complétalo antes de calcular esta convocatoria.");
             } else {
                 calculated = evaluationCalculator.calculate(calculationCriteria, grades,
                         examCall.dependsOnOrdinary()
@@ -212,11 +245,8 @@ public class EvaluationResultsService {
             stored.setCalculatedAt(now);
             stored.setCalculatedBy(user);
             evaluationResultsRepository.save(stored);
-            // Al calcular la ordinaria dejan de valer los resultados de mayo y junio
-            if (examCall == ExamCall.ORDINARY) {
-                markOutdatedIfNeeded(mayResults.get(enrollment.getId()));
-                markOutdatedIfNeeded(juneResults.get(enrollment.getId()));
-            }
+            // Al calcular una convocatoria dejan de valer los resultados de las posteriores
+            markLaterCallsOutdated(enrollment, examCall, laterResults);
             if (stored.getStatus() == ResultStatus.PENDING) {
                 summary.addPending();
             } else if (stored.isNotPresented()) {
@@ -267,6 +297,17 @@ public class EvaluationResultsService {
         }
     }
 
+    private void markLaterCallsOutdated(Enrollment enrollment, ExamCall examCall,
+            Map<ExamCall, Map<Long, EvaluationResult>> laterResults) {
+        for (ExamCall later : examCall.getLaterCalls()) {
+            markOutdatedIfNeeded(laterResults.get(later).get(enrollment.getId()));
+        }
+    }
+
+    private String lowerFirst(String text) {
+        return text.substring(0, 1).toLowerCase(Locale.ROOT) + text.substring(1);
+    }
+
     // Quien llegó a la nota pedida en una parte de la ordinaria y no repite ninguna de sus
     // actividades se queda con esa nota (aunque en la ordinaria fuera no presentado)
     private Map<String, BigDecimal> getKeptScores(EvaluationCriteria criteria,
@@ -290,16 +331,12 @@ public class EvaluationResultsService {
 
     @Transactional
     public void markOutdated(Enrollment enrollment, ExamCall examCall) {
-        EvaluationResult result = evaluationResultsRepository
-                .findByEnrollmentAndExamCall(enrollment, examCall);
-        if (result != null && result.getStatus() != ResultStatus.OUTDATED) {
-            result.setStatus(ResultStatus.OUTDATED);
-            evaluationResultsRepository.save(result);
-        }
-        // Las extraordinarias de mayo y junio dependen de la ordinaria
-        if (examCall == ExamCall.ORDINARY) {
-            markOutdated(enrollment, ExamCall.EXTRAORDINARY_MAY);
-            markOutdated(enrollment, ExamCall.EXTRAORDINARY_JUNE);
+        markOutdatedIfNeeded(evaluationResultsRepository
+                .findByEnrollmentAndExamCall(enrollment, examCall));
+        // Las convocatorias posteriores dependen de esta
+        for (ExamCall later : examCall.getLaterCalls()) {
+            markOutdatedIfNeeded(evaluationResultsRepository
+                    .findByEnrollmentAndExamCall(enrollment, later));
         }
     }
 
@@ -307,14 +344,14 @@ public class EvaluationResultsService {
     public void markOutdated(AcademicYear academicYear, ExamCall examCall) {
         for (EvaluationResult result : evaluationResultsRepository
                 .findByAcademicYearAndExamCall(academicYear, examCall)) {
-            if (result.getStatus() != ResultStatus.OUTDATED) {
-                result.setStatus(ResultStatus.OUTDATED);
-                evaluationResultsRepository.save(result);
-            }
+            markOutdatedIfNeeded(result);
         }
-        if (examCall == ExamCall.ORDINARY) {
-            markOutdated(academicYear, ExamCall.EXTRAORDINARY_MAY);
-            markOutdated(academicYear, ExamCall.EXTRAORDINARY_JUNE);
+        // Las convocatorias posteriores dependen de esta
+        for (ExamCall later : examCall.getLaterCalls()) {
+            for (EvaluationResult result : evaluationResultsRepository
+                    .findByAcademicYearAndExamCall(academicYear, later)) {
+                markOutdatedIfNeeded(result);
+            }
         }
     }
 

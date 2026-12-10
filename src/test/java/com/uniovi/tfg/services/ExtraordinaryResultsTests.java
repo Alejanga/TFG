@@ -82,6 +82,8 @@ class ExtraordinaryResultsTests {
     private Activity practice;
     private Activity theory2;
     private Activity practice2;
+    private Activity theoryJanuary;
+    private Activity practiceJanuary;
     private User professor;
     private Enrollment a;
     private Enrollment b;
@@ -139,7 +141,7 @@ class ExtraordinaryResultsTests {
         assertEquals(1, summary.getCalculated());
         assertEquals(1, summary.getPending());
         assertTrue(summary.getText().endsWith(
-                "No se calcula 1 alumno que aprobó en la convocatoria ordinaria."));
+                "No se calcula 1 alumno que ya aprobó en una convocatoria anterior."));
         assertNull(result(b, ExamCall.EXTRAORDINARY_JUNE));
 
         EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY_JUNE);
@@ -314,6 +316,87 @@ class ExtraordinaryResultsTests {
         assertEquals(ResultStatus.CALCULATED, result(a, ExamCall.EARLY_JANUARY).getStatus());
     }
 
+    @Test
+    void whoPassedJanuaryIsNotCalculatedInTheOrdinary() {
+        saveJanuaryCriteria();
+        CalculationSummary januarySummary = evaluationResultsService.calculate(course,
+                ExamCall.EARLY_JANUARY, null, false, professor);
+        entityManager.flush();
+        assertEquals(1, januarySummary.getPassed());
+
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertEquals(1, summary.getSkipped());
+        assertNull(result(b, ExamCall.ORDINARY));
+        Map<Long, ExamCall> passedBefore = evaluationResultsService.getPassedBefore(course,
+                ExamCall.ORDINARY);
+        assertEquals(ExamCall.EARLY_JANUARY, passedBefore.get(b.getId()));
+        assertFalse(passedBefore.containsKey(a.getId()));
+    }
+
+    @Test
+    void whoPassedJanuaryIsNotCalculatedInJune() {
+        saveJanuaryCriteria();
+        evaluationResultsService.calculate(course, ExamCall.EARLY_JANUARY, null, false,
+                professor);
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.EXTRAORDINARY_JUNE, null, false, professor);
+        entityManager.flush();
+
+        // B aprobó en enero y en la ordinaria: sale como aprobado en enero, que va antes
+        assertEquals(1, summary.getSkipped());
+        assertNull(result(b, ExamCall.EXTRAORDINARY_JUNE));
+        assertEquals(ExamCall.EARLY_JANUARY, evaluationResultsService
+                .getPassedBefore(course, ExamCall.EXTRAORDINARY_JUNE).get(b.getId()));
+        assertEquals(ResultStatus.CALCULATED,
+                result(a, ExamCall.EXTRAORDINARY_JUNE).getStatus());
+        assertEquals(ResultStatus.PENDING, result(c, ExamCall.EXTRAORDINARY_JUNE).getStatus());
+    }
+
+    @Test
+    void recalculatingJanuaryLeavesTheOrdinaryOutdated() {
+        saveJanuaryCriteria();
+        evaluationResultsService.calculate(course, ExamCall.EARLY_JANUARY, null, false,
+                professor);
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+        assertEquals(ResultStatus.CALCULATED, result(a, ExamCall.ORDINARY).getStatus());
+
+        evaluationResultsService.calculate(course, ExamCall.EARLY_JANUARY, null, false,
+                professor);
+        entityManager.flush();
+
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.ORDINARY).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(c, ExamCall.ORDINARY).getStatus());
+        assertEquals(ResultStatus.CALCULATED, result(a, ExamCall.EARLY_JANUARY).getStatus());
+    }
+
+    @Test
+    void anOutdatedJanuaryResultLeavesTheOrdinaryPending() {
+        saveJanuaryCriteria();
+        evaluationResultsService.calculate(course, ExamCall.EARLY_JANUARY, null, false,
+                professor);
+        entityManager.flush();
+        saveGrades(theoryJanuary, "4", "8", "5.5");
+
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertEquals(1, summary.getPending());
+        assertEquals(1, summary.getSkipped());
+        EvaluationResult resultA = result(a, ExamCall.ORDINARY);
+        assertEquals(ResultStatus.PENDING, resultA.getStatus());
+        assertEquals(
+                "El resultado de la convocatoria adelantada de enero está desactualizado: vuelve a calcular antes esa convocatoria.",
+                resultA.getIssuesList().get(0));
+    }
+
     private CriteriaForm extraordinaryForm() {
         CriteriaForm form = new CriteriaForm();
         form.setScope(CriteriaScope.EXTRAORDINARY.name());
@@ -333,6 +416,23 @@ class ExtraordinaryResultsTests {
         practicePart.setMinimum(new BigDecimal("5"));
         form.getParts().add(practicePart);
         return form;
+    }
+
+    // Las extraordinarias comparten criterios, así que enero necesita sus actividades con peso
+    private void saveJanuaryCriteria() {
+        theoryJanuary = addActivity("T3", ExamCall.EARLY_JANUARY, "Teoría");
+        practiceJanuary = addActivity("P3", ExamCall.EARLY_JANUARY, "Prácticas");
+        CriteriaForm form = extraordinaryForm();
+        form.getItems().add(item(theory2));
+        form.getItems().add(item(practice2));
+        form.getItems().add(item(theoryJanuary));
+        form.getItems().add(item(practiceJanuary));
+        assertTrue(evaluationCriteriaService.saveCriteria(course,
+                CriteriaScope.EXTRAORDINARY, form, true, professor));
+        entityManager.flush();
+        // A suspende, B aprueba y C no llega al mínimo de prácticas
+        saveGrades(theoryJanuary, "3", "8", "5.5");
+        saveGrades(practiceJanuary, "6", "8", "2");
     }
 
     private Activity addActivity(String name, ExamCall examCall, String partName) {

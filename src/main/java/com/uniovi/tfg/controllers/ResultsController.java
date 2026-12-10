@@ -2,7 +2,6 @@ package com.uniovi.tfg.controllers;
 
 import java.security.Principal;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -87,9 +86,9 @@ public class ResultsController {
         // Solo las extraordinarias de mayo y junio dependen de la ordinaria
         boolean dependsOnOrdinary = call.dependsOnOrdinary();
         model.addAttribute("dependsOnOrdinary", dependsOnOrdinary);
-        model.addAttribute("ordinaryResults", dependsOnOrdinary
-                ? evaluationResultsService.getResultsTable(academicYear, ExamCall.ORDINARY)
-                : new HashMap<Long, EvaluationResult>());
+        model.addAttribute("hasPreviousCalls", !call.getPreviousCalls().isEmpty());
+        model.addAttribute("passedBefore",
+                evaluationResultsService.getPassedBefore(academicYear, call));
         return "result/list";
     }
 
