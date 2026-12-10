@@ -8,8 +8,6 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">Bienvenido <span sec:authentication="name"></span></h1>
-                <p class="page-subtitle">Esta aplicación ayuda al profesorado a gestionar sus asignaturas: cursos,
-                    grupos, alumnos, <span th:if="${attendanceEnabled}">asistencia, </span>notas, materiales, exámenes y calendario.</p>
             </div>
         </div>
         <div sec:authorize="hasAuthority('ROLE_PROFESSOR')">

@@ -82,14 +82,15 @@
                                     <th scope="col">Apellidos y nombre</th>
                                     <th scope="col">Grupos</th>
                                     <th scope="col">Observaciones</th>
-                                    <th scope="col" class="text-right"><span
-                                            class="sr-only">Acciones</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="e : ${enrollmentsList}">
                                     <td th:text="${e.student.uo}"></td>
-                                    <td th:text="${e.student.lastName + ', ' + e.student.name}"></td>
+                                    <td>
+                                        <a th:href="@{/student/details/{id}(id=${e.id}, searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page.number})}"
+                                            th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</a>
+                                    </td>
                                     <td>
                                         <span class="badge badge-light mr-1"
                                             th:if="${!e.groups.isEmpty()}"
@@ -100,10 +101,6 @@
                                         <span class="badge badge-info" th:if="${e.erasmus}">Erasmus</span>
                                         <span class="badge badge-warning"
                                             th:if="${e.differentiatedEvaluation}">Evaluación diferenciada</span>
-                                    </td>
-                                    <td class="text-right">
-                                        <a class="btn btn-sm btn-outline-primary"
-                                            th:href="@{/student/details/{id}(id=${e.id}, searchText=${searchText}, groupId=${groupId}, sort=${sort}, page=${page.number})}">Ver</a>
                                     </td>
                                 </tr>
                             </tbody>

@@ -88,14 +88,15 @@
                                 <tr>
                                     <th scope="col" rowspan="2">UO</th>
                                     <th scope="col" rowspan="2">Alumno</th>
-                                    <th scope="col" class="text-center"
+                                    <th scope="col" class="text-center col-separator"
                                         th:each="entry : ${partColumns}"
                                         th:attr="colspan=${entry.value}"
                                         th:text="${entry.key}">Parte</th>
-                                    <th scope="col" rowspan="2">Nota final</th>
+                                    <th scope="col" class="col-separator" rowspan="2">Nota final</th>
                                 </tr>
                                 <tr>
-                                    <th scope="col" th:each="a : ${activitiesList}">
+                                    <th scope="col" th:each="a, st : ${activitiesList}"
+                                        th:classappend="${st.first or activitiesList[st.index - 1].partName != a.partName} ? 'col-separator' : ''">
                                         <span th:text="${a.name}"></span>
                                         <br>
                                         <small class="text-muted"
@@ -111,14 +112,15 @@
                                         <a th:href="@{/grade/student/{id}(id=${e.id}, examCall=${examCall}, groupId=${groupId}, searchText=${searchText})}"
                                             th:text="${e.student.lastName + ', ' + e.student.name}">Alumno</a>
                                     </td>
-                                    <td class="grade-cell" th:each="a : ${activitiesList}"
+                                    <td class="grade-cell" th:each="a, st : ${activitiesList}"
+                                        th:classappend="${st.first or activitiesList[st.index - 1].partName != a.partName} ? 'col-separator' : ''"
                                         th:with="grade=${studentGrades != null ? studentGrades[a.id] : null}">
                                         <span th:if="${grade != null}"
                                             th:text="${grade.scoreText}"></span>
                                         <span class="text-muted" th:if="${grade == null}"
                                             title="Sin nota">-</span>
                                     </td>
-                                    <td>
+                                    <td class="col-separator">
                                         <span th:if="${result != null}"
                                             th:text="${result.finalText}"></span>
                                         <small class="text-muted"
