@@ -27,16 +27,16 @@
             </div>
             <div class="card mb-3">
                 <div class="card-body py-3">
+                    <div class="mb-3 d-flex flex-wrap">
+                        <a class="btn btn-sm mr-2 mb-2" th:each="c : ${callsList}"
+                            th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
+                            th:attr="aria-current=${c.name() == examCall ? 'page' : null}"
+                            th:href="@{/grade/list(examCall=${c.name()}, groupId=${groupId}, searchText=${searchText})}"
+                            th:text="${c.name}">Convocatoria</a>
+                    </div>
                     <form method="get" th:action="@{/grade/list}">
+                        <input type="hidden" name="examCall" th:value="${examCall}">
                         <div class="form-row align-items-end">
-                            <div class="col-md-3 mb-2">
-                                <label for="examCall">Convocatoria</label>
-                                <select class="form-control" id="examCall" name="examCall">
-                                    <option th:each="c : ${callsList}" th:value="${c.name()}"
-                                        th:text="${c.name}"
-                                        th:selected="${c.name() == examCall}">Convocatoria</option>
-                                </select>
-                            </div>
                             <div class="col-md-3 mb-2">
                                 <label for="groupId">Grupo</label>
                                 <select class="form-control" id="groupId" name="groupId">
