@@ -2,6 +2,7 @@ package com.uniovi.tfg.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -19,7 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationResult;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
@@ -95,8 +98,8 @@ class ExtraordinaryResultsTests {
                 LocalDate.of(2026, 9, 7), LocalDate.of(2027, 7, 9)));
         theory = addActivity("T", ExamCall.ORDINARY, "Teoría");
         practice = addActivity("P", ExamCall.ORDINARY, "Prácticas");
-        theory2 = addActivity("T2", ExamCall.EXTRAORDINARY, "Teoría");
-        practice2 = addActivity("P2", ExamCall.EXTRAORDINARY, "Prácticas");
+        theory2 = addActivity("T2", ExamCall.EXTRAORDINARY_JUNE, "Teoría");
+        practice2 = addActivity("P2", ExamCall.EXTRAORDINARY_JUNE, "Prácticas");
         User user = new User("profesor.extraordinaria", "Profesor", "De Extraordinaria",
                 "profesor.extraordinaria@uniovi.es");
         user.setPassword("ClaveExtraordinaria2026");
@@ -104,8 +107,8 @@ class ExtraordinaryResultsTests {
         a = addStudent("UO280041", "Alba");
         b = addStudent("UO280042", "Bruno");
         c = addStudent("UO280043", "Carla");
-        saveCriteria(ExamCall.ORDINARY, theory, practice, null);
-        saveCriteria(ExamCall.EXTRAORDINARY, theory2, practice2, null);
+        saveCriteria(CriteriaScope.ORDINARY, theory, practice, null);
+        saveCriteria(CriteriaScope.EXTRAORDINARY, theory2, practice2, null);
         // A no llega al mínimo de prácticas, B aprueba y C suspende con la teoría por debajo
         // de la nota para conservarla
         saveGrades(theory, "6", "8", "4");
@@ -129,7 +132,7 @@ class ExtraordinaryResultsTests {
         entityManager.flush();
 
         CalculationSummary summary = evaluationResultsService.calculate(course,
-                ExamCall.EXTRAORDINARY, null, false, professor);
+                ExamCall.EXTRAORDINARY_JUNE, null, false, professor);
         entityManager.flush();
 
         assertEquals(1, summary.getSkipped());
@@ -137,56 +140,56 @@ class ExtraordinaryResultsTests {
         assertEquals(1, summary.getPending());
         assertTrue(summary.getText().endsWith(
                 "No se calcula 1 alumno que aprobó en la convocatoria ordinaria."));
-        assertNull(result(b, ExamCall.EXTRAORDINARY));
+        assertNull(result(b, ExamCall.EXTRAORDINARY_JUNE));
 
-        EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY);
+        EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY_JUNE);
         assertTrue(resultA.getPart("Teoría").isKept());
         assertEquals(0, resultA.getPart("Teoría").getScore().compareTo(new BigDecimal("6")));
         assertScore("6.5", resultA);
         assertTrue(resultA.hasKeptParts());
 
-        EvaluationResult resultC = result(c, ExamCall.EXTRAORDINARY);
+        EvaluationResult resultC = result(c, ExamCall.EXTRAORDINARY_JUNE);
         assertEquals(ResultStatus.PENDING, resultC.getStatus());
         assertTrue(resultC.getIssuesList().contains("Falta la nota de T2."));
     }
 
     @Test
     void oldExtraordinaryResultIsDeletedWhenTheOrdinaryIsPassed() {
-        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY, null, false,
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
                 professor);
         entityManager.flush();
-        assertEquals(ResultStatus.PENDING, result(b, ExamCall.EXTRAORDINARY).getStatus());
+        assertEquals(ResultStatus.PENDING, result(b, ExamCall.EXTRAORDINARY_JUNE).getStatus());
 
         evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
         entityManager.flush();
-        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY_JUNE).getStatus());
 
-        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY, null, false,
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
                 professor);
         entityManager.flush();
-        assertNull(result(b, ExamCall.EXTRAORDINARY));
+        assertNull(result(b, ExamCall.EXTRAORDINARY_JUNE));
     }
 
     @Test
     void changingAnOrdinaryGradeLeavesBothResultsOutdated() {
         evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
-        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY, null, false,
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
                 professor);
         entityManager.flush();
 
         saveGrades(theory, "7", "8", "4");
 
         assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.ORDINARY).getStatus());
-        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY_JUNE).getStatus());
         assertEquals(ResultStatus.CALCULATED, result(b, ExamCall.ORDINARY).getStatus());
-        assertEquals(ResultStatus.PENDING, result(c, ExamCall.EXTRAORDINARY).getStatus());
+        assertEquals(ResultStatus.PENDING, result(c, ExamCall.EXTRAORDINARY_JUNE).getStatus());
 
         // Sin recalcular la ordinaria no se sabe qué nota de teoría conserva
-        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY, null, false,
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
                 professor);
         entityManager.flush();
 
-        EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY);
+        EvaluationResult resultA = result(a, ExamCall.EXTRAORDINARY_JUNE);
         assertEquals(ResultStatus.PENDING, resultA.getStatus());
         assertTrue(resultA.getIssuesList().get(0)
                 .startsWith("El resultado de la convocatoria ordinaria está desactualizado"));
@@ -196,20 +199,140 @@ class ExtraordinaryResultsTests {
     @Test
     void savingTheOrdinaryCriteriaLeavesBothCallsOutdated() {
         evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
-        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY, null, false,
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
                 professor);
         entityManager.flush();
-        Long version = evaluationCriteriaService.getCriteria(course, ExamCall.ORDINARY)
+        Long version = evaluationCriteriaService.getCriteria(course, CriteriaScope.ORDINARY)
                 .getVersion();
 
-        saveCriteria(ExamCall.ORDINARY, theory, practice, version);
+        saveCriteria(CriteriaScope.ORDINARY, theory, practice, version);
 
         for (Enrollment enrollment : List.of(a, b, c)) {
             assertEquals(ResultStatus.OUTDATED,
                     result(enrollment, ExamCall.ORDINARY).getStatus());
         }
-        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY).getStatus());
-        assertEquals(ResultStatus.OUTDATED, result(c, ExamCall.EXTRAORDINARY).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY_JUNE).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(c, ExamCall.EXTRAORDINARY_JUNE).getStatus());
+    }
+
+    @Test
+    void extraordinaryCriteriaIsSharedByMayAndJune() {
+        Activity theoryMay = addActivity("TM", ExamCall.EXTRAORDINARY_MAY, "Teoría");
+        Activity practiceMay = addActivity("PM", ExamCall.EXTRAORDINARY_MAY, "Prácticas");
+        CriteriaForm form = extraordinaryForm();
+        form.getItems().add(item(theoryMay));
+        form.getItems().add(item(practiceMay));
+        form.getItems().add(item(theory2));
+        form.getItems().add(item(practice2));
+
+        assertTrue(evaluationCriteriaService.saveCriteria(course,
+                CriteriaScope.EXTRAORDINARY, form, true, professor));
+        entityManager.flush();
+
+        EvaluationCriteria criteria = evaluationCriteriaService.getCriteria(course,
+                CriteriaScope.EXTRAORDINARY);
+        assertEquals(2, criteria.getParts().size());
+        assertEquals(2, criteria.getParts().get(0).getItems().size());
+        assertEquals(2, criteria.getParts().get(1).getItems().size());
+        assertNull(evaluationResultsService.getCalculateError(course,
+                ExamCall.EXTRAORDINARY_MAY));
+        assertNull(evaluationResultsService.getCalculateError(course,
+                ExamCall.EXTRAORDINARY_JUNE));
+    }
+
+    @Test
+    void mayWithoutItsOwnActivitiesWarnsAboutThePart() {
+        assertEquals("La parte Teoría no tiene ninguna actividad en esta convocatoria. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.",
+                evaluationResultsService.getCalculateError(course,
+                        ExamCall.EXTRAORDINARY_MAY));
+    }
+
+    @Test
+    void januaryCalculatesEvenIfTheOrdinaryWasPassedAndDoesNotKeep() {
+        Activity theoryJanuary = addActivity("T3", ExamCall.EARLY_JANUARY, "Teoría");
+        Activity practiceJanuary = addActivity("P3", ExamCall.EARLY_JANUARY, "Prácticas");
+        CriteriaForm form = extraordinaryForm();
+        form.getItems().add(item(theory2));
+        form.getItems().add(item(practice2));
+        form.getItems().add(item(theoryJanuary));
+        form.getItems().add(item(practiceJanuary));
+        assertTrue(evaluationCriteriaService.saveCriteria(course,
+                CriteriaScope.EXTRAORDINARY, form, true, professor));
+        entityManager.flush();
+        saveGrades(theoryJanuary, "4", "8", "5.5");
+        saveGrades(practiceJanuary, "6", "7", "6");
+
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+        CalculationSummary summary = evaluationResultsService.calculate(course,
+                ExamCall.EARLY_JANUARY, null, false, professor);
+        entityManager.flush();
+
+        assertEquals(0, summary.getSkipped());
+        EvaluationResult resultB = result(b, ExamCall.EARLY_JANUARY);
+        assertNotNull(resultB);
+        assertEquals(ResultStatus.CALCULATED, resultB.getStatus());
+        assertFalse(resultB.hasKeptParts());
+    }
+
+    @Test
+    void recalculatingTheOrdinaryOnlyLeavesMayAndJuneOutdated() {
+        Activity theoryMay = addActivity("TM", ExamCall.EXTRAORDINARY_MAY, "Teoría");
+        Activity practiceMay = addActivity("PM", ExamCall.EXTRAORDINARY_MAY, "Prácticas");
+        Activity theoryJanuary = addActivity("T3", ExamCall.EARLY_JANUARY, "Teoría");
+        Activity practiceJanuary = addActivity("P3", ExamCall.EARLY_JANUARY, "Prácticas");
+        CriteriaForm form = extraordinaryForm();
+        form.getItems().add(item(theoryMay));
+        form.getItems().add(item(practiceMay));
+        form.getItems().add(item(theory2));
+        form.getItems().add(item(practice2));
+        form.getItems().add(item(theoryJanuary));
+        form.getItems().add(item(practiceJanuary));
+        assertTrue(evaluationCriteriaService.saveCriteria(course,
+                CriteriaScope.EXTRAORDINARY, form, true, professor));
+        entityManager.flush();
+        saveGrades(theoryMay, "6", "8", "4");
+        saveGrades(practiceMay, "7", "7", "6");
+        saveGrades(theoryJanuary, "4", "8", "5.5");
+        saveGrades(practiceJanuary, "6", "7", "6");
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_MAY, null, false,
+                professor);
+        evaluationResultsService.calculate(course, ExamCall.EXTRAORDINARY_JUNE, null, false,
+                professor);
+        evaluationResultsService.calculate(course, ExamCall.EARLY_JANUARY, null, false,
+                professor);
+        entityManager.flush();
+        assertEquals(ResultStatus.CALCULATED,
+                result(a, ExamCall.EARLY_JANUARY).getStatus());
+
+        evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
+        entityManager.flush();
+
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY_MAY).getStatus());
+        assertEquals(ResultStatus.OUTDATED, result(a, ExamCall.EXTRAORDINARY_JUNE).getStatus());
+        assertEquals(ResultStatus.CALCULATED, result(a, ExamCall.EARLY_JANUARY).getStatus());
+    }
+
+    private CriteriaForm extraordinaryForm() {
+        CriteriaForm form = new CriteriaForm();
+        form.setScope(CriteriaScope.EXTRAORDINARY.name());
+        form.setFailedCap(new BigDecimal("4"));
+        form.setPresentedThreshold(new BigDecimal("50"));
+        form.setVersion(evaluationCriteriaService
+                .getCriteria(course, CriteriaScope.EXTRAORDINARY).getVersion());
+        PartForm theoryPart = new PartForm();
+        theoryPart.setName("Teoría");
+        theoryPart.setWeight(new BigDecimal("50"));
+        theoryPart.setKeepFromOrdinary(true);
+        theoryPart.setKeepThreshold(new BigDecimal("5"));
+        form.getParts().add(theoryPart);
+        PartForm practicePart = new PartForm();
+        practicePart.setName("Prácticas");
+        practicePart.setWeight(new BigDecimal("50"));
+        practicePart.setMinimum(new BigDecimal("5"));
+        form.getParts().add(practicePart);
+        return form;
     }
 
     private Activity addActivity(String name, ExamCall examCall, String partName) {
@@ -225,17 +348,17 @@ class ExtraordinaryResultsTests {
     }
 
     // Teoría 50 (en la extraordinaria se conserva con un 5) y Prácticas 50 con mínimo 5
-    private void saveCriteria(ExamCall examCall, Activity theoryActivity,
+    private void saveCriteria(CriteriaScope scope, Activity theoryActivity,
             Activity practiceActivity, Long version) {
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(examCall.name());
+        form.setScope(scope.name());
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
         form.setVersion(version);
         PartForm theoryPart = new PartForm();
         theoryPart.setName("Teoría");
         theoryPart.setWeight(new BigDecimal("50"));
-        if (examCall == ExamCall.EXTRAORDINARY) {
+        if (scope == CriteriaScope.EXTRAORDINARY) {
             theoryPart.setKeepFromOrdinary(true);
             theoryPart.setKeepThreshold(new BigDecimal("5"));
         }
@@ -247,7 +370,7 @@ class ExtraordinaryResultsTests {
         form.getParts().add(practicePart);
         form.getItems().add(item(theoryActivity));
         form.getItems().add(item(practiceActivity));
-        assertTrue(evaluationCriteriaService.saveCriteria(course, examCall, form, true,
+        assertTrue(evaluationCriteriaService.saveCriteria(course, scope, form, true,
                 professor));
         entityManager.flush();
     }

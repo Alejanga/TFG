@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.CriteriaItem;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
@@ -93,12 +94,22 @@ public class ActivitiesService {
         return activities;
     }
 
+    public List<Activity> getActivities(AcademicYear academicYear, CriteriaScope scope) {
+        List<Activity> activities = new ArrayList<>();
+        for (Activity activity : getActivities(academicYear)) {
+            if (activity.getExamCall().getScope() == scope) {
+                activities.add(activity);
+            }
+        }
+        return activities;
+    }
+
     public List<String> getPartNames(AcademicYear academicYear, ExamCall examCall) {
         if (academicYear == null || examCall == null) {
             return DEFAULT_PARTS;
         }
         EvaluationCriteria criteria = evaluationCriteriaRepository
-                .findByAcademicYearAndExamCall(academicYear, examCall);
+                .findByAcademicYearAndScope(academicYear, examCall.getScope());
         if (criteria == null) {
             return DEFAULT_PARTS;
         }
@@ -189,11 +200,11 @@ public class ActivitiesService {
     }
 
     @Transactional
-    public void renamePart(AcademicYear academicYear, ExamCall examCall, String oldName,
+    public void renamePart(AcademicYear academicYear, CriteriaScope scope, String oldName,
             String newName) {
         for (Activity activity : activitiesRepository
                 .findByAcademicYearOrderByExamCallAscNameAsc(academicYear)) {
-            if (activity.getExamCall() == examCall
+            if (activity.getExamCall().getScope() == scope
                     && oldName.equalsIgnoreCase(activity.getPartName())) {
                 activity.setPartName(newName);
                 activitiesRepository.save(activity);

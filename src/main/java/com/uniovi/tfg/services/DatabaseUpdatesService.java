@@ -40,7 +40,12 @@ public class DatabaseUpdatesService {
                 // las diapositivas y los otros pasan a teoría
                 "UPDATE material SET type = 'THEORY' WHERE type IN ('SLIDES', 'OTHER')",
                 // Los guiones pasan a prácticas
-                "UPDATE material SET type = 'PRACTICE' WHERE type = 'SCRIPT'");
+                "UPDATE material SET type = 'PRACTICE' WHERE type = 'SCRIPT'",
+                // Las actividades y los resultados de la extraordinaria antigua pasan a junio
+                "ALTER TABLE activity DROP CONSTRAINT IF EXISTS activity_exam_call_check",
+                "ALTER TABLE evaluation_result DROP CONSTRAINT IF EXISTS evaluation_result_exam_call_check",
+                "UPDATE activity SET exam_call = 'EXTRAORDINARY_JUNE' WHERE exam_call = 'EXTRAORDINARY'",
+                "UPDATE evaluation_result SET exam_call = 'EXTRAORDINARY_JUNE' WHERE exam_call = 'EXTRAORDINARY'");
     }
 
     private void updateActivityParts() {

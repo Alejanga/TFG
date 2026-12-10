@@ -35,7 +35,7 @@ public class EvaluationCriteria {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "exam_call", nullable = false, updatable = false)
-    private ExamCall examCall;
+    private CriteriaScope scope;
 
     @Column(nullable = false, precision = 4, scale = 2)
     private BigDecimal failedCap;
@@ -63,9 +63,9 @@ public class EvaluationCriteria {
     public EvaluationCriteria() {
     }
 
-    public EvaluationCriteria(AcademicYear academicYear, ExamCall examCall) {
+    public EvaluationCriteria(AcademicYear academicYear, CriteriaScope scope) {
         this.academicYear = academicYear;
-        this.examCall = examCall;
+        this.scope = scope;
     }
 
     public Long getId() {
@@ -84,12 +84,12 @@ public class EvaluationCriteria {
         this.academicYear = academicYear;
     }
 
-    public ExamCall getExamCall() {
-        return examCall;
+    public CriteriaScope getScope() {
+        return scope;
     }
 
-    public void setExamCall(ExamCall examCall) {
-        this.examCall = examCall;
+    public void setScope(CriteriaScope scope) {
+        this.scope = scope;
     }
 
     public BigDecimal getFailedCap() {

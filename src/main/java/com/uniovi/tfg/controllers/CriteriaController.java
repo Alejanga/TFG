@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.User;
 import com.uniovi.tfg.forms.CriteriaForm;
@@ -44,7 +45,8 @@ public class CriteriaController {
     }
 
     @GetMapping("/criteria/edit")
-    public String edit(@RequestParam(required = false) String examCall, HttpSession session,
+    public String edit(@RequestParam(required = false) String scope,
+            @RequestParam(required = false) String examCall, HttpSession session,
             Principal principal, Model model, RedirectAttributes redirectAttributes) {
         User user = courseAccessService.getCurrentUser(principal);
         AcademicYear academicYear = courseAccessService.getActiveCourse(session, user);
@@ -53,8 +55,9 @@ public class CriteriaController {
                     "Selecciona primero una asignatura y un curso.");
             return "redirect:/subject/list";
         }
-        ExamCall call = parseExamCall(examCall);
-        addModel(model, academicYear, call, evaluationCriteriaService.getForm(academicYear, call));
+        CriteriaScope criteriaScope = parseScope(scope, examCall);
+        addModel(model, academicYear, criteriaScope,
+                evaluationCriteriaService.getForm(academicYear, criteriaScope));
         return "criteria/edit";
     }
 
@@ -69,46 +72,47 @@ public class CriteriaController {
                     "Selecciona primero una asignatura y un curso.");
             return "redirect:/subject/list";
         }
-        if (form.getExamCall() == null || form.getExamCall().isBlank()) {
+        if (form.getScope() == null || form.getScope().isBlank()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        ExamCall call;
+        CriteriaScope criteriaScope;
         try {
-            call = ExamCall.valueOf(form.getExamCall());
+            criteriaScope = CriteriaScope.valueOf(form.getScope());
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         form.setAcademicYear(academicYear);
         if ("addPart".equals(form.getAction())) {
-            addPart(form, academicYear, call, model);
+            addPart(form, academicYear, criteriaScope, model);
             return "criteria/edit";
         }
         if (form.getRemovePart() != null) {
-            removePart(form, academicYear, call, model);
+            removePart(form, academicYear, criteriaScope, model);
             return "criteria/edit";
         }
         criteriaFormValidator.validate(form, result);
         if (result.hasErrors()) {
-            addModel(model, academicYear, call, form);
+            addModel(model, academicYear, criteriaScope, form);
             model.addAttribute("error", "Revisa los datos marcados. No se ha guardado nada.");
             return "criteria/edit";
         }
         boolean valid = "validate".equals(form.getAction());
-        if (!evaluationCriteriaService.saveCriteria(academicYear, call, form, valid, user)) {
+        if (!evaluationCriteriaService.saveCriteria(academicYear, criteriaScope, form, valid,
+                user)) {
             redirectAttributes.addFlashAttribute("error",
                     "Otra persona ha cambiado los criterios mientras los editabas. Revisa los actuales y vuelve a guardar.");
-            return "redirect:/criteria/edit?examCall=" + call.name();
+            return "redirect:/criteria/edit?scope=" + criteriaScope.name();
         }
         redirectAttributes.addFlashAttribute("message", valid
                 ? "Criterios guardados y válidos para calcular."
                 : "Criterios guardados como borrador. Todavía no se pueden usar para calcular.");
-        return "redirect:/criteria/edit?examCall=" + call.name();
+        return "redirect:/criteria/edit?scope=" + criteriaScope.name();
     }
 
-    private void addPart(CriteriaForm form, AcademicYear academicYear, ExamCall call,
+    private void addPart(CriteriaForm form, AcademicYear academicYear, CriteriaScope scope,
             Model model) {
         if (form.getParts().size() >= EvaluationCriteriaService.MAX_PARTS) {
-            addModel(model, academicYear, call, form);
+            addModel(model, academicYear, scope, form);
             model.addAttribute("error", "Como mucho puede haber 10 partes.");
             return;
         }
@@ -119,25 +123,25 @@ public class CriteriaController {
         PartForm part = new PartForm();
         part.setName("Parte " + number);
         form.getParts().add(part);
-        addModel(model, academicYear, call, form);
+        addModel(model, academicYear, scope, form);
     }
 
-    private void removePart(CriteriaForm form, AcademicYear academicYear, ExamCall call,
+    private void removePart(CriteriaForm form, AcademicYear academicYear, CriteriaScope scope,
             Model model) {
         int index = form.getRemovePart();
         if (index >= 0 && index < form.getParts().size()) {
             PartForm part = form.getParts().get(index);
             String originalName = part.getOriginalName() == null ? ""
                     : part.getOriginalName().trim();
-            if (!originalName.isEmpty() && isPartUsed(academicYear, call, originalName)) {
-                addModel(model, academicYear, call, form);
+            if (!originalName.isEmpty() && isPartUsed(academicYear, scope, originalName)) {
+                addModel(model, academicYear, scope, form);
                 model.addAttribute("error", "La parte " + originalName
                         + " tiene actividades. Cámbialas de parte antes de quitarla.");
                 return;
             }
             form.getParts().remove(index);
         }
-        addModel(model, academicYear, call, form);
+        addModel(model, academicYear, scope, form);
     }
 
     private boolean hasPartName(CriteriaForm form, String name) {
@@ -149,8 +153,8 @@ public class CriteriaController {
         return false;
     }
 
-    private boolean isPartUsed(AcademicYear academicYear, ExamCall call, String partName) {
-        for (Activity activity : activitiesService.getActivities(academicYear, call)) {
+    private boolean isPartUsed(AcademicYear academicYear, CriteriaScope scope, String partName) {
+        for (Activity activity : activitiesService.getActivities(academicYear, scope)) {
             if (partName.equalsIgnoreCase(activity.getPartName())) {
                 return true;
             }
@@ -158,15 +162,27 @@ public class CriteriaController {
         return false;
     }
 
-    private void addModel(Model model, AcademicYear academicYear, ExamCall call,
+    private void addModel(Model model, AcademicYear academicYear, CriteriaScope scope,
             CriteriaForm form) {
         model.addAttribute("academicYear", academicYear);
-        model.addAttribute("callsList", ExamCall.values());
-        model.addAttribute("examCall", call.name());
-        model.addAttribute("examCallName", call.getName());
-        model.addAttribute("criteria", evaluationCriteriaService.getCriteria(academicYear, call));
+        model.addAttribute("scopesList", CriteriaScope.values());
+        model.addAttribute("scope", scope.name());
+        model.addAttribute("examCall", scope == CriteriaScope.ORDINARY ? ExamCall.ORDINARY.name()
+                : ExamCall.EXTRAORDINARY_JUNE.name());
+        model.addAttribute("criteria", evaluationCriteriaService.getCriteria(academicYear, scope));
         model.addAttribute("criteriaForm", form);
-        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear, call));
+        model.addAttribute("activitiesList", activitiesService.getActivities(academicYear, scope));
+    }
+
+    private CriteriaScope parseScope(String scope, String examCall) {
+        if (scope != null && !scope.isBlank()) {
+            try {
+                return CriteriaScope.valueOf(scope);
+            } catch (IllegalArgumentException e) {
+                return CriteriaScope.ORDINARY;
+            }
+        }
+        return parseExamCall(examCall).getScope();
     }
 
     private ExamCall parseExamCall(String examCall) {

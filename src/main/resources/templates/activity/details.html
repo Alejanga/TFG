@@ -14,7 +14,7 @@
                     <p class="page-subtitle">
                         <span
                             th:text="${activity.partName != null ? activity.type.name + ' de ' + activity.partName : activity.type.name}">Tipo</span>
-                        <span th:text="${' - Convocatoria ' + activity.examCall.name}">Convocatoria</span>
+                        <span th:text="${' - ' + activity.examCall.title}">Convocatoria</span>
                         <span th:text="${' - Curso ' + activity.academicYear.name}"> - Curso</span>
                     </p>
                 </div>

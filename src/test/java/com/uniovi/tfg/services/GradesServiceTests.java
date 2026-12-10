@@ -219,7 +219,7 @@ class GradesServiceTests {
     void getGradesTableReturnsOnlyTheRequestedCall() {
         saveGrades("7,5", "NP");
         Activity extraordinary = activitiesService.addActivity(new Activity(course,
-                "Examen extraordinario", ExamCall.EXTRAORDINARY, new BigDecimal("10")), course);
+                "Examen extraordinario", ExamCall.EXTRAORDINARY_JUNE, new BigDecimal("10")), course);
         Map<Long, String> values = new HashMap<>();
         values.put(first.getId(), "9");
         assertTrue(gradesService.saveGrades(extraordinary, students, values,
@@ -233,7 +233,7 @@ class GradesServiceTests {
         assertNull(ordinaryTable.get(first.getId()).get(extraordinary.getId()));
 
         Map<Long, Map<Long, Grade>> extraordinaryTable = gradesService.getGradesTable(course,
-                ExamCall.EXTRAORDINARY);
+                ExamCall.EXTRAORDINARY_JUNE);
         assertNull(extraordinaryTable.get(first.getId()).get(activity.getId()));
         assertEquals("9",
                 extraordinaryTable.get(first.getId()).get(extraordinary.getId()).getScoreText());

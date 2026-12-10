@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.CriteriaItem;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
@@ -48,20 +49,27 @@ public class EvaluationCriteriaService {
         this.entityManager = entityManager;
     }
 
+    public EvaluationCriteria getCriteria(AcademicYear academicYear, CriteriaScope scope) {
+        return evaluationCriteriaRepository.findByAcademicYearAndScope(academicYear, scope);
+    }
+
     public EvaluationCriteria getCriteria(AcademicYear academicYear, ExamCall examCall) {
-        return evaluationCriteriaRepository.findByAcademicYearAndExamCall(academicYear, examCall);
+        if (examCall == null) {
+            return null;
+        }
+        return getCriteria(academicYear, examCall.getScope());
     }
 
     public long countUses(Activity activity) {
         return criteriaItemsRepository.countByActivity(activity);
     }
 
-    public CriteriaForm getForm(AcademicYear academicYear, ExamCall examCall) {
+    public CriteriaForm getForm(AcademicYear academicYear, CriteriaScope scope) {
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(examCall.name());
+        form.setScope(scope.name());
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
-        EvaluationCriteria criteria = getCriteria(academicYear, examCall);
+        EvaluationCriteria criteria = getCriteria(academicYear, scope);
         if (criteria != null) {
             form.setVersion(criteria.getVersion());
             form.setFailedCap(criteria.getFailedCap());
@@ -89,7 +97,7 @@ public class EvaluationCriteriaService {
             practicas.setOriginalName("Prácticas");
             form.getParts().add(practicas);
         }
-        for (Activity activity : activitiesService.getActivities(academicYear, examCall)) {
+        for (Activity activity : activitiesService.getActivities(academicYear, scope)) {
             ItemForm itemForm = new ItemForm();
             itemForm.setActivityId(activity.getId());
             if (criteria != null) {
@@ -108,11 +116,11 @@ public class EvaluationCriteriaService {
     }
 
     @Transactional
-    public boolean saveCriteria(AcademicYear academicYear, ExamCall examCall, CriteriaForm form,
+    public boolean saveCriteria(AcademicYear academicYear, CriteriaScope scope, CriteriaForm form,
             boolean valid, User user) {
         // Se bloquea el curso para que no se crucen con otros cambios de notas o criterios
         academicYearsRepository.findByIdForUpdate(academicYear.getId());
-        EvaluationCriteria criteria = getCriteria(academicYear, examCall);
+        EvaluationCriteria criteria = getCriteria(academicYear, scope);
         if (criteria != null) {
             entityManager.refresh(criteria);
             if (form.getVersion() == null || !form.getVersion().equals(criteria.getVersion())) {
@@ -122,7 +130,7 @@ public class EvaluationCriteriaService {
             return false;
         }
         if (criteria == null) {
-            criteria = new EvaluationCriteria(academicYear, examCall);
+            criteria = new EvaluationCriteria(academicYear, scope);
             criteria.setCriteriaVersion(0);
         }
         // Primero se renombran las partes: las actividades pasan al nombre nuevo
@@ -132,7 +140,7 @@ public class EvaluationCriteriaService {
             String name = partForm.getName() == null ? "" : partForm.getName().trim();
             if (!originalName.isEmpty() && !name.isEmpty()
                     && !originalName.equals(name)) {
-                activitiesService.renamePart(academicYear, examCall, originalName, name);
+                activitiesService.renamePart(academicYear, scope, originalName, name);
             }
         }
         criteria.getParts().clear();
@@ -142,7 +150,7 @@ public class EvaluationCriteriaService {
             if (!name.isEmpty()) {
                 EvaluationPart part = new EvaluationPart(criteria, position, name,
                         partForm.getWeight(), partForm.getMinimum());
-                if (examCall == ExamCall.EXTRAORDINARY) {
+                if (scope == CriteriaScope.EXTRAORDINARY) {
                     part.setKeepFromOrdinary(partForm.isKeepFromOrdinary());
                     part.setKeepThreshold(partForm.getKeepThreshold());
                 } else {
@@ -155,7 +163,8 @@ public class EvaluationCriteriaService {
                     }
                     Activity activity = activitiesService
                             .getActivity(itemForm.getActivityId());
-                    if (activity != null && activity.getPartName() != null
+                    if (activity != null && activity.getExamCall().getScope() == scope
+                            && activity.getPartName() != null
                             && activity.getPartName().equalsIgnoreCase(name)) {
                         part.getItems().add(new CriteriaItem(part, activity,
                                 itemForm.getWeight(), itemForm.getMinimum()));
@@ -173,7 +182,7 @@ public class EvaluationCriteriaService {
         criteria.setUpdatedBy(user);
         evaluationCriteriaRepository.save(criteria);
         // Al cambiar los criterios, los resultados calculados dejan de valer
-        evaluationResultsService.markOutdated(academicYear, examCall);
+        evaluationResultsService.markOutdated(academicYear, scope);
         return true;
     }
 

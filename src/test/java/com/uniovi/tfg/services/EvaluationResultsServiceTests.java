@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationResult;
 import com.uniovi.tfg.entities.ExamCall;
@@ -122,7 +123,7 @@ class EvaluationResultsServiceTests {
     void calculateErrorExplainsAPartWithoutActivitiesAndDoesNotCalculate() {
         saveCriteriaWithPartWithoutActivities();
 
-        assertEquals("La parte Prácticas no tiene ninguna actividad. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.",
+        assertEquals("La parte Prácticas no tiene ninguna actividad en esta convocatoria. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.",
                 evaluationResultsService.getCalculateError(course, ExamCall.ORDINARY));
 
         CalculationSummary summary = evaluationResultsService.calculate(course,
@@ -206,7 +207,7 @@ class EvaluationResultsServiceTests {
         saveGrades(ordinary2, "9", "10");
         evaluationResultsService.calculate(course, ExamCall.ORDINARY, null, false, professor);
         entityManager.flush();
-        Long version = evaluationCriteriaService.getCriteria(course, ExamCall.ORDINARY)
+        Long version = evaluationCriteriaService.getCriteria(course, CriteriaScope.ORDINARY)
                 .getVersion();
 
         saveCriteria(true, version, "100");
@@ -261,7 +262,7 @@ class EvaluationResultsServiceTests {
 
     private void saveCriteria(boolean valid, Long version, String partWeight) {
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setScope(CriteriaScope.ORDINARY.name());
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
         form.setVersion(version);
@@ -271,14 +272,14 @@ class EvaluationResultsServiceTests {
         form.getParts().add(part);
         form.getItems().add(item(ordinary1, "50"));
         form.getItems().add(item(ordinary2, "50"));
-        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
+        assertTrue(evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY, form,
                 valid, professor));
         entityManager.flush();
     }
 
     private void saveCriteriaWithPartWithoutActivities() {
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setScope(CriteriaScope.ORDINARY.name());
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
         PartForm teoria = new PartForm();
@@ -291,7 +292,7 @@ class EvaluationResultsServiceTests {
         form.getParts().add(practicas);
         form.getItems().add(item(ordinary1, "50"));
         form.getItems().add(item(ordinary2, "50"));
-        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
+        assertTrue(evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY, form,
                 true, professor));
         entityManager.flush();
     }

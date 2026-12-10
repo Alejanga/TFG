@@ -2,8 +2,10 @@ package com.uniovi.tfg.validators;
 
 import java.math.BigDecimal;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.stereotype.Component;
@@ -11,6 +13,7 @@ import org.springframework.validation.Errors;
 import org.springframework.validation.Validator;
 
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
 import com.uniovi.tfg.entities.ExamCall;
@@ -44,7 +47,7 @@ public class CriteriaFormValidator implements Validator {
     @Override
     public void validate(Object target, Errors errors) {
         CriteriaForm form = (CriteriaForm) target;
-        ExamCall examCall = ExamCall.valueOf(form.getExamCall());
+        CriteriaScope scope = CriteriaScope.valueOf(form.getScope());
 
         if (form.getFailedCap() == null) {
             if (!errors.hasFieldErrors("failedCap")) {
@@ -91,7 +94,7 @@ public class CriteriaFormValidator implements Validator {
                     && isOutOfRange(part.getMinimum(), ZERO, TEN, 2)) {
                 errors.rejectValue(path + ".minimum", "Error.criteria.part.minimum.range");
             }
-            if (examCall == ExamCall.ORDINARY) {
+            if (scope == CriteriaScope.ORDINARY) {
                 if (part.isKeepFromOrdinary()) {
                     errors.rejectValue(path + ".keepFromOrdinary",
                             "Error.criteria.part.keep.ordinary");
@@ -115,7 +118,7 @@ public class CriteriaFormValidator implements Validator {
             boolean activityOk = activity != null && form.getAcademicYear() != null
                     && activity.getAcademicYear().getId()
                             .equals(form.getAcademicYear().getId())
-                    && activity.getExamCall() == examCall;
+                    && activity.getExamCall().getScope() == scope;
             if (!activityOk) {
                 errors.rejectValue(path + ".activityId", "Error.criteria.item.activity");
             }
@@ -145,11 +148,11 @@ public class CriteriaFormValidator implements Validator {
         }
 
         if ("validate".equals(form.getAction())) {
-            validateTotals(form, examCall, errors);
+            validateTotals(form, scope, errors);
         }
     }
 
-    private void validateTotals(CriteriaForm form, ExamCall examCall, Errors errors) {
+    private void validateTotals(CriteriaForm form, CriteriaScope scope, Errors errors) {
         List<PartForm> parts = form.getParts();
         BigDecimal total = ZERO;
         int namedParts = 0;
@@ -171,29 +174,44 @@ public class CriteriaFormValidator implements Validator {
                 continue;
             }
             String name = part.getName().trim();
-            BigDecimal itemsTotal = ZERO;
-            int itemCount = 0;
+            Map<ExamCall, BigDecimal> totalsByCall = new LinkedHashMap<>();
+            Map<ExamCall, Integer> countsByCall = new LinkedHashMap<>();
             for (ItemForm item : form.getItems()) {
                 Activity activity = item.getActivityId() == null ? null
                         : activitiesService.getActivity(item.getActivityId());
-                if (activity != null) {
+                if (activity != null && activity.getExamCall().getScope() == scope) {
                     String partName = renamedPartName(activity, parts);
                     if (partName != null && partName.equalsIgnoreCase(name)) {
-                        itemCount++;
-                        itemsTotal = itemsTotal
-                                .add(item.getWeight() == null ? ZERO : item.getWeight());
+                        ExamCall call = activity.getExamCall();
+                        countsByCall.merge(call, 1, Integer::sum);
+                        totalsByCall.merge(call,
+                                item.getWeight() == null ? ZERO : item.getWeight(),
+                                BigDecimal::add);
                     }
                 }
             }
-            if (itemCount > 0 && itemsTotal.compareTo(HUNDRED) != 0) {
-                errors.rejectValue("parts[" + i + "].name",
-                        "Error.criteria.part.items.sum",
-                        new Object[] { name, text(itemsTotal) }, null);
+            for (ExamCall call : scope.getCalls()) {
+                if (countsByCall.getOrDefault(call, 0) == 0) {
+                    continue;
+                }
+                BigDecimal itemsTotal = totalsByCall.get(call);
+                if (itemsTotal.compareTo(HUNDRED) != 0) {
+                    if (scope == CriteriaScope.ORDINARY) {
+                        errors.rejectValue("parts[" + i + "].name",
+                                "Error.criteria.part.items.sum",
+                                new Object[] { name, text(itemsTotal) }, null);
+                    } else {
+                        errors.rejectValue("parts[" + i + "].name",
+                                "Error.criteria.part.items.sum.call",
+                                new Object[] { name, call.getName().toLowerCase(Locale.ROOT),
+                                        text(itemsTotal) }, null);
+                    }
+                }
             }
         }
-        if (examCall == ExamCall.EXTRAORDINARY) {
+        if (scope == CriteriaScope.EXTRAORDINARY) {
             EvaluationCriteria ordinary = evaluationCriteriaService
-                    .getCriteria(form.getAcademicYear(), ExamCall.ORDINARY);
+                    .getCriteria(form.getAcademicYear(), CriteriaScope.ORDINARY);
             for (int i = 0; i < parts.size(); i++) {
                 PartForm part = parts.get(i);
                 if (!isNamed(part) || !part.isKeepFromOrdinary()) {

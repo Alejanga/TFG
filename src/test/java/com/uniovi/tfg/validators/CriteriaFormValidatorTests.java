@@ -16,6 +16,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.entities.User;
@@ -73,7 +74,7 @@ class CriteriaFormValidatorTests {
         ordinary1 = createActivity("Examen 1", ExamCall.ORDINARY, "Teoría");
         ordinary2 = createActivity("Examen 2", ExamCall.ORDINARY, "Teoría");
         ordinary3 = createActivity("Examen 3", ExamCall.ORDINARY, "Prácticas");
-        extraordinary = createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY,
+        extraordinary = createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY_JUNE,
                 "Teoría");
         User user = new User("profesor.criterios", "Profesor", "De Criterios",
                 "profesor.criterios@uniovi.es");
@@ -83,7 +84,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void draftWithPartsThatDoNotSumOneHundredHasNoErrors() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("Prácticas", "30"));
         form.getItems().add(item(ordinary1, "100"));
@@ -94,7 +95,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void validatingPartsThatSumNinetyGivesGlobalError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "validate");
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("Prácticas", "40"));
         form.getItems().add(item(ordinary1, "100"));
@@ -109,7 +110,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void activitiesOfAPartThatSumEightyGiveErrorOnThatPart() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "validate");
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("Prácticas", "50"));
         form.getItems().add(item(ordinary1, "40"));
@@ -122,8 +123,22 @@ class CriteriaFormValidatorTests {
     }
 
     @Test
+    void eachExtraordinaryCallNeedsItsOwnHundredPercent() {
+        Activity may = createActivity("Examen de mayo", ExamCall.EXTRAORDINARY_MAY, "Teoría");
+        CriteriaForm form = createForm(CriteriaScope.EXTRAORDINARY, "validate");
+        form.getParts().add(part("Teoría", "100"));
+        form.getItems().add(item(may, "80"));
+        form.getItems().add(item(extraordinary, "100"));
+
+        BeanPropertyBindingResult result = validate(form);
+
+        assertEquals("Error.criteria.part.items.sum.call",
+                result.getFieldError("parts[0].name").getCode());
+    }
+
+    @Test
     void partWithoutActivitiesHasNoErrors() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "validate");
         form.getParts().add(part("Teoría", "40"));
         form.getParts().add(part("Prácticas", "40"));
         form.getParts().add(part("Asistencia", "20"));
@@ -136,7 +151,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void twoPartsWithTheSameNameGiveError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("teoría", "50"));
 
@@ -147,7 +162,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void itemMinimumOverTheMaximumScoreGivesError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         form.getParts().add(part("Teoría", "100"));
         ItemForm item = item(ordinary1, "100");
         item.setMinimum(new BigDecimal("11"));
@@ -160,7 +175,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void keepingAPartInTheOrdinaryCallGivesError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         PartForm part = part("Teoría", "100");
         part.setKeepFromOrdinary(true);
         part.setKeepThreshold(new BigDecimal("5"));
@@ -173,7 +188,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void keepingTeoriaInTheExtraordinaryCallNeedsTheOrdinaryPart() {
-        CriteriaForm form = createForm(ExamCall.EXTRAORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.EXTRAORDINARY, "validate");
         PartForm part = part("Teoría", "100");
         part.setKeepFromOrdinary(true);
         part.setKeepThreshold(new BigDecimal("5"));
@@ -183,10 +198,10 @@ class CriteriaFormValidatorTests {
         BeanPropertyBindingResult result = validate(form);
         assertTrue(result.hasFieldErrors("parts[0].keepFromOrdinary"));
 
-        CriteriaForm ordinaryForm = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm ordinaryForm = createForm(CriteriaScope.ORDINARY, "draft");
         ordinaryForm.getParts().add(part("teoría", "100"));
         ordinaryForm.getItems().add(item(ordinary1, "100"));
-        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY,
+        assertTrue(evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY,
                 ordinaryForm, false, professor));
         entityManager.flush();
 
@@ -197,7 +212,7 @@ class CriteriaFormValidatorTests {
     @Test
     void extraordinaryPartThatIsNotKeptDoesNotNeedThreshold() {
         extraordinary.setPartName("Prácticas");
-        CriteriaForm form = createForm(ExamCall.EXTRAORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.EXTRAORDINARY, "validate");
         form.getParts().add(part("Prácticas", "100"));
         form.getItems().add(item(extraordinary, "100"));
 
@@ -208,7 +223,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void validCriteriaWithPartsOfFiftyAndFiftyHasNoErrors() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "validate");
         form.getParts().add(part("Teoría", "50"));
         form.getParts().add(part("Prácticas", "50"));
         form.getItems().add(item(ordinary1, "40"));
@@ -220,7 +235,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void partWithEmptyNameGivesTheEmptyError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         form.getParts().add(part("", "100"));
 
         BeanPropertyBindingResult result = validate(form);
@@ -230,7 +245,7 @@ class CriteriaFormValidatorTests {
 
     @Test
     void validatingAnActivityWithoutWeightGivesTheWeightEmptyError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "validate");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "validate");
         form.getParts().add(part("Teoría", "100"));
         form.getItems().add(item(ordinary1, null));
 
@@ -242,16 +257,16 @@ class CriteriaFormValidatorTests {
 
     @Test
     void savingADraftWithAnActivityWithoutWeightHasNoError() {
-        CriteriaForm form = createForm(ExamCall.ORDINARY, "draft");
+        CriteriaForm form = createForm(CriteriaScope.ORDINARY, "draft");
         form.getParts().add(part("Teoría", "100"));
         form.getItems().add(item(ordinary1, null));
 
         assertFalse(validate(form).hasErrors());
     }
 
-    private CriteriaForm createForm(ExamCall examCall, String action) {
+    private CriteriaForm createForm(CriteriaScope scope, String action) {
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(examCall.name());
+        form.setScope(scope.name());
         form.setAction(action);
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));

@@ -13,7 +13,7 @@
                 </div>
                 <div class="page-actions">
                     <a class="btn btn-outline-secondary"
-                        th:href="@{/criteria/edit(examCall=${examCall})}">Criterios de evaluación</a>
+                        th:href="@{/criteria/edit(scope=${criteriaScope})}">Criterios de evaluación</a>
                     <a class="btn btn-outline-secondary"
                         th:href="@{/result/list(examCall=${examCall})}">Resultados</a>
                     <a class="btn btn-primary" th:href="@{/grade/edit}">Registrar notas</a>
@@ -81,7 +81,7 @@
             <div class="card mb-3"
                 th:if="${!activitiesList.isEmpty() and !studentsList.isEmpty()}">
                 <div class="card-body">
-                    <h2 class="h5" th:text="${'Convocatoria ' + examCallName}">Convocatoria</h2>
+                    <h2 class="h5" th:text="${examCallTitle}">Convocatoria</h2>
                     <div class="table-responsive">
                         <table class="table table-hover mb-0">
                             <thead class="thead-light">

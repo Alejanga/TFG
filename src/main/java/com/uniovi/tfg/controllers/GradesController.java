@@ -83,7 +83,8 @@ public class GradesController {
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
         model.addAttribute("examCall", call.name());
-        model.addAttribute("examCallName", call.getName());
+        model.addAttribute("examCallTitle", call.getTitle());
+        model.addAttribute("criteriaScope", call.getScope().name());
         model.addAttribute("groupId", groupId);
         model.addAttribute("searchText", searchText);
         model.addAttribute("activitiesList", activitiesList);
@@ -116,22 +117,21 @@ public class GradesController {
         }
         ExamCall call = parseExamCall(examCall);
         model.addAttribute("enrollment", enrollment);
-        model.addAttribute("ordinaryList",
-                activitiesService.getActivities(academicYear, ExamCall.ORDINARY));
-        model.addAttribute("extraordinaryList",
-                activitiesService.getActivities(academicYear, ExamCall.EXTRAORDINARY));
-        model.addAttribute("gradesMap", gradesService.getGradesByActivity(enrollment));
-        EvaluationResult ordinaryResult = null;
-        EvaluationResult extraordinaryResult = null;
+        Map<ExamCall, EvaluationResult> resultsByCall = new HashMap<>();
         for (EvaluationResult result : evaluationResultsService.getResults(enrollment)) {
-            if (result.getExamCall() == ExamCall.ORDINARY) {
-                ordinaryResult = result;
-            } else if (result.getExamCall() == ExamCall.EXTRAORDINARY) {
-                extraordinaryResult = result;
+            resultsByCall.put(result.getExamCall(), result);
+        }
+        Map<ExamCall, List<Activity>> activitiesByCall = new LinkedHashMap<>();
+        for (ExamCall current : ExamCall.values()) {
+            List<Activity> activities = activitiesService.getActivities(academicYear, current);
+            if (current == ExamCall.ORDINARY || !activities.isEmpty()
+                    || resultsByCall.containsKey(current)) {
+                activitiesByCall.put(current, activities);
             }
         }
-        model.addAttribute("ordinaryResult", ordinaryResult);
-        model.addAttribute("extraordinaryResult", extraordinaryResult);
+        model.addAttribute("activitiesByCall", activitiesByCall);
+        model.addAttribute("resultsByCall", resultsByCall);
+        model.addAttribute("gradesMap", gradesService.getGradesByActivity(enrollment));
         model.addAttribute("examCall", call.name());
         model.addAttribute("groupId", groupId);
         model.addAttribute("searchText", searchText);

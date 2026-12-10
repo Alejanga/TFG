@@ -22,6 +22,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ActivityType;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
 import com.uniovi.tfg.entities.Student;
@@ -97,7 +98,7 @@ class ActivitiesServiceTests {
                 ExamCall.ORDINARY, new BigDecimal("10")), course);
         AcademicYear otherCourse = createCourse(2027);
         Activity form = new Activity(otherCourse, "Examen final corregido",
-                ExamCall.EXTRAORDINARY, new BigDecimal("7.5"));
+                ExamCall.EXTRAORDINARY_JUNE, new BigDecimal("7.5"));
         form.setId(activity.getId());
         form.setVersion(activity.getVersion());
 
@@ -106,7 +107,7 @@ class ActivitiesServiceTests {
         Activity stored = activitiesService.getActivity(activity.getId());
         assertEquals(course.getId(), stored.getAcademicYear().getId());
         assertEquals("Examen final corregido", stored.getName());
-        assertEquals(ExamCall.EXTRAORDINARY, stored.getExamCall());
+        assertEquals(ExamCall.EXTRAORDINARY_JUNE, stored.getExamCall());
         assertEquals("7,5", stored.getMaxScoreText());
     }
 
@@ -177,7 +178,7 @@ class ActivitiesServiceTests {
         createActivity("B teoría", ExamCall.ORDINARY, ActivityType.OTHER, "Teoría");
         createActivity("A práctica", ExamCall.ORDINARY, ActivityType.OTHER, "Prácticas");
         createActivity("A teoría", ExamCall.ORDINARY, ActivityType.OTHER, "Teoría");
-        createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY, ActivityType.EXAM,
+        createActivity("Examen extraordinario", ExamCall.EXTRAORDINARY_JUNE, ActivityType.EXAM,
                 "Prácticas");
 
         List<Activity> activities = activitiesService.getActivities(course);
@@ -216,15 +217,15 @@ class ActivitiesServiceTests {
         Activity practice = createActivity("A práctica", ExamCall.ORDINARY,
                 ActivityType.OTHER, "Prácticas");
         Activity extraordinary = createActivity("Examen extraordinario",
-                ExamCall.EXTRAORDINARY, ActivityType.EXAM, "Teoría");
+                ExamCall.EXTRAORDINARY_JUNE, ActivityType.EXAM, "Teoría");
 
         Map<String, List<Activity>> groups = activitiesService.getActivityGroups(course);
 
         assertEquals(List.of("Ordinaria - Teoría", "Ordinaria - Prácticas",
-                "Extraordinaria - Teoría"), new ArrayList<>(groups.keySet()));
+                "Extraordinaria de junio - Teoría"), new ArrayList<>(groups.keySet()));
         assertEquals(List.of(theory), groups.get("Ordinaria - Teoría"));
         assertEquals(List.of(practice), groups.get("Ordinaria - Prácticas"));
-        assertEquals(List.of(extraordinary), groups.get("Extraordinaria - Teoría"));
+        assertEquals(List.of(extraordinary), groups.get("Extraordinaria de junio - Teoría"));
     }
 
     @Test
@@ -291,7 +292,7 @@ class ActivitiesServiceTests {
         user.setPassword("ClavePartes2026");
         User professor = usersService.createProfessor(user);
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setScope(CriteriaScope.ORDINARY.name());
         form.setAction("draft");
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
@@ -304,7 +305,7 @@ class ActivitiesServiceTests {
         item.setActivityId(activity.getId());
         item.setWeight(new BigDecimal("100"));
         form.getItems().add(item);
-        evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form, true,
+        evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY, form, true,
                 professor);
         entityManager.flush();
     }
@@ -315,7 +316,7 @@ class ActivitiesServiceTests {
         user.setPassword("ClavePartes2026");
         User professor = usersService.createProfessor(user);
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setScope(CriteriaScope.ORDINARY.name());
         form.setAction("draft");
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
@@ -326,7 +327,7 @@ class ActivitiesServiceTests {
             part.setWeight(new BigDecimal("100"));
             form.getParts().add(part);
         }
-        evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form, false,
+        evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY, form, false,
                 professor);
         entityManager.flush();
     }

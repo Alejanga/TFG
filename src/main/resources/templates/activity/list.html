@@ -23,94 +23,54 @@
             <div class="alert alert-danger" role="alert" th:if="${error}">
                 <i class="fas fa-exclamation-triangle mr-2"></i><span th:text="${error}"></span>
             </div>
-            <h2 class="h5 mt-4 mb-3">Convocatoria ordinaria</h2>
-            <div class="card mb-3" th:if="${!ordinaryList.isEmpty()}">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="thead-light">
-                            <tr>
-                                <th scope="col">Nombre</th>
-                                <th scope="col">Tipo</th>
-                                <th scope="col">Nota máxima</th>
-                                <th scope="col">Descripción</th>
-                                <th scope="col" class="text-right"><span
-                                        class="sr-only">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <th:block th:each="a, iter : ${ordinaryList}">
-                                <tr class="table-light"
-                                    th:if="${iter.index == 0 or ordinaryList[iter.index - 1].partName != a.partName}">
-                                    <th colspan="5"
-                                        th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
-                                </tr>
+            <th:block th:each="entry : ${activitiesByCall}">
+                <h2 class="h5 mt-4 mb-3" th:text="${entry.key.title}">Convocatoria</h2>
+                <div class="card mb-3" th:if="${!entry.value.isEmpty()}">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="thead-light">
                                 <tr>
-                                    <td th:text="${a.name}"></td>
-                                    <td th:text="${a.type.name}"></td>
-                                    <td th:text="${a.maxScoreText}"></td>
-                                    <td th:text="${a.description != null ? a.description : '-'}"></td>
-                                    <td class="text-right">
-                                        <a class="btn btn-sm btn-outline-primary"
-                                            th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
-                                    </td>
+                                    <th scope="col">Nombre</th>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col">Nota máxima</th>
+                                    <th scope="col">Descripción</th>
+                                    <th scope="col" class="text-right"><span
+                                            class="sr-only">Acciones</span></th>
                                 </tr>
-                            </th:block>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="card mb-3" th:if="${ordinaryList.isEmpty()}">
-                <div class="card-body">
-                    <div class="empty-state">
-                        <i class="fas fa-tasks"></i>
-                        <p class="mb-0">No hay actividades en esta convocatoria.</p>
+                            </thead>
+                            <tbody>
+                                <th:block th:each="a, iter : ${entry.value}">
+                                    <tr class="table-light"
+                                        th:if="${iter.index == 0 or entry.value[iter.index - 1].partName != a.partName}">
+                                        <th colspan="5"
+                                            th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
+                                    </tr>
+                                    <tr>
+                                        <td th:text="${a.name}"></td>
+                                        <td th:text="${a.type.name}"></td>
+                                        <td th:text="${a.maxScoreText}"></td>
+                                        <td th:text="${a.description != null ? a.description : '-'}"></td>
+                                        <td class="text-right">
+                                            <a class="btn btn-sm btn-outline-primary"
+                                                th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
+                                        </td>
+                                    </tr>
+                                </th:block>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
-            </div>
-            <h2 class="h5 mt-4 mb-3">Convocatoria extraordinaria</h2>
-            <div class="card mb-3" th:if="${!extraordinaryList.isEmpty()}">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="thead-light">
-                            <tr>
-                                <th scope="col">Nombre</th>
-                                <th scope="col">Tipo</th>
-                                <th scope="col">Nota máxima</th>
-                                <th scope="col">Descripción</th>
-                                <th scope="col" class="text-right"><span
-                                        class="sr-only">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <th:block th:each="a, iter : ${extraordinaryList}">
-                                <tr class="table-light"
-                                    th:if="${iter.index == 0 or extraordinaryList[iter.index - 1].partName != a.partName}">
-                                    <th colspan="5"
-                                        th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
-                                </tr>
-                                <tr>
-                                    <td th:text="${a.name}"></td>
-                                    <td th:text="${a.type.name}"></td>
-                                    <td th:text="${a.maxScoreText}"></td>
-                                    <td th:text="${a.description != null ? a.description : '-'}"></td>
-                                    <td class="text-right">
-                                        <a class="btn btn-sm btn-outline-primary"
-                                            th:href="@{/activity/details/{id}(id=${a.id})}">Ver</a>
-                                    </td>
-                                </tr>
-                            </th:block>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="card mb-3" th:if="${extraordinaryList.isEmpty()}">
-                <div class="card-body">
-                    <div class="empty-state">
-                        <i class="fas fa-tasks"></i>
-                        <p class="mb-0">No hay actividades en esta convocatoria.</p>
+                <div class="card mb-3" th:if="${entry.value.isEmpty()}">
+                    <div class="card-body">
+                        <div class="empty-state">
+                            <i class="fas fa-tasks"></i>
+                            <p class="mb-0">No hay actividades en esta convocatoria.</p>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </th:block>
+            <p class="text-muted" th:if="${!hasExtraordinaryActivities}">Las actividades de las
+                convocatorias extraordinarias salen aquí cuando crees alguna.</p>
         </main>
     </div>
     <footer th:replace="~{fragments/footer :: footer}"></footer>

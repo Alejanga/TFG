@@ -28,19 +28,20 @@
                         alumno</a>
                 </div>
             </div>
-            <div class="card mb-3">
+            <div class="card mb-3" th:each="entry : ${activitiesByCall}"
+                th:with="result=${resultsByCall[entry.key]}">
                 <div class="card-body">
-                    <h2 class="h5">Convocatoria Ordinaria</h2>
-                    <p th:if="${ordinaryResult != null}">
+                    <h2 class="h5" th:text="${entry.key.title}">Convocatoria</h2>
+                    <p th:if="${result != null}">
                         <span
-                            th:text="${ordinaryResult.status.name() == 'PENDING' ? 'Resultado: Pendiente' : 'Resultado: ' + ordinaryResult.finalText}">Resultado</span>
+                            th:text="${result.status.name() == 'PENDING' ? 'Resultado: Pendiente' : 'Resultado: ' + result.finalText}">Resultado</span>
                         <small class="text-muted"
-                            th:if="${ordinaryResult.status.name() == 'OUTDATED'}">(desactualizado)</small>
+                            th:if="${result.status.name() == 'OUTDATED'}">(desactualizado)</small>
                         <a class="ml-2"
-                            th:href="@{/result/details/{id}(id=${ordinaryResult.id})}">Ver
+                            th:href="@{/result/details/{id}(id=${result.id})}">Ver
                             desglose</a>
                     </p>
-                    <div class="table-responsive" th:if="${!ordinaryList.isEmpty()}">
+                    <div class="table-responsive" th:if="${!entry.value.isEmpty()}">
                         <table class="table table-hover mb-0">
                             <thead class="thead-light">
                                 <tr>
@@ -53,7 +54,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr th:each="a : ${ordinaryList}"
+                                <tr th:each="a : ${entry.value}"
                                     th:with="grade=${gradesMap[a.id]}">
                                     <td th:text="${a.name}"></td>
                                     <td th:text="${a.partName != null ? a.partName : '-'}"></td>
@@ -76,60 +77,8 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="mb-0" th:if="${ordinaryList.isEmpty()}">No hay actividades en esta
+                    <p class="mb-0" th:if="${entry.value.isEmpty()}">No hay actividades en esta
                         convocatoria.</p>
-                </div>
-            </div>
-            <div class="card mb-3">
-                <div class="card-body">
-                    <h2 class="h5">Convocatoria Extraordinaria</h2>
-                    <p th:if="${extraordinaryResult != null}">
-                        <span
-                            th:text="${extraordinaryResult.status.name() == 'PENDING' ? 'Resultado: Pendiente' : 'Resultado: ' + extraordinaryResult.finalText}">Resultado</span>
-                        <small class="text-muted"
-                            th:if="${extraordinaryResult.status.name() == 'OUTDATED'}">(desactualizado)</small>
-                        <a class="ml-2"
-                            th:href="@{/result/details/{id}(id=${extraordinaryResult.id})}">Ver
-                            desglose</a>
-                    </p>
-                    <div class="table-responsive" th:if="${!extraordinaryList.isEmpty()}">
-                        <table class="table table-hover mb-0">
-                            <thead class="thead-light">
-                                <tr>
-                                    <th scope="col">Actividad</th>
-                                    <th scope="col">Parte</th>
-                                    <th scope="col">Tipo</th>
-                                    <th scope="col">Nota máxima</th>
-                                    <th scope="col">Nota</th>
-                                    <th scope="col">Última modificación</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr th:each="a : ${extraordinaryList}"
-                                    th:with="grade=${gradesMap[a.id]}">
-                                    <td th:text="${a.name}"></td>
-                                    <td th:text="${a.partName != null ? a.partName : '-'}"></td>
-                                    <td th:text="${a.type.name}"></td>
-                                    <td th:text="${a.maxScoreText}"></td>
-                                    <td>
-                                        <span th:if="${grade != null}"
-                                            th:text="${grade.scoreText}"></span>
-                                        <span class="text-muted" th:if="${grade == null}">Sin
-                                            nota</span>
-                                    </td>
-                                    <td th:if="${grade != null and grade.updatedAt != null}">
-                                        <span
-                                            th:text="${#temporals.format(grade.updatedAt, 'dd/MM/yyyy HH:mm')}"></span>
-                                        <span
-                                            th:text="${grade.updatedBy != null ? grade.updatedBy.fullName : ''}"></span>
-                                    </td>
-                                    <td th:if="${grade == null or grade.updatedAt == null}"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="mb-0" th:if="${extraordinaryList.isEmpty()}">No hay actividades en
-                        esta convocatoria.</p>
                 </div>
             </div>
         </main>

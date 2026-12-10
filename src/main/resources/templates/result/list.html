@@ -22,12 +22,12 @@
                 <i class="fas fa-exclamation-circle mr-2"></i><span
                     th:text="${calculateError}">Aviso</span>
                 <a class="alert-link ml-2"
-                    th:href="@{/criteria/edit(examCall=${examCall})}">Configurar los criterios</a>
+                    th:href="@{/criteria/edit(scope=${criteriaScope})}">Configurar los criterios</a>
             </div>
             <div class="card mb-3">
                 <div class="card-body py-3">
-                    <div class="mb-3">
-                        <a class="btn btn-sm mr-2" th:each="c : ${callsList}"
+                    <div class="mb-3 d-flex flex-wrap">
+                        <a class="btn btn-sm mr-2 mb-2" th:each="c : ${callsList}"
                             th:classappend="${c.name() == examCall ? 'btn-primary' : 'btn-outline-primary'}"
                             th:href="@{/result/list(examCall=${c.name()})}"
                             th:text="${c.name}">Convocatoria</a>
@@ -72,7 +72,7 @@
             </div>
             <p class="text-muted" th:if="${calculateError == null}"
                 th:text="${'Criterios: versión ' + criteria.criteriaVersion + '.'}">Criterios</p>
-            <p class="text-muted" th:if="${examCall == 'EXTRAORDINARY'}">Los alumnos que aprobaron
+            <p class="text-muted" th:if="${dependsOnOrdinary}">Los alumnos que aprobaron
                 en la ordinaria no se calculan en esta convocatoria. Las partes marcadas para
                 conservar toman la nota de la ordinaria si el alumno llegó a la nota pedida y no ha
                 repetido ninguna actividad de esa parte.</p>

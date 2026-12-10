@@ -8,7 +8,7 @@ import com.uniovi.tfg.entities.AcademicYear;
 
 public class CriteriaForm {
 
-    private String examCall;
+    private String scope;
     private Long version;
     private BigDecimal failedCap;
     private BigDecimal presentedThreshold;
@@ -21,12 +21,12 @@ public class CriteriaForm {
     public CriteriaForm() {
     }
 
-    public String getExamCall() {
-        return examCall;
+    public String getScope() {
+        return scope;
     }
 
-    public void setExamCall(String examCall) {
-        this.examCall = examCall;
+    public void setScope(String scope) {
+        this.scope = scope;
     }
 
     public Long getVersion() {

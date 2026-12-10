@@ -172,7 +172,7 @@ class ScannedExamsServiceTests {
                 professor);
 
         Page<ScannedExam> extraordinary = scannedExamsService.searchScannedExams(course,
-                ExamCall.EXTRAORDINARY, null, null, PageRequest.of(0, 10));
+                ExamCall.EXTRAORDINARY_JUNE, null, null, PageRequest.of(0, 10));
         Page<ScannedExam> ofEnrollment = scannedExamsService.searchScannedExams(course, null, null,
                 enrollment, PageRequest.of(0, 10));
 
@@ -212,7 +212,7 @@ class ScannedExamsServiceTests {
     @Test
     void movingToAnAssociationWithAnotherExamIsRejected() {
         Activity activity = createActivity("Examen final", ExamCall.ORDINARY);
-        Activity otherActivity = createActivity("Examen parcial", ExamCall.EXTRAORDINARY);
+        Activity otherActivity = createActivity("Examen parcial", ExamCall.EXTRAORDINARY_JUNE);
         Enrollment other = createEnrollment("UO280028", "DNI8028", "Marta", "Pérez Alonso");
         ScannedExam scannedExam = scannedExamsService
                 .archiveScannedExam(activity, enrollment, pdfFile("examen.pdf"), professor)

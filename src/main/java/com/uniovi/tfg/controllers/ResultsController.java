@@ -74,7 +74,8 @@ public class ResultsController {
         model.addAttribute("callsList", ExamCall.values());
         model.addAttribute("groupsList", classGroupsService.getGroupsOfAcademicYear(academicYear));
         model.addAttribute("examCall", call.name());
-        model.addAttribute("examCallName", call.getName());
+        model.addAttribute("examCallTitle", call.getTitle());
+        model.addAttribute("criteriaScope", call.getScope().name());
         model.addAttribute("groupId", groupId);
         model.addAttribute("criteria", criteria);
         model.addAttribute("calculateError",
@@ -83,8 +84,10 @@ public class ResultsController {
         model.addAttribute("studentsList", gradesService.searchStudents(academicYear, group, null));
         model.addAttribute("resultsTable",
                 evaluationResultsService.getResultsTable(academicYear, call));
-        // En la extraordinaria se marca a quien ya aprobó en la ordinaria
-        model.addAttribute("ordinaryResults", call == ExamCall.EXTRAORDINARY
+        // Solo las extraordinarias de mayo y junio dependen de la ordinaria
+        boolean dependsOnOrdinary = call.dependsOnOrdinary();
+        model.addAttribute("dependsOnOrdinary", dependsOnOrdinary);
+        model.addAttribute("ordinaryResults", dependsOnOrdinary
                 ? evaluationResultsService.getResultsTable(academicYear, ExamCall.ORDINARY)
                 : new HashMap<Long, EvaluationResult>());
         return "result/list";

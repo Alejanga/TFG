@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.ClassGroup;
+import com.uniovi.tfg.entities.CriteriaItem;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.EvaluationCriteria;
 import com.uniovi.tfg.entities.EvaluationPart;
@@ -88,7 +90,7 @@ public class EvaluationResultsService {
 
     public String getCalculateError(AcademicYear academicYear, ExamCall examCall) {
         EvaluationCriteria criteria = evaluationCriteriaRepository
-                .findByAcademicYearAndExamCall(academicYear, examCall);
+                .findByAcademicYearAndScope(academicYear, examCall.getScope());
         if (criteria == null) {
             return "Todavía no hay criterios de evaluación para esta convocatoria.";
         }
@@ -104,9 +106,16 @@ public class EvaluationResultsService {
             }
         }
         for (EvaluationPart part : criteria.getParts()) {
-            if (part.getItems().isEmpty()) {
+            boolean hasActivity = false;
+            for (CriteriaItem item : part.getItems()) {
+                if (item.getActivity().getExamCall() == examCall) {
+                    hasActivity = true;
+                    break;
+                }
+            }
+            if (!hasActivity) {
                 return "La parte " + part.getName()
-                        + " no tiene ninguna actividad. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.";
+                        + " no tiene ninguna actividad en esta convocatoria. Crea alguna en esa parte y ponle su peso en los criterios antes de calcular.";
             }
         }
         return null;
@@ -118,13 +127,14 @@ public class EvaluationResultsService {
         // Con el curso bloqueado no puede cambiar ninguna nota mientras se calcula
         academicYearsRepository.findByIdForUpdate(academicYear.getId());
         EvaluationCriteria criteria = evaluationCriteriaRepository
-                .findByAcademicYearAndExamCall(academicYear, examCall);
+                .findByAcademicYearAndScope(academicYear, examCall.getScope());
         if (criteria != null) {
             entityManager.refresh(criteria);
         }
         if (getCalculateError(academicYear, examCall) != null) {
             return null;
         }
+        EvaluationCriteria calculationCriteria = copyCriteria(criteria, examCall);
         List<Enrollment> enrollments = group == null
                 ? enrollmentsRepository.findByAcademicYear(academicYear)
                 : enrollmentsRepository.findByGroup(group);
@@ -136,18 +146,21 @@ public class EvaluationResultsService {
         }
         Map<Long, EvaluationResult> storedResults = getResultsTable(academicYear, examCall);
         Map<Long, EvaluationResult> ordinaryResults = new HashMap<>();
-        Map<Long, EvaluationResult> extraordinaryResults = new HashMap<>();
-        if (examCall == ExamCall.EXTRAORDINARY) {
+        Map<Long, EvaluationResult> mayResults = new HashMap<>();
+        Map<Long, EvaluationResult> juneResults = new HashMap<>();
+        if (examCall.dependsOnOrdinary()) {
             ordinaryResults = getResultsTable(academicYear, ExamCall.ORDINARY);
-        } else {
-            extraordinaryResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY);
+        } else if (examCall == ExamCall.ORDINARY) {
+            // Al calcular la ordinaria dejan de valer los resultados de mayo y junio
+            mayResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY_MAY);
+            juneResults = getResultsTable(academicYear, ExamCall.EXTRAORDINARY_JUNE);
         }
         CalculationSummary summary = new CalculationSummary();
         LocalDateTime now = LocalDateTime.now();
         for (Enrollment enrollment : enrollments) {
             EvaluationResult stored = storedResults.get(enrollment.getId());
             EvaluationResult ordinary = ordinaryResults.get(enrollment.getId());
-            if (ordinary != null && ordinary.isPassed()) {
+            if (examCall.dependsOnOrdinary() && ordinary != null && ordinary.isPassed()) {
                 // Quien aprobó en la ordinaria no se presenta a la extraordinaria
                 if (stored != null) {
                     evaluationResultsRepository.delete(stored);
@@ -160,7 +173,8 @@ public class EvaluationResultsService {
                 grades = new HashMap<>();
             }
             EvaluationResult calculated;
-            if (ordinary != null && ordinary.getStatus() != ResultStatus.CALCULATED) {
+            if (examCall.dependsOnOrdinary() && ordinary != null
+                    && ordinary.getStatus() != ResultStatus.CALCULATED) {
                 // Sin la ordinaria al día no se sabe si aprobó ni qué notas conserva
                 calculated = new EvaluationResult();
                 calculated.setStatus(ResultStatus.PENDING);
@@ -168,8 +182,11 @@ public class EvaluationResultsService {
                         ? "El resultado de la convocatoria ordinaria está desactualizado: vuelve a calcular antes la ordinaria."
                         : "El resultado de la convocatoria ordinaria está pendiente de alguna nota: complétalo antes de calcular la extraordinaria.");
             } else {
-                calculated = evaluationCalculator.calculate(criteria, grades,
-                        getKeptScores(criteria, ordinary), blanksAsAbsent);
+                calculated = evaluationCalculator.calculate(calculationCriteria, grades,
+                        examCall.dependsOnOrdinary()
+                                ? getKeptScores(calculationCriteria, ordinary)
+                                : new HashMap<>(),
+                        blanksAsAbsent);
             }
             if (stored == null) {
                 stored = new EvaluationResult(enrollment, examCall);
@@ -195,11 +212,10 @@ public class EvaluationResultsService {
             stored.setCalculatedAt(now);
             stored.setCalculatedBy(user);
             evaluationResultsRepository.save(stored);
-            // La extraordinaria depende de la ordinaria que se acaba de calcular
-            EvaluationResult extraordinary = extraordinaryResults.get(enrollment.getId());
-            if (extraordinary != null && extraordinary.getStatus() != ResultStatus.OUTDATED) {
-                extraordinary.setStatus(ResultStatus.OUTDATED);
-                evaluationResultsRepository.save(extraordinary);
+            // Al calcular la ordinaria dejan de valer los resultados de mayo y junio
+            if (examCall == ExamCall.ORDINARY) {
+                markOutdatedIfNeeded(mayResults.get(enrollment.getId()));
+                markOutdatedIfNeeded(juneResults.get(enrollment.getId()));
             }
             if (stored.getStatus() == ResultStatus.PENDING) {
                 summary.addPending();
@@ -216,6 +232,39 @@ public class EvaluationResultsService {
             }
         }
         return summary;
+    }
+
+    // Copia sin guardar con solo las actividades de la convocatoria que se calcula
+    private EvaluationCriteria copyCriteria(EvaluationCriteria criteria, ExamCall examCall) {
+        EvaluationCriteria copy = new EvaluationCriteria(criteria.getAcademicYear(),
+                criteria.getScope());
+        copy.setFailedCap(criteria.getFailedCap());
+        copy.setPresentedThreshold(criteria.getPresentedThreshold());
+        copy.setValid(criteria.isValid());
+        copy.setCriteriaVersion(criteria.getCriteriaVersion());
+        int position = 0;
+        for (EvaluationPart part : criteria.getParts()) {
+            EvaluationPart copyPart = new EvaluationPart(copy, position, part.getName(),
+                    part.getWeight(), part.getMinimum());
+            copyPart.setKeepFromOrdinary(part.isKeepFromOrdinary());
+            copyPart.setKeepThreshold(part.getKeepThreshold());
+            for (CriteriaItem item : part.getItems()) {
+                if (item.getActivity().getExamCall() == examCall) {
+                    copyPart.getItems().add(new CriteriaItem(copyPart, item.getActivity(),
+                            item.getWeight(), item.getMinimum()));
+                }
+            }
+            copy.getParts().add(copyPart);
+            position++;
+        }
+        return copy;
+    }
+
+    private void markOutdatedIfNeeded(EvaluationResult result) {
+        if (result != null && result.getStatus() != ResultStatus.OUTDATED) {
+            result.setStatus(ResultStatus.OUTDATED);
+            evaluationResultsRepository.save(result);
+        }
     }
 
     // Quien llegó a la nota pedida en una parte de la ordinaria y no repite ninguna de sus
@@ -247,9 +296,10 @@ public class EvaluationResultsService {
             result.setStatus(ResultStatus.OUTDATED);
             evaluationResultsRepository.save(result);
         }
-        // La extraordinaria depende de la ordinaria
+        // Las extraordinarias de mayo y junio dependen de la ordinaria
         if (examCall == ExamCall.ORDINARY) {
-            markOutdated(enrollment, ExamCall.EXTRAORDINARY);
+            markOutdated(enrollment, ExamCall.EXTRAORDINARY_MAY);
+            markOutdated(enrollment, ExamCall.EXTRAORDINARY_JUNE);
         }
     }
 
@@ -263,7 +313,15 @@ public class EvaluationResultsService {
             }
         }
         if (examCall == ExamCall.ORDINARY) {
-            markOutdated(academicYear, ExamCall.EXTRAORDINARY);
+            markOutdated(academicYear, ExamCall.EXTRAORDINARY_MAY);
+            markOutdated(academicYear, ExamCall.EXTRAORDINARY_JUNE);
+        }
+    }
+
+    @Transactional
+    public void markOutdated(AcademicYear academicYear, CriteriaScope scope) {
+        for (ExamCall examCall : scope.getCalls()) {
+            markOutdated(academicYear, examCall);
         }
     }
 

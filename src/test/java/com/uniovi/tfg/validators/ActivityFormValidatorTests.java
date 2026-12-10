@@ -17,6 +17,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
 import com.uniovi.tfg.entities.Activity;
+import com.uniovi.tfg.entities.CriteriaScope;
 import com.uniovi.tfg.entities.Enrollment;
 import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.Grade;
@@ -138,7 +139,7 @@ class ActivityFormValidatorTests {
     void sameNameInAnotherCallIsAccepted() {
         save("Examen final", ExamCall.ORDINARY);
         BeanPropertyBindingResult result = validate(createActivity("Examen final",
-                ExamCall.EXTRAORDINARY, new BigDecimal("10")));
+                ExamCall.EXTRAORDINARY_JUNE, new BigDecimal("10")));
 
         assertFalse(result.hasErrors());
     }
@@ -179,7 +180,7 @@ class ActivityFormValidatorTests {
         saveGrade(activity, new BigDecimal("8"));
 
         BeanPropertyBindingResult result = validate(editForm(activity,
-                ExamCall.EXTRAORDINARY, new BigDecimal("10")));
+                ExamCall.EXTRAORDINARY_JUNE, new BigDecimal("10")));
 
         assertTrue(result.hasFieldErrors("examCall"));
     }
@@ -252,7 +253,7 @@ class ActivityFormValidatorTests {
         user.setPassword("ClaveValidacion2026");
         user = usersService.createProfessor(user);
         CriteriaForm form = new CriteriaForm();
-        form.setExamCall(ExamCall.ORDINARY.name());
+        form.setScope(CriteriaScope.ORDINARY.name());
         form.setAction("draft");
         form.setFailedCap(new BigDecimal("4"));
         form.setPresentedThreshold(new BigDecimal("50"));
@@ -261,7 +262,7 @@ class ActivityFormValidatorTests {
         part.setName(partName);
         part.setWeight(new BigDecimal("100"));
         form.getParts().add(part);
-        assertTrue(evaluationCriteriaService.saveCriteria(course, ExamCall.ORDINARY, form,
+        assertTrue(evaluationCriteriaService.saveCriteria(course, CriteriaScope.ORDINARY, form,
                 false, user));
     }
 

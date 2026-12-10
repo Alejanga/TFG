@@ -63,10 +63,19 @@ public class ActivitiesController {
             return "redirect:/subject/list";
         }
         model.addAttribute("academicYear", academicYear);
-        model.addAttribute("ordinaryList",
-                activitiesService.getActivities(academicYear, ExamCall.ORDINARY));
-        model.addAttribute("extraordinaryList",
-                activitiesService.getActivities(academicYear, ExamCall.EXTRAORDINARY));
+        Map<ExamCall, List<Activity>> activitiesByCall = new LinkedHashMap<>();
+        boolean hasExtraordinaryActivities = false;
+        for (ExamCall call : ExamCall.values()) {
+            List<Activity> activities = activitiesService.getActivities(academicYear, call);
+            if (call == ExamCall.ORDINARY || !activities.isEmpty()) {
+                activitiesByCall.put(call, activities);
+            }
+            if (call != ExamCall.ORDINARY && !activities.isEmpty()) {
+                hasExtraordinaryActivities = true;
+            }
+        }
+        model.addAttribute("activitiesByCall", activitiesByCall);
+        model.addAttribute("hasExtraordinaryActivities", hasExtraordinaryActivities);
         return "activity/list";
     }
 

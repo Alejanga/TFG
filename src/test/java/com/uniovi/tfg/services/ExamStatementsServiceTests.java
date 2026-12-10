@@ -141,14 +141,14 @@ class ExamStatementsServiceTests {
     void extraordinaryCallFilterExcludesOrdinaryStatements() {
         Activity ordinary = createActivity("Examen ordinaria", ExamCall.ORDINARY);
         Activity extraordinary = createActivity("Examen extraordinaria",
-                ExamCall.EXTRAORDINARY);
+                ExamCall.EXTRAORDINARY_JUNE);
         examStatementsService.archiveStatement(ordinary, "Examen ordinaria",
                 pdfFile("ordinaria.pdf"), professor);
         examStatementsService.archiveStatement(extraordinary, "Examen extraordinaria",
                 pdfFile("extraordinaria.pdf"), professor);
 
         List<ExamStatement> statements = examStatementsService.getStatements(course,
-                ExamCall.EXTRAORDINARY, null);
+                ExamCall.EXTRAORDINARY_JUNE, null);
 
         assertEquals(1, statements.size());
         assertEquals(extraordinary.getId(), statements.get(0).getActivity().getId());
