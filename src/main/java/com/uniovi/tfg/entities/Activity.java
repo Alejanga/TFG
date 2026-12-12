@@ -1,8 +1,12 @@
 package com.uniovi.tfg.entities;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 import org.hibernate.annotations.ColumnDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,6 +55,14 @@ public class Activity {
 
     @Column(nullable = false, precision = 6, scale = 2)
     private BigDecimal maxScore;
+
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @Column(name = "activity_date")
+    private LocalDate date;
+
+    @DateTimeFormat(pattern = "HH:mm")
+    @Column(name = "activity_time")
+    private LocalTime time;
 
     @Version
     private Long version;
@@ -130,6 +142,22 @@ public class Activity {
         this.maxScore = maxScore;
     }
 
+    public LocalDate getDate() {
+        return date;
+    }
+
+    public void setDate(LocalDate date) {
+        this.date = date;
+    }
+
+    public LocalTime getTime() {
+        return time;
+    }
+
+    public void setTime(LocalTime time) {
+        this.time = time;
+    }
+
     public Long getVersion() {
         return version;
     }
@@ -140,6 +168,37 @@ public class Activity {
 
     public String getMaxScoreText() {
         return maxScore.stripTrailingZeros().toPlainString().replace(".", ",");
+    }
+
+    public String getDateLabel() {
+        if (type == ActivityType.EXAM) {
+            return "Fecha del examen";
+        }
+        if (type == ActivityType.OTHER) {
+            return "Fecha de entrega";
+        }
+        return "Fecha";
+    }
+
+    public String getTimeLabel() {
+        if (type == ActivityType.EXAM) {
+            return "Hora del examen";
+        }
+        if (type == ActivityType.OTHER) {
+            return "Hora límite de entrega";
+        }
+        return "Hora";
+    }
+
+    public String getDateText() {
+        if (date == null) {
+            return null;
+        }
+        String text = date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        if (time != null) {
+            text += " a las " + time.format(DateTimeFormatter.ofPattern("HH:mm"));
+        }
+        return text;
     }
 
     @Override

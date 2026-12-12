@@ -91,6 +91,14 @@ public class ActivityFormValidator implements Validator {
         } else if (activity.getMaxScore().stripTrailingZeros().scale() > 2) {
             errors.rejectValue("maxScore", "Error.activity.maxScore.decimals");
         }
+        if (activity.getDate() != null && activity.getAcademicYear() != null
+                && (activity.getDate().isBefore(activity.getAcademicYear().getStartDate())
+                        || activity.getDate().isAfter(activity.getAcademicYear().getEndDate()))) {
+            errors.rejectValue("date", "Error.activity.date.range");
+        }
+        if (activity.getTime() != null && activity.getDate() == null) {
+            errors.rejectValue("time", "Error.activity.time.date");
+        }
         if (activity.getId() != null) {
             Activity stored = activitiesService.getActivity(activity.getId());
             if (stored != null && activity.getExamCall() != null

@@ -196,6 +196,8 @@ public class ActivitiesService {
         stored.setType(form.getType());
         stored.setPartName(form.getPartName());
         stored.setMaxScore(form.getMaxScore());
+        stored.setDate(form.getDate());
+        stored.setTime(form.getTime());
         activitiesRepository.save(stored);
         // Al cambiar de parte, la actividad ya no encaja en los criterios donde estaba
         if (!Objects.equals(oldPartName, stored.getPartName())) {

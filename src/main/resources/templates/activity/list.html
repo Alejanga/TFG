@@ -33,6 +33,7 @@
                                     <th scope="col">Nombre</th>
                                     <th scope="col">Tipo</th>
                                     <th scope="col">Nota máxima</th>
+                                    <th scope="col">Fecha</th>
                                     <th scope="col">Descripción</th>
                                     <th scope="col" class="text-right"><span
                                             class="sr-only">Acciones</span></th>
@@ -42,13 +43,14 @@
                                 <th:block th:each="a, iter : ${entry.value}">
                                     <tr class="table-light"
                                         th:if="${iter.index == 0 or entry.value[iter.index - 1].partName != a.partName}">
-                                        <th colspan="5"
+                                        <th colspan="6"
                                             th:text="${a.partName != null ? a.partName : 'Sin parte'}">Parte</th>
                                     </tr>
                                     <tr>
                                         <td th:text="${a.name}"></td>
                                         <td th:text="${a.type.name}"></td>
                                         <td th:text="${a.maxScoreText}"></td>
+                                        <td th:text="${a.date != null ? #temporals.format(a.date, 'dd/MM/yyyy') + (a.time != null ? ' ' + #temporals.format(a.time, 'HH:mm') : '') : '-'}"></td>
                                         <td th:text="${a.description != null ? a.description : '-'}"></td>
                                         <td class="text-right">
                                             <a class="btn btn-sm btn-outline-primary"

@@ -14,5 +14,21 @@ $(function () {
         }
     }
 
+    // Los textos de la fecha y la hora dependen del tipo de actividad
+    function fillDateLabels() {
+        var type = $("#type").val();
+        if (type === "EXAM") {
+            $("#dateLabel").text("Fecha del examen");
+            $("#timeLabel").text("Hora del examen");
+        } else if (type === "OTHER") {
+            $("#dateLabel").text("Fecha de entrega");
+            $("#timeLabel").text("Hora límite de entrega");
+        } else {
+            $("#dateLabel").text("Fecha");
+            $("#timeLabel").text("Hora");
+        }
+    }
+
     $("#examCall").on("change", fillParts);
+    $("#type").on("change", fillDateLabels);
 });

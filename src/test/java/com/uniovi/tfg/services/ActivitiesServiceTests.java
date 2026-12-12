@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,77 @@ class ActivitiesServiceTests {
         assertEquals("Examen final", stored.getName());
         assertEquals(ExamCall.ORDINARY, stored.getExamCall());
         assertEquals("10", stored.getMaxScoreText());
+    }
+
+    @Test
+    void addedActivityStoresItsDateAndTime() {
+        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2027, 1, 15));
+        activity.setTime(LocalTime.of(9, 0));
+
+        Activity stored = activitiesService.getActivity(
+                activitiesService.addActivity(activity, course).getId());
+
+        assertEquals(LocalDate.of(2027, 1, 15), stored.getDate());
+        assertEquals(LocalTime.of(9, 0), stored.getTime());
+    }
+
+    @Test
+    void updateActivityChangesAndClearsTheDateAndTime() {
+        Activity activity = activitiesService.addActivity(new Activity(course, "Examen final",
+                ExamCall.ORDINARY, new BigDecimal("10")), course);
+        Activity form = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        form.setId(activity.getId());
+        form.setVersion(activity.getVersion());
+        form.setDate(LocalDate.of(2027, 1, 15));
+        form.setTime(LocalTime.of(9, 0));
+
+        assertTrue(activitiesService.updateActivity(activity.getId(), form));
+
+        Activity stored = activitiesService.getActivity(activity.getId());
+        assertEquals(LocalDate.of(2027, 1, 15), stored.getDate());
+        assertEquals(LocalTime.of(9, 0), stored.getTime());
+
+        // Las dos vacías quitan la fecha y la hora
+        Activity emptyForm = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        emptyForm.setId(stored.getId());
+        emptyForm.setVersion(stored.getVersion());
+
+        assertTrue(activitiesService.updateActivity(stored.getId(), emptyForm));
+
+        Activity cleared = activitiesService.getActivity(stored.getId());
+        assertNull(cleared.getDate());
+        assertNull(cleared.getTime());
+    }
+
+    @Test
+    void dateTextHasTheDateAndTheTime() {
+        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2027, 1, 15));
+        activity.setTime(LocalTime.of(9, 0));
+
+        assertEquals("15/01/2027 a las 09:00", activity.getDateText());
+    }
+
+    @Test
+    void dateTextHasOnlyTheDateWithoutTime() {
+        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2027, 1, 15));
+
+        assertEquals("15/01/2027", activity.getDateText());
+    }
+
+    @Test
+    void dateTextIsNullWithoutDate() {
+        Activity activity = new Activity(course, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+
+        assertNull(activity.getDateText());
     }
 
     @Test

@@ -42,6 +42,10 @@
                             Tipo</dd>
                         <dt class="col-sm-4 col-lg-3">Convocatoria</dt>
                         <dd class="col-sm-8 col-lg-9" th:text="${activity.examCall.name}">Convocatoria</dd>
+                        <dt class="col-sm-4 col-lg-3" th:text="${activity.dateLabel}">Fecha</dt>
+                        <dd class="col-sm-8 col-lg-9"
+                            th:text="${activity.dateText != null ? activity.dateText : 'Sin fecha'}">
+                            Fecha</dd>
                         <dt class="col-sm-4 col-lg-3">Nota</dt>
                         <dd class="col-sm-8 col-lg-9"
                             th:text="${'de 0 a ' + activity.maxScoreText}">Nota</dd>

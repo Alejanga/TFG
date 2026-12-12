@@ -176,6 +176,10 @@ public class AcademicYearsService {
         return attendanceSessionsRepository.countSessionsOutside(academicYear, from, to);
     }
 
+    public long countActivitiesOutside(AcademicYear academicYear, LocalDate from, LocalDate to) {
+        return activitiesRepository.countActivitiesOutside(academicYear, from, to);
+    }
+
     @Transactional
     public boolean updateAcademicYear(Long id, AcademicYear form) {
         AcademicYear stored = academicYearsRepository.findById(id).orElse(null);

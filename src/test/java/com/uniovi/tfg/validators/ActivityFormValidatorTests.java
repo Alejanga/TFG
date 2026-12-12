@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -223,6 +224,38 @@ class ActivityFormValidatorTests {
         activity.setPartName("Asistencia");
 
         assertFalse(validate(activity).hasFieldErrors("partName"));
+    }
+
+    @Test
+    void dateOutsideTheCourseIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2027, 7, 10));
+
+        assertTrue(validate(activity).hasFieldErrors("date"));
+    }
+
+    @Test
+    void timeWithoutDateIsRejected() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setTime(LocalTime.of(9, 0));
+
+        assertEquals("Error.activity.time.date",
+                validate(activity).getFieldError("time").getCode());
+    }
+
+    @Test
+    void dateInTheCourseWithTimeIsAccepted() {
+        Activity activity = createActivity("Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2027, 1, 15));
+        activity.setTime(LocalTime.of(9, 0));
+
+        BeanPropertyBindingResult result = validate(activity);
+
+        assertFalse(result.hasFieldErrors("date"));
+        assertFalse(result.hasFieldErrors("time"));
     }
 
     private Activity saveActivity() {

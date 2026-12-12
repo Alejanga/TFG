@@ -79,6 +79,11 @@ public class AcademicYearFormValidator implements Validator {
                         && academicYearsService.countSessionsOutside(stored, startDate, endDate) > 0) {
                     errors.rejectValue("startDate", "Error.course.date.sessions");
                 }
+                if (startDateValid && endDateValid && !endDate.isBefore(startDate)
+                        && academicYearsService.countActivitiesOutside(stored, startDate,
+                                endDate) > 0) {
+                    errors.rejectValue("startDate", "Error.course.date.activities");
+                }
             }
         }
     }

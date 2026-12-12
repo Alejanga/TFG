@@ -1,8 +1,10 @@
 package com.uniovi.tfg.validators;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -14,15 +16,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.BeanPropertyBindingResult;
 
 import com.uniovi.tfg.entities.AcademicYear;
+import com.uniovi.tfg.entities.Activity;
 import com.uniovi.tfg.entities.AttendanceSession;
 import com.uniovi.tfg.entities.ClassGroup;
 import com.uniovi.tfg.entities.Enrollment;
+import com.uniovi.tfg.entities.ExamCall;
 import com.uniovi.tfg.entities.GroupType;
 import com.uniovi.tfg.entities.Student;
 import com.uniovi.tfg.entities.Subject;
 import com.uniovi.tfg.repositories.EnrollmentsRepository;
 import com.uniovi.tfg.repositories.StudentsRepository;
 import com.uniovi.tfg.services.AcademicYearsService;
+import com.uniovi.tfg.services.ActivitiesService;
 import com.uniovi.tfg.services.AttendanceSessionsService;
 import com.uniovi.tfg.services.ClassGroupsService;
 import com.uniovi.tfg.services.SubjectsService;
@@ -45,6 +50,9 @@ class AcademicYearFormValidatorTests {
 
     @Autowired
     private AttendanceSessionsService attendanceSessionsService;
+
+    @Autowired
+    private ActivitiesService activitiesService;
 
     @Autowired
     private StudentsRepository studentsRepository;
@@ -161,6 +169,21 @@ class AcademicYearFormValidatorTests {
         BeanPropertyBindingResult result = validate(form);
 
         assertTrue(result.hasFieldErrors("startDate"));
+    }
+
+    @Test
+    void movingDatesLeavingAnActivityOutsideIsRejected() {
+        AcademicYear saved = academicYearsService.addAcademicYear(validCourse());
+        Activity activity = new Activity(saved, "Examen final", ExamCall.ORDINARY,
+                new BigDecimal("10"));
+        activity.setDate(LocalDate.of(2026, 10, 5));
+        activitiesService.addActivity(activity, saved);
+        AcademicYear form = copyOf(saved);
+        form.setStartDate(LocalDate.of(2026, 11, 1));
+        BeanPropertyBindingResult result = validate(form);
+
+        assertEquals("Error.course.date.activities",
+                result.getFieldError("startDate").getCode());
     }
 
     private AcademicYear copyOf(AcademicYear course) {
